@@ -47,8 +47,8 @@
    *      lost the column headers on the way. Rows now scroll inside the card.
    *   2. A STICKY HEADER, which only earns its keep once (1) exists.
    *
-   * Rows leave 8px above and below their content. A 24px checkbox target or
-   * action button therefore produces a 41px row including its separator.
+   * Rows leave 4px above and below their content. A 24px checkbox target or
+   * action button therefore produces a 33px row including its separator.
    */
 
   .scroll-region {
@@ -152,8 +152,8 @@
   }
 
   .data-table td {
-    font-size: 13px;
-    line-height: 20px;
+    font-size: 12px;
+    line-height: 18px;
   }
 
   .data-table tbody tr:last-child td {

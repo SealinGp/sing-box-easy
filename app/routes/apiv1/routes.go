@@ -55,6 +55,8 @@ func RegisterRoutes(h *server.Hertz, handler *Handler) {
 
 	// Application settings
 	auth.GET("/settings", handler.GetSettings)
+	auth.GET("/settings/device-labels", handler.GetDeviceLabels)
+	auth.PUT("/settings/device-labels", handler.SetDeviceLabel)
 	auth.PUT("/settings", handler.UpdateSettings)
 	// Subscription info-label keywords. Registered under /settings rather than
 	// /subscriptions because the latter already owns a ":id" wildcard at that

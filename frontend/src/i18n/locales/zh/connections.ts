@@ -1,9 +1,24 @@
 // 运行时连接页（Connections.vue）：正在运行的 sing-box 的活跃连接。
 export default {
+  deviceName: {
+    "edit": "备注设备",
+    "shared": "所有浏览器共用 · 留空清除备注",
+    "save": "保存",
+    "cancel": "取消",
+    "saving": "保存中…",
+    "failed": "保存设备备注失败"
+},
   flow: {
+    layout: "显示方式",
+    list: "密集列表",
+    cards: "卡片",
+    density: "卡片密度",
+    dense: "紧凑",
+    comfortable: "宽松",
+
     "view": "连接视图",
     "groups": "按设备分组",
-    "compact": "紧凑连接",
+    "compact": "全部连接",
     "count": "本页 {n} 条",
     "sort": "排序",
     "ascending": "升序",

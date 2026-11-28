@@ -18,6 +18,10 @@ import { useI18n } from 'vue-i18n'
 import { InformationCircleIcon, WrenchScrewdriverIcon } from '@heroicons/vue/24/outline'
 import ConnectionSourcePicker from '../../components/ConnectionSourcePicker.vue'
 import ConnectionTableSettings from '../../components/ConnectionTableSettings.vue'
+import ConnectionPresentation from '../../components/ConnectionPresentation.vue'
+import { useConnectionPresentation } from '../../composables/useConnectionPresentation'
+import { useDeviceLabelsStore } from '../../stores/deviceLabels'
+import { apiErrorMessage } from '../../utils/apiErrorMessage'
 import ConnectionsFlow from '../../components/ConnectionsFlow.vue'
 import { connectionView } from '../../utils/connectionFlow'
 import { useConnections } from '../../composables/useConnections'
@@ -45,7 +49,12 @@ const { active, closed, totals, now, error, connecting, paused, clearClosed } =
 // What a connection's details may link to (proxy groups, rule sets). Loaded
 // once per visit here, not by each expanded row.
 useConnectionLinks().refresh()
-const { settings, update, reset } = useConnectionTableSettings()
+const { settings: localSettings, update, reset } = useConnectionTableSettings()
+const deviceLabels = useDeviceLabelsStore()
+void deviceLabels.load().catch(() => undefined)
+const settings = computed(() => ({ ...localSettings.value, labels: { ...localSettings.value.labels, ...deviceLabels.labels } }))
+const { layout, dense } = useConnectionPresentation()
+const closeErrors = ref<Record<string, string>>({})
 
 const tableRegion = ref<HTMLElement | null>(null)
 useFillHeight(tableRegion, ref(false))
@@ -199,11 +208,12 @@ watch([tab, query, source], () => {
 
 const closeOne = async (id: string) => {
   if (closing.value.has(id)) return
+  delete closeErrors.value[id]
   closing.value = new Set([...closing.value, id])
   try {
     await runtimeService.closeConnection(id)
   } catch (err) {
-    notify.apiError(err, t('connections.closeFailed'))
+    closeErrors.value[id] = apiErrorMessage(err, t('connections.closeFailed'))
   } finally {
     const next = new Set(closing.value)
     next.delete(id)
@@ -342,6 +352,7 @@ const tipTone = computed<TipTone>(() =>
           {{ $t(`connections.flow.${view}`) }}
         </button>
       </div>
+      <ConnectionPresentation v-model:layout="layout" v-model:dense="dense" />
       <label class="ml-auto flex items-center gap-2 text-xs">
         {{ $t('connections.flow.sort') }}
         <select :value="sortKey" class="max-w-36 rounded-control border border-border bg-bg-secondary px-2 py-1.5" @change="onSort(($event.target as HTMLSelectElement).value as ColumnKey)">
@@ -359,6 +370,9 @@ const tipTone = computed<TipTone>(() =>
       @pointerenter="!selectedId && holdOrder()" @pointerleave="!selectedId && releaseOrder()">
       <ConnectionsFlow
         :mode="mode"
+        :layout="layout"
+        :dense="dense"
+        :close-errors="closeErrors"
         :rows="drawn"
         :settings="settings"
         :selected-id="selectedId"

@@ -115,13 +115,13 @@ const setLabel = (ip: string, value: string) => {
           <input type="checkbox" :checked="settings.fullChain" @change="emit('update', { fullChain: ($event.target as HTMLInputElement).checked })" />
           {{ $t('connections.settings.fullChain') }}
         </label>
-        <label class="flex items-center gap-2">
+        <label v-if="!flowOnly" class="flex items-center gap-2">
           <input type="checkbox" :checked="settings.dense" @change="emit('update', { dense: ($event.target as HTMLInputElement).checked })" />
           {{ $t('connections.settings.dense') }}
         </label>
       </section>
 
-      <section>
+      <section v-if="!flowOnly">
         <h4 class="mb-1.5 text-xs font-semibold text-gray-500 dark:text-gray-400">{{ $t('connections.settings.labels') }}</h4>
         <div v-if="sources.length" class="grid grid-cols-[minmax(0,auto)_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5">
           <template v-for="(ip, index) in sources" :key="ip">

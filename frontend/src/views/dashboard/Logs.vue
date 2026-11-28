@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useRowHighlight } from '../../composables/useRowHighlight'
 import IconButton from '../../components/IconButton.vue'
 
 import { ref, computed, onMounted, nextTick } from 'vue'
@@ -38,6 +39,8 @@ const streaming = ref(true)
 const autoScroll = ref(true)
 
 const logContainer = ref<HTMLElement | null>(null)
+const logRows = ref<HTMLElement | null>(null)
+useRowHighlight(logRows, 'li[data-log-row]')
 
 const scrollToBottom = async () => {
   await nextTick()
@@ -386,11 +389,12 @@ onMounted(async () => {
       <div v-else-if="rows.length === 0" class="flex items-center justify-center h-full text-sm text-gray-500 dark:text-gray-400">
         {{ $t('logs.noMatch') }}
       </div>
-      <ol v-else class="divide-y divide-gray-100 dark:divide-gray-700/60">
+      <ol v-else ref="logRows" class="divide-y divide-gray-100 dark:divide-gray-700/60">
         <li
           v-for="row in rows"
           :key="row.seq"
-          class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 px-3 py-1.5 hover:bg-gray-50 dark:hover:bg-gray-700/40 sm:grid-cols-[4rem_4.5rem_minmax(0,1fr)]"
+          data-log-row
+          class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 px-3 py-1.5 sm:grid-cols-[4rem_4.5rem_minmax(0,1fr)]"
         >
           <span class="self-start rounded px-1.5 py-px text-center text-[10px] font-semibold uppercase tracking-wide" :class="LEVEL_BADGE[row.entry.level]">
             {{ row.entry.level }}

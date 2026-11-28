@@ -1,9 +1,24 @@
 // Runtime connections page (Connections.vue): live connections of the running sing-box.
 export default {
+  deviceName: {
+    "edit": "Name device",
+    "shared": "Shared across browsers · Leave blank to clear",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saving": "Saving…",
+    "failed": "Could not save device name"
+},
   flow: {
+    layout: "Layout",
+    list: "Dense list",
+    cards: "Cards",
+    density: "Card density",
+    dense: "Compact",
+    comfortable: "Comfortable",
+
     "view": "Connection view",
     "groups": "By device",
-    "compact": "Compact",
+    "compact": "All connections",
     "count": "{n} on this page",
     "sort": "Sort by",
     "ascending": "Ascending",
