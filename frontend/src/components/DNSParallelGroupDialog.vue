@@ -100,9 +100,7 @@ const spec = computed(() => ({
 /** An i18n key while the spec is unsound, null when it is ready. */
 const problem = computed(() => validateParallelResolveGroup(spec.value, props.existingRules))
 
-const preview = computed(() =>
-  problem.value ? [] : buildParallelResolveGroup(spec.value),
-)
+const preview = computed(() => (problem.value ? [] : buildParallelResolveGroup(spec.value)))
 
 const evaluateCount = computed(() => preview.value.filter((r) => r.action === 'evaluate').length)
 
@@ -137,7 +135,11 @@ watch(
 <template>
   <ContextPanel
     :visible="visible"
-    @update:visible="(v: boolean) => { if (!v) close() }"
+    @update:visible="
+      (v: boolean) => {
+        if (!v) close()
+      }
+    "
     :header="$t('dns.rules.parallel.title')"
     modal
     class="w-full max-w-3xl"
@@ -153,8 +155,9 @@ watch(
         <div class="flex items-baseline gap-2">
           <span
             class="inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-pill bg-primary-100 dark:bg-primary-900/40 text-[11px] font-semibold text-primary-700 dark:text-primary-300"
-            >1</span
           >
+            1
+          </span>
           <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">
             {{ $t('dns.rules.parallel.whenHeading') }}
           </h4>
@@ -178,8 +181,9 @@ watch(
         <div class="flex items-baseline gap-2">
           <span
             class="inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-pill bg-primary-100 dark:bg-primary-900/40 text-[11px] font-semibold text-primary-700 dark:text-primary-300"
-            >2</span
           >
+            2
+          </span>
           <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">
             {{ $t('dns.rules.parallel.serversHeading') }}
           </h4>
@@ -198,7 +202,13 @@ watch(
 
         <div class="form-pair">
           <label class="block">
-            <span class="flex items-center gap-1 text-sm font-medium text-text-secondary mb-1">{{ $t('dns.rules.parallel.groupName') }}<FieldHelp :label="$t('dns.rules.parallel.groupName')" :text="$t('dns.rules.parallel.groupNameHint')" /></span>
+            <span class="flex items-center gap-1 text-sm font-medium text-text-secondary mb-1">
+              {{ $t('dns.rules.parallel.groupName') }}
+              <FieldHelp
+                :label="$t('dns.rules.parallel.groupName')"
+                :text="$t('dns.rules.parallel.groupNameHint')"
+              />
+            </span>
             <input
               v-model="group"
               type="text"
@@ -206,11 +216,16 @@ watch(
               class="block w-full px-2.5 py-1.5 text-sm font-mono"
               @input="groupTouched = true"
             />
-
           </label>
 
           <label class="block">
-            <span class="flex items-center gap-1 text-sm font-medium text-text-secondary mb-1">{{ $t('dns.rules.parallel.timeout') }}<FieldHelp :label="$t('dns.rules.parallel.timeout')" :text="$t('dns.rules.parallel.timeoutHint')" /></span>
+            <span class="flex items-center gap-1 text-sm font-medium text-text-secondary mb-1">
+              {{ $t('dns.rules.parallel.timeout') }}
+              <FieldHelp
+                :label="$t('dns.rules.parallel.timeout')"
+                :text="$t('dns.rules.parallel.timeoutHint')"
+              />
+            </span>
             <input
               v-model="timeout"
               type="text"
@@ -218,7 +233,6 @@ watch(
               placeholder="3s"
               class="block w-full px-2.5 py-1.5 text-sm font-mono"
             />
-
           </label>
         </div>
       </section>
@@ -229,13 +243,22 @@ watch(
         <div class="flex items-baseline gap-2">
           <span
             class="inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-pill bg-primary-100 dark:bg-primary-900/40 text-[11px] font-semibold text-primary-700 dark:text-primary-300"
-            >3</span
           >
+            3
+          </span>
           <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">
             {{ $t('dns.rules.parallel.previewHeading') }}
           </h4>
-          <span v-if="preview.length" class="text-xs text-gray-500 dark:text-gray-400">
-            {{ $t('dns.rules.parallel.previewCount', { count: preview.length, servers: evaluateCount }) }}
+          <span
+            v-if="preview.length"
+            class="text-xs text-gray-500 dark:text-gray-400"
+          >
+            {{
+              $t('dns.rules.parallel.previewCount', {
+                count: preview.length,
+                servers: evaluateCount,
+              })
+            }}
           </span>
         </div>
 
@@ -262,7 +285,9 @@ watch(
             >
               <span class="text-gray-400 mr-2">{{ index + 1 }}</span>
               <template v-if="rule.action === 'evaluate'">
-                {{ $t('dns.rules.parallel.previewEvaluate', { server: rule.server, tag: rule.tag }) }}
+                {{
+                  $t('dns.rules.parallel.previewEvaluate', { server: rule.server, tag: rule.tag })
+                }}
               </template>
               <template v-else>
                 {{ $t('dns.rules.parallel.previewRespond', { tag: rule.match_response }) }}
@@ -278,8 +303,17 @@ watch(
     </div>
 
     <template #footer>
-      <Button @click="close" variant="secondary">{{ $t('common.cancel') }}</Button>
-      <Button @click="create" variant="primary" :disabled="!!problem || saving">
+      <Button
+        @click="close"
+        variant="secondary"
+      >
+        {{ $t('common.cancel') }}
+      </Button>
+      <Button
+        @click="create"
+        variant="primary"
+        :disabled="!!problem || saving"
+      >
         {{ $t('dns.rules.parallel.create') }}
       </Button>
     </template>

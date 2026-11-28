@@ -4,13 +4,28 @@ import { settingsService } from '../services'
 import { useDeviceLabelsStore } from './deviceLabels'
 import type { BasicResponse } from '../types/api'
 const restorers: Array<{ mockRestore(): void }> = []
-afterEach(() => { restorers.splice(0).forEach(spy => spy.mockRestore()) })
+afterEach(() => {
+  restorers.splice(0).forEach((spy) => spy.mockRestore())
+})
 
 test('a delayed initial read cannot overwrite a completed device rename', async () => {
   setActivePinia(createPinia())
   let resolve!: (value: BasicResponse<Record<string, string>>) => void
-  restorers.push(spyOn(settingsService, 'getDeviceLabels').mockImplementation(() => new Promise(done => { resolve = done })))
-  restorers.push(spyOn(settingsService, 'setDeviceLabel').mockResolvedValue({ code: 0, msg: 'success', data: { ip: '192.0.2.1', name: 'Mac' } }))
+  restorers.push(
+    spyOn(settingsService, 'getDeviceLabels').mockImplementation(
+      () =>
+        new Promise((done) => {
+          resolve = done
+        }),
+    ),
+  )
+  restorers.push(
+    spyOn(settingsService, 'setDeviceLabel').mockResolvedValue({
+      code: 0,
+      msg: 'success',
+      data: { ip: '192.0.2.1', name: 'Mac' },
+    }),
+  )
   const store = useDeviceLabelsStore()
   const loading = store.load()
   await store.save('192.0.2.1', 'Mac')

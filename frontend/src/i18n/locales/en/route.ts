@@ -8,15 +8,28 @@ export default {
   },
   rules: {
     sentence: {
-      via: 'Route via', openProxy: 'View {outbound} in Proxies',
-      remaining: 'All remaining traffic', noConditions: 'No conditions',
-      any: 'Any of these conditions', all: 'All of these conditions', or: 'OR',
-      continue: 'Continue to the next rule', stop: 'Stop evaluating rules',
+      via: 'Route via',
+      openProxy: 'View {outbound} in Proxies',
+      remaining: 'All remaining traffic',
+      noConditions: 'No conditions',
+      any: 'Any of these conditions',
+      all: 'All of these conditions',
+      or: 'OR',
+      continue: 'Continue to the next rule',
+      stop: 'Stop evaluating rules',
       options: 'Options · {count}',
-      and: 'AND', not: 'NOT', is: '=', isAny: 'IN', matches: 'MATCH',
+      and: 'AND',
+      not: 'NOT',
+      is: '=',
+      isAny: 'IN',
+      matches: 'MATCH',
       configured: 'Configured conditions',
-      ruleSetCombination: 'Rule-set contents can merge with the outer matcher groups. Their Boolean relationship depends on the decoded rule-set; this view preserves the configured fields without assuming AND.',
-      expand: 'Details', collapse: 'Collapse', conditions: 'Matching conditions', action: 'Action',
+      ruleSetCombination:
+        'Rule-set contents can merge with the outer matcher groups. Their Boolean relationship depends on the decoded rule-set; this view preserves the configured fields without assuming AND.',
+      expand: 'Details',
+      collapse: 'Collapse',
+      conditions: 'Matching conditions',
+      action: 'Action',
     },
     priority: {
       title: 'Matching order · top to bottom',
@@ -39,18 +52,23 @@ export default {
       port: 'Single ports only. Use Port Range for a span.',
       portRange: 'Ranges like 8080:8090 \u2014 a colon, not a dash.',
       sniffer: 'Leave empty to enable every sniffer.',
-      sourceMacAddress: 'LAN clients only \u2014 read from the host\u2019s neighbour table. e.g. 00:11:22:33:44:55',
-      coreGated: 'Hidden because the installed sing-box does not support them (needs 1.14+): {fields}',
+      sourceMacAddress:
+        'LAN clients only \u2014 read from the host\u2019s neighbour table. e.g. 00:11:22:33:44:55',
+      coreGated:
+        'Hidden because the installed sing-box does not support them (needs 1.14+): {fields}',
       sourceHostname: 'LAN clients only \u2014 the hostname the client announced via DHCP.',
       noDrop: 'Only valid with the "default" method \u2014 sing-box rejects it alongside "drop".',
-      hijackDns: 'Hijack DNS takes no options \u2014 it redirects the connection to sing-box\u2019s own DNS.',
+      hijackDns:
+        'Hijack DNS takes no options \u2014 it redirects the connection to sing-box\u2019s own DNS.',
     },
     errors: {
       outboundRequired: 'A route action needs an outbound to route to.',
       outboundUnknown: 'No outbound with that tag exists. sing-box check does not catch this.',
-      routeOptionsEmpty: 'A route-options action must set at least one option \u2014 sing-box rejects an empty one.',
+      routeOptionsEmpty:
+        'A route-options action must set at least one option \u2014 sing-box rejects an empty one.',
       tlsFragmentExclusive: 'TLS Fragment and TLS Record Fragment are mutually exclusive.',
-      noDropWithDrop: '\u201cDo Not Drop\u201d cannot be combined with the \u201cdrop\u201d method.',
+      noDropWithDrop:
+        '\u201cDo Not Drop\u201d cannot be combined with the \u201cdrop\u201d method.',
     },
     fields: {
       // Snake_case keys, because the schema resolves a label as
@@ -171,7 +189,8 @@ export default {
       whenHeading: 'When a connection matches',
       whenHint: 'all of the conditions below',
       thenHeading: 'Then',
-      contextHint: 'Narrows whichever matching style you chose above. A rule set cannot express where traffic came from, so these always apply.',
+      contextHint:
+        'Narrows whichever matching style you chose above. A rule set cannot express where traffic came from, so these always apply.',
       everything: 'every connection \u2014 this rule has no conditions',
       invertPrefix: 'NOT',
       catchAll:
@@ -297,7 +316,8 @@ export default {
   ruleSets: {
     refresh: {
       batchLabel: 'Update selected',
-      batchNotice: 'Successful batches restart once. If an update fails, the entire batch returns to its previous content.',
+      batchNotice:
+        'Successful batches restart once. If an update fails, the entire batch returns to its previous content.',
       label: 'Update now',
       notice: 'Updating briefly restarts sing-box and may interrupt existing connections.',
       running: 'Downloading and applying…',
@@ -366,7 +386,8 @@ export default {
     },
     cascade: {
       title: 'Delete rule set & clean up references?',
-      summary: 'Rule set "{tag}" is referenced by {routeCount} route rule(s) and {dnsCount} DNS rule(s). Deleting it will update {stripCount} and remove {deleteCount} of them.',
+      summary:
+        'Rule set "{tag}" is referenced by {routeCount} route rule(s) and {dnsCount} DNS rule(s). Deleting it will update {stripCount} and remove {deleteCount} of them.',
       // Shown inside the delete popover, where the tag already appears as its
       // own chip — so unlike `summary` this line must not repeat it.
       details:
@@ -377,7 +398,8 @@ export default {
   },
   finalPolicy: {
     title: 'Final Route Policy',
-    description: "Configure the default outbound for traffic that doesn't match any specific routing rules.",
+    description:
+      "Configure the default outbound for traffic that doesn't match any specific routing rules.",
     label: 'Final Outbound:',
     placeholder: 'Select an outbound',
     none: 'None (sing-box default)',

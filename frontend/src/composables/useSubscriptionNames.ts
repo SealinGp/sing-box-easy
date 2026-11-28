@@ -8,12 +8,18 @@ let pending: Promise<void> | null = null
 async function load() {
   if (pending) return pending
   if (Date.now() - fetchedAt < 30_000) return
-  pending = subscriptionService.getSubscriptions().then(({ data }) => {
-    names.value = Object.fromEntries(data.subscriptions.map(sub => [sub.id, sub.name]))
-    fetchedAt = Date.now()
-  }).catch(() => {
-    // Ownership IDs remain visible when names cannot be loaded.
-  }).finally(() => { pending = null })
+  pending = subscriptionService
+    .getSubscriptions()
+    .then(({ data }) => {
+      names.value = Object.fromEntries(data.subscriptions.map((sub) => [sub.id, sub.name]))
+      fetchedAt = Date.now()
+    })
+    .catch(() => {
+      // Ownership IDs remain visible when names cannot be loaded.
+    })
+    .finally(() => {
+      pending = null
+    })
   return pending
 }
 export function useSubscriptionNames() {

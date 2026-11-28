@@ -21,7 +21,8 @@ export default {
   noLiveAnswer: 'Could not ask sing-box',
   upstreamsAgree: '{count} server agrees | {count} servers agree',
   singleUpstream: 'Only one server could be compared',
-  singleUpstreamNote: 'The others are behind a detour or have no upstream, so nothing was cross-checked.',
+  singleUpstreamNote:
+    'The others are behind a detour or have no upstream, so nothing was cross-checked.',
   upstreamsDisagree: 'Servers returned different answers',
   disagreeNote: 'Something between you and these resolvers is rewriting answers.',
 }

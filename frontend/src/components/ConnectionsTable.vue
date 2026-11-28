@@ -25,8 +25,15 @@ import { displayName } from '../utils/proxyGroups'
 import { formatBytes } from '../utils/formatBytes'
 import { formatRate } from '../utils/flowOverlay'
 import {
-  NUMERIC_COLUMNS, durationOf, exitOf, formatDuration, hostOf, leafOf,
-  type ColumnKey, type TableSettings, type TrackedConnection,
+  NUMERIC_COLUMNS,
+  durationOf,
+  exitOf,
+  formatDuration,
+  hostOf,
+  leafOf,
+  type ColumnKey,
+  type TableSettings,
+  type TrackedConnection,
 } from '../utils/connectionsTable'
 
 const props = defineProps<{
@@ -48,10 +55,13 @@ const emit = defineEmits<{
 
 // Keep only closing details alive until their actual transition finishes.
 const leavingIds = ref(new Set<string>())
-watch(() => props.selectedId, (next, previous) => {
-  if (previous) leavingIds.value.add(previous)
-  leavingIds.value.delete(next)
-})
+watch(
+  () => props.selectedId,
+  (next, previous) => {
+    if (previous) leavingIds.value.add(previous)
+    leavingIds.value.delete(next)
+  },
+)
 function collapsed(id: string) {
   if (id !== props.selectedId) leavingIds.value.delete(id)
 }
@@ -60,21 +70,50 @@ function collapsed(id: string) {
 const HOT_RATE = 100 * 1024
 
 const rate = (value: number) => (value > 0 ? `${formatRate(value)}/s` : '–')
-const clock = (ms: number) => (ms ? new Date(ms).toLocaleTimeString(undefined, { hour12: false }) : '–')
+const clock = (ms: number) =>
+  ms ? new Date(ms).toLocaleTimeString(undefined, { hour12: false }) : '–'
 </script>
 
 <template>
-  <Table :scroll="false" :column-storage-key="`connections:${settings.columns.join(',')}`" :table-class="settings.dense ? 'dense' : ''">
+  <Table
+    :scroll="false"
+    :column-storage-key="`connections:${settings.columns.join(',')}`"
+    :table-class="
+      [
+        '[&_th]:bg-[var(--connections-head-bg,#f4f7fb)] dark:[&_th]:bg-[var(--connections-head-bg,#1b2430)] [&_tbody>tr.detail-row]:cursor-default [&_tbody>tr.detail-row>td]:bg-primary/5 [&_tbody>tr.detail-row>td]:p-0! [&_tbody>tr.detail-row>td]:shadow-[inset_3px_0_0_var(--color-primary)] [&_tbody>tr.selected>td]:bg-primary/9 [&_tbody>tr.gone>td]:text-text-secondary',
+        settings.dense ? 'dense [&_th]:py-1 [&_th]:px-2' : '',
+      ].join(' ')
+    "
+  >
     <template #head>
-        <th class="w-px">{{ $t('connections.columns.close') }}</th>
-        <th v-for="key in settings.columns" :key="key" :class="{ 'text-right': NUMERIC_COLUMNS.has(key) }" :aria-sort="sortKey === key ? (ascending ? 'ascending' : 'descending') : undefined">
-          <button type="button" class="font-semibold hover:text-primary-700 dark:hover:text-primary-300" @click="emit('sort', key)">
-            {{ $t(`connections.columns.${key}`) }}<span v-if="sortKey === key" class="text-primary-600 dark:text-primary-400" aria-hidden="true">{{ ascending ? ' ↑' : ' ↓' }}</span>
-          </button>
-        </th>
+      <th class="w-px">{{ $t('connections.columns.close') }}</th>
+      <th
+        v-for="key in settings.columns"
+        :key="key"
+        :class="{ 'text-right': NUMERIC_COLUMNS.has(key) }"
+        :aria-sort="sortKey === key ? (ascending ? 'ascending' : 'descending') : undefined"
+      >
+        <button
+          type="button"
+          class="font-semibold hover:text-primary-700 dark:hover:text-primary-300"
+          @click="emit('sort', key)"
+        >
+          {{ $t(`connections.columns.${key}`) }}
+          <span
+            v-if="sortKey === key"
+            class="text-primary-600 dark:text-primary-400"
+            aria-hidden="true"
+          >
+            {{ ascending ? ' ↑' : ' ↓' }}
+          </span>
+        </button>
+      </th>
     </template>
 
-      <template v-for="row in rows" :key="row.id">
+    <template
+      v-for="row in rows"
+      :key="row.id"
+    >
       <tr
         class="cursor-pointer"
         :class="{ selected: row.id === selectedId, gone: row.closed }"
@@ -85,7 +124,10 @@ const clock = (ms: number) => (ms ? new Date(ms).toLocaleTimeString(undefined, {
         @mousedown.left="emit('select', row.id)"
       >
         <td class="align-middle">
-          <StatusIndicator v-if="row.closed" variant="secondary">
+          <StatusIndicator
+            v-if="row.closed"
+            variant="secondary"
+          >
             {{ $t('connections.closedBadge') }}
           </StatusIndicator>
           <button
@@ -100,118 +142,162 @@ const clock = (ms: number) => (ms ? new Date(ms).toLocaleTimeString(undefined, {
             <!-- An icon, not the "×" character: a glyph sits on the text
                  baseline with its own side bearings, so it is never quite in
                  the middle of a round button. An SVG is centred by its box. -->
-            <XMarkIcon class="h-3 w-3" aria-hidden="true" />
+            <XMarkIcon
+              class="h-3 w-3"
+              aria-hidden="true"
+            />
           </button>
         </td>
-        <template v-for="key in settings.columns" :key="key">
-          <td v-if="key === 'source'" class="tabular-nums" :title="row.source_ip">{{ settings.labels[row.source_ip] || row.source_ip }}</td>
-          <td v-else-if="key === 'sourcePort'" class="text-right tabular-nums">{{ row.source_port }}</td>
-          <td v-else-if="key === 'host'" class="max-w-[240px] truncate font-medium" :title="`${hostOf(row)}:${row.destination_port}`">
-            {{ hostOf(row) }}<span class="font-normal text-gray-500 dark:text-gray-400">:{{ row.destination_port }}</span>
+        <template
+          v-for="key in settings.columns"
+          :key="key"
+        >
+          <td
+            v-if="key === 'source'"
+            class="tabular-nums"
+            :title="row.source_ip"
+          >
+            {{ settings.labels[row.source_ip] || row.source_ip }}
           </td>
-          <td v-else-if="key === 'destinationIp'" class="tabular-nums">{{ row.destination_ip || '–' }}</td>
+          <td
+            v-else-if="key === 'sourcePort'"
+            class="text-right tabular-nums"
+          >
+            {{ row.source_port }}
+          </td>
+          <td
+            v-else-if="key === 'host'"
+            class="max-w-[240px] truncate font-medium"
+            :title="`${hostOf(row)}:${row.destination_port}`"
+          >
+            {{ hostOf(row) }}
+            <span class="font-normal text-gray-500 dark:text-gray-400">
+              :{{ row.destination_port }}
+            </span>
+          </td>
+          <td
+            v-else-if="key === 'destinationIp'"
+            class="tabular-nums"
+          >
+            {{ row.destination_ip || '–' }}
+          </td>
           <td v-else-if="key === 'network'">
-            <span class="rounded bg-gray-100 px-1.5 py-px text-[11px] text-gray-600 dark:bg-gray-700 dark:text-gray-300">{{ row.network }}</span>
+            <span
+              class="rounded bg-gray-100 px-1.5 py-px text-[11px] text-gray-600 dark:bg-gray-700 dark:text-gray-300"
+            >
+              {{ row.network }}
+            </span>
           </td>
           <td v-else-if="key === 'inbound'">{{ row.inbound }}</td>
-          <td v-else-if="key === 'rule'" class="max-w-[300px] truncate" :title="row.rule">{{ row.rule }}</td>
+          <td
+            v-else-if="key === 'rule'"
+            class="max-w-[300px] truncate"
+            :title="row.rule"
+          >
+            {{ row.rule }}
+          </td>
           <td v-else-if="key === 'chain'">
             <template v-if="settings.fullChain">
-              <template v-for="(hop, index) in row.chains" :key="index">
-                <span v-if="index" class="text-gray-400"> → </span>
-                <span :class="index === 0 ? 'font-semibold' : 'text-gray-500 dark:text-gray-400'" :title="hop">{{ displayName(hop) }}</span>
+              <template
+                v-for="(hop, index) in row.chains"
+                :key="index"
+              >
+                <span
+                  v-if="index"
+                  class="text-gray-400"
+                >
+                  →
+                </span>
+                <span
+                  :class="index === 0 ? 'font-semibold' : 'text-gray-500 dark:text-gray-400'"
+                  :title="hop"
+                >
+                  {{ displayName(hop) }}
+                </span>
               </template>
             </template>
             <template v-else>
-              <span class="font-semibold" :title="exitOf(row)">{{ displayName(exitOf(row)) || '–' }}</span>
-              <span v-if="leafOf(row)" class="ml-1.5 text-gray-500 dark:text-gray-400" :title="leafOf(row)">{{ $t('connections.via', { node: displayName(leafOf(row)) }) }}</span>
+              <span
+                class="font-semibold"
+                :title="exitOf(row)"
+              >
+                {{ displayName(exitOf(row)) || '–' }}
+              </span>
+              <span
+                v-if="leafOf(row)"
+                class="ml-1.5 text-gray-500 dark:text-gray-400"
+                :title="leafOf(row)"
+              >
+                {{ $t('connections.via', { node: displayName(leafOf(row)) }) }}
+              </span>
             </template>
           </td>
-          <td v-else-if="key === 'downRate'" class="text-right tabular-nums" :class="{ 'font-semibold text-primary-700 dark:text-primary-300': row.down_rate >= HOT_RATE }">{{ rate(row.down_rate) }}</td>
-          <td v-else-if="key === 'upRate'" class="text-right tabular-nums">{{ rate(row.up_rate) }}</td>
-          <td v-else-if="key === 'download'" class="text-right tabular-nums">{{ formatBytes(row.download) }}</td>
-          <td v-else-if="key === 'upload'" class="text-right tabular-nums">{{ formatBytes(row.upload) }}</td>
-          <td v-else-if="key === 'duration'" class="text-right tabular-nums">{{ formatDuration(durationOf(row, now)) }}</td>
-          <td v-else-if="key === 'start'" class="text-right tabular-nums">{{ clock(row.start) }}</td>
+          <td
+            v-else-if="key === 'downRate'"
+            class="text-right tabular-nums"
+            :class="{
+              'font-semibold text-primary-700 dark:text-primary-300': row.down_rate >= HOT_RATE,
+            }"
+          >
+            {{ rate(row.down_rate) }}
+          </td>
+          <td
+            v-else-if="key === 'upRate'"
+            class="text-right tabular-nums"
+          >
+            {{ rate(row.up_rate) }}
+          </td>
+          <td
+            v-else-if="key === 'download'"
+            class="text-right tabular-nums"
+          >
+            {{ formatBytes(row.download) }}
+          </td>
+          <td
+            v-else-if="key === 'upload'"
+            class="text-right tabular-nums"
+          >
+            {{ formatBytes(row.upload) }}
+          </td>
+          <td
+            v-else-if="key === 'duration'"
+            class="text-right tabular-nums"
+          >
+            {{ formatDuration(durationOf(row, now)) }}
+          </td>
+          <td
+            v-else-if="key === 'start'"
+            class="text-right tabular-nums"
+          >
+            {{ clock(row.start) }}
+          </td>
         </template>
       </tr>
-      <tr v-if="row.id === selectedId || leavingIds.has(row.id)" class="detail-row" :class="{ 'is-leaving': row.id !== selectedId }">
+      <tr
+        v-if="row.id === selectedId || leavingIds.has(row.id)"
+        class="detail-row"
+        :class="{ 'is-leaving': row.id !== selectedId }"
+      >
         <td :colspan="settings.columns.length + 1">
-          <ConnectionDetailFold :open="row.id === selectedId" @collapsed="collapsed(row.id)">
-          <div class="detail-pin">
-            <ConnectionDetails
-              :connection="row"
-              :label="settings.labels[row.source_ip] ?? ''"
-              :now="now"
-              :closing="closing.has(row.id)"
-              @dismiss="emit('select', row.id)"
-              @close="emit('close', row.id)"
-            />
-          </div>
+          <ConnectionDetailFold
+            :open="row.id === selectedId"
+            @collapsed="collapsed(row.id)"
+          >
+            <div
+              class="detail-pin sticky left-3 w-[min(100%,calc(100vw-6rem))] max-w-[980px] px-3 pt-2.5 pb-3"
+            >
+              <ConnectionDetails
+                :connection="row"
+                :label="settings.labels[row.source_ip] ?? ''"
+                :now="now"
+                :closing="closing.has(row.id)"
+                @dismiss="emit('select', row.id)"
+                @close="emit('close', row.id)"
+              />
+            </div>
           </ConnectionDetailFold>
         </td>
       </tr>
-      </template>
-
+    </template>
   </Table>
 </template>
-
-<style scoped>
-th,
-td {
-  white-space: nowrap;
-  border-bottom: 1px solid var(--color-border);
-  padding: 7px 10px;
-  text-align: left;
-}
-th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--connections-head-bg, #f4f7fb);
-  font-size: 11px;
-  color: var(--color-text-secondary);
-}
-th.text-right,
-td.text-right {
-  text-align: right;
-}
-table.dense th,
-table.dense td {
-  padding: 4px 8px;
-  font-size: 12px;
-}
-tbody tr.detail-row,
-tbody tr.detail-row:hover {
-  cursor: default;
-  background: color-mix(in srgb, var(--color-primary) 5%, transparent);
-}
-tbody tr.detail-row > td {
-  /* The padding lives on the panel inside, so a folded row is truly 0 tall. */
-  padding: 0;
-  /* Reads as the lower half of the selected row, not as a row of its own. */
-  box-shadow: inset 3px 0 0 var(--color-primary);
-}
-.detail-pin {
-  position: sticky;
-  left: 12px;
-  width: min(100%, calc(100vw - 6rem));
-  max-width: 980px;
-  padding: 10px 12px 12px;
-}
-tbody tr:hover,
-tbody tr.selected {
-  background: color-mix(in srgb, var(--color-primary) 9%, transparent);
-}
-tbody tr.gone td {
-  color: var(--color-text-secondary);
-}
-tbody tr:last-child td {
-  border-bottom: 0;
-}
-@media (prefers-color-scheme: dark) {
-  th {
-    background: var(--connections-head-bg, #1b2430);
-  }
-}
-</style>

@@ -30,7 +30,8 @@ export default {
       downloadOk: '面板下载成功。',
       downloadFailed: '面板下载失败',
       statusFailed: '获取下载状态失败',
-      downloadHint: '将所选面板下载到上方的外部界面路径，并自动把该路径写入配置。下载后请点击保存以保留下载地址。',
+      downloadHint:
+        '将所选面板下载到上方的外部界面路径，并自动把该路径写入配置。下载后请点击保存以保留下载地址。',
       proxyToggle: '使用代理',
       proxyPlaceholder: '例如 http://127.0.0.1:7890 或 socks5://127.0.0.1:1080',
     },
@@ -105,7 +106,8 @@ export default {
       usersHelp: '需要收集统计的用户名',
     },
     note: '注意：',
-    noteText: 'V2Ray API 提供 gRPC 接口，用于以编程方式访问 sing-box 的统计与控制功能。这对开发自定义监控工具或集成非常有用。',
+    noteText:
+      'V2Ray API 提供 gRPC 接口，用于以编程方式访问 sing-box 的统计与控制功能。这对开发自定义监控工具或集成非常有用。',
     save: '保存设置',
     toast: {
       fetchFailed: '获取 V2Ray API 配置失败',

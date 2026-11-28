@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
-import Components from 'unplugin-vue-components/vite';
-import { PrimeVueResolver } from '@primevue/auto-import-resolver';
+import Components from 'unplugin-vue-components/vite'
+import { PrimeVueResolver } from '@primevue/auto-import-resolver'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -10,10 +10,8 @@ export default defineConfig({
     vue(),
     tailwindcss(),
     Components({
-      resolvers: [
-        PrimeVueResolver()
-      ]
-    })
+      resolvers: [PrimeVueResolver()],
+    }),
   ],
   define: {
     // App version: set by CI from the release tag (VITE_APP_VERSION), and
@@ -30,61 +28,36 @@ export default defineConfig({
     rollupOptions: {
       maxParallelFileOps: 2,
       output: {
-        // Manual chunking strategy
+        // Match package boundaries: a broad "vue" match also captures every
+        // application .vue file, PrimeVue, and Heroicons' Vue adapter.
         manualChunks(id) {
-          // Monaco Editor chunks - simplified to avoid circular dependencies
-          if (id.includes('monaco-editor')) {
-            // Keep all Monaco editor code in a single chunk to avoid circular deps
-            return 'monaco-editor';
-          }
+          const marker = '/node_modules/'
+          const path = id.replaceAll('\\', '/')
+          if (!path.includes(marker)) return
+          const dependency = path.slice(path.lastIndexOf(marker) + marker.length)
+          const isPackage = (name: string) => dependency.startsWith(`${name}/`)
 
-          // Vue ecosystem
-          if (id.includes('vue') || id.includes('@vue')) {
-            return 'vue-vendor';
-          }
-
-          // Vue Router
-          if (id.includes('vue-router')) {
-            return 'vue-router';
-          }
-
-          // Pinia state management
-          if (id.includes('pinia')) {
-            return 'pinia';
-          }
-
-          // PrimeVue UI components
-          if (id.includes('primevue') || id.includes('@primevue')) {
-            return 'primevue-vendor';
-          }
-
-          // Heroicons
-          if (id.includes('@heroicons')) {
-            return 'heroicons';
-          }
-
-          // Axios HTTP client
-          if (id.includes('axios')) {
-            return 'axios';
-          }
-
-          // Other node_modules as vendor chunk
-          if (id.includes('node_modules')) {
-            return 'vendor';
-          }
+          if (isPackage('monaco-editor')) return 'monaco-editor'
+          if (isPackage('vue') || dependency.startsWith('@vue/')) return 'vue-vendor'
+          if (isPackage('vue-router')) return 'vue-router'
+          if (isPackage('pinia')) return 'pinia'
+          if (isPackage('primevue') || dependency.startsWith('@primevue/')) return 'primevue-vendor'
+          if (dependency.startsWith('@heroicons/')) return 'heroicons'
+          if (isPackage('axios')) return 'axios'
+          return 'vendor'
         },
         // Asset file naming
         assetFileNames: (assetInfo) => {
           if (assetInfo.name?.endsWith('.css')) {
-            return 'assets/css/[name]-[hash][extname]';
+            return 'assets/css/[name]-[hash][extname]'
           }
           if (assetInfo.name?.match(/\.(woff2?|eot|ttf|otf)$/)) {
-            return 'assets/fonts/[name]-[hash][extname]';
+            return 'assets/fonts/[name]-[hash][extname]'
           }
           if (assetInfo.name?.match(/\.(png|jpe?g|gif|svg|ico)$/)) {
-            return 'assets/images/[name]-[hash][extname]';
+            return 'assets/images/[name]-[hash][extname]'
           }
-          return 'assets/[name]-[hash][extname]';
+          return 'assets/[name]-[hash][extname]'
         },
         // Chunk file naming
         chunkFileNames: 'assets/js/[name]-[hash].js',
@@ -119,5 +92,5 @@ export default defineConfig({
     postcss: {
       plugins: [],
     },
-  }
+  },
 })

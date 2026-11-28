@@ -86,7 +86,11 @@ export interface ScrollAnchor {
  * that the content is centred (`mx-auto`) and there is no scroll to speak of,
  * so the clamp at 0 is the whole correction needed.
  */
-export function anchoredScroll(anchor: ScrollAnchor, from: number, to: number): { left: number; top: number } {
+export function anchoredScroll(
+  anchor: ScrollAnchor,
+  from: number,
+  to: number,
+): { left: number; top: number } {
   if (from <= 0) return { left: anchor.scroll.left, top: anchor.scroll.top }
   const offsetX = anchor.cursor.x - anchor.rect.left
   const offsetY = anchor.cursor.y - anchor.rect.top
@@ -118,7 +122,10 @@ export interface PanOrigin {
  * however far it refused to go, leaving a dead zone before the picture moves
  * again.
  */
-export function pannedScroll(origin: PanOrigin, cursor: { x: number; y: number }): { left: number; top: number } {
+export function pannedScroll(
+  origin: PanOrigin,
+  cursor: { x: number; y: number },
+): { left: number; top: number } {
   return {
     left: Math.max(0, origin.scroll.left - (cursor.x - origin.pointer.x)),
     top: Math.max(0, origin.scroll.top - (cursor.y - origin.pointer.y)),
@@ -194,7 +201,10 @@ export function useDiagramZoom() {
   const canZoomIn = computed(() => scale.value === null || scale.value < MAX_ZOOM - EPSILON)
   const canZoomOut = computed(() => scale.value === null || scale.value > MIN_ZOOM + EPSILON)
 
-  const anchorFrom = (event: { clientX: number; clientY: number }, el: HTMLElement): ScrollAnchor => {
+  const anchorFrom = (
+    event: { clientX: number; clientY: number },
+    el: HTMLElement,
+  ): ScrollAnchor => {
     const rect = el.getBoundingClientRect()
     return {
       rect: { left: rect.left, top: rect.top },

@@ -4,9 +4,9 @@ import { ApiError } from '../types/api'
 
 describe('apiErrorMessage', () => {
   it('prefers the backend message', () => {
-    expect(apiErrorMessage(new ApiError(3, 'subscription server returned http 404'), 'fallback')).toBe(
-      'subscription server returned http 404',
-    )
+    expect(
+      apiErrorMessage(new ApiError(3, 'subscription server returned http 404'), 'fallback'),
+    ).toBe('subscription server returned http 404')
     expect(apiErrorMessage(new Error('boom'), 'fallback')).toBe('boom')
   })
 

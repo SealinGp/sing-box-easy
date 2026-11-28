@@ -13,9 +13,7 @@ describe('subscriptionHealth', () => {
   it('is "outdated" only once the interval has actually elapsed', () => {
     const sub = { last_update: ago(2 * HOUR), auto_update: true, update_interval: '24h' }
     expect(subscriptionHealth(sub, now)).toBe('ok')
-    expect(
-      subscriptionHealth({ ...sub, last_update: ago(25 * HOUR) }, now),
-    ).toBe('outdated')
+    expect(subscriptionHealth({ ...sub, last_update: ago(25 * HOUR) }, now)).toBe('outdated')
   })
 
   // The bug the overview tooltip exposed: "5m" rounded to 0 hours, so a
@@ -24,9 +22,7 @@ describe('subscriptionHealth', () => {
   it('respects sub-hour intervals', () => {
     const sub = { last_update: ago(2 * 60 * 1000), auto_update: true, update_interval: '5m' }
     expect(subscriptionHealth(sub, now)).toBe('ok')
-    expect(
-      subscriptionHealth({ ...sub, last_update: ago(6 * 60 * 1000) }, now),
-    ).toBe('outdated')
+    expect(subscriptionHealth({ ...sub, last_update: ago(6 * 60 * 1000) }, now)).toBe('outdated')
   })
 
   it('never flags a subscription that does not auto-update', () => {

@@ -17,7 +17,12 @@ import { useNotify } from '../../composables/useNotify'
 import { useServiceStore } from '../../stores/service'
 import { useOutboundsStore } from '../../stores/outbounds'
 import { useFocusTarget } from '../../composables/useFocusTarget'
-import { columnCount, dealIntoColumns, visibleGroups, type MemberSort } from '../../utils/proxyGroups'
+import {
+  columnCount,
+  dealIntoColumns,
+  visibleGroups,
+  type MemberSort,
+} from '../../utils/proxyGroups'
 
 const { t } = useI18n()
 const qualityStore = useNodeQualityStore()
@@ -26,10 +31,26 @@ const notify = useNotify()
 const serviceStore = useServiceStore()
 const running = computed(() => serviceStore.status?.status === 'running')
 
-const { view, loading, error, testing, testingNodes, testingAll, switching, load, select, testGroup, testNode, testAll } =
-  useRuntimeProxies(running, () => t('proxies.loadFailed'))
+const {
+  view,
+  loading,
+  error,
+  testing,
+  testingNodes,
+  testingAll,
+  switching,
+  load,
+  select,
+  testGroup,
+  testNode,
+  testAll,
+} = useRuntimeProxies(running, () => t('proxies.loadFailed'))
 
-const initialLoading = computed(() => (!serviceStore.status && !serviceStore.error) || (running.value && loading.value && !view.value))
+const initialLoading = computed(
+  () =>
+    (!serviceStore.status && !serviceStore.error) ||
+    (running.value && loading.value && !view.value),
+)
 
 const query = ref('')
 const sort = ref<MemberSort>('default')
@@ -86,7 +107,9 @@ const readOpen = (): Set<string> | null => {
     const raw = localStorage.getItem(OPEN_KEY)
     if (raw === null) return null
     const parsed: unknown = JSON.parse(raw)
-    return Array.isArray(parsed) ? new Set(parsed.filter((item): item is string => typeof item === 'string')) : null
+    return Array.isArray(parsed)
+      ? new Set(parsed.filter((item): item is string => typeof item === 'string'))
+      : null
   } catch {
     return null
   }
@@ -97,14 +120,31 @@ const openSet = ref<Set<string> | null>(readOpen())
 // card opens regardless of what was remembered: arriving at a collapsed strip
 // of latency blocks would answer "which group?" and nothing else.
 const { focus, isFocused } = useFocusTarget(() => (view.value?.groups.length ?? 0) > 0)
-const focusIsGroup = computed(() => view.value?.groups.some(group => isFocused(group.name)) ?? false)
-const focusedMemberGroups = computed(() => new Set((view.value?.groups ?? [])
-  .filter(group => !focusIsGroup.value && group.members.some(member => isFocused(member.name))).map(group => group.name)))
-const focusUnavailable = computed(() => focus.value && view.value &&
-  !view.value.groups.some(group => isFocused(group.name)) && !focusedMemberGroups.value.size)
+const focusIsGroup = computed(
+  () => view.value?.groups.some((group) => isFocused(group.name)) ?? false,
+)
+const focusedMemberGroups = computed(
+  () =>
+    new Set(
+      (view.value?.groups ?? [])
+        .filter(
+          (group) => !focusIsGroup.value && group.members.some((member) => isFocused(member.name)),
+        )
+        .map((group) => group.name),
+    ),
+)
+const focusUnavailable = computed(
+  () =>
+    focus.value &&
+    view.value &&
+    !view.value.groups.some((group) => isFocused(group.name)) &&
+    !focusedMemberGroups.value.size,
+)
 
 const isOpen = (name: string, switchable: boolean) =>
-  isFocused(name) || focusedMemberGroups.value.has(name) || (openSet.value ? openSet.value.has(name) : switchable)
+  isFocused(name) ||
+  focusedMemberGroups.value.has(name) ||
+  (openSet.value ? openSet.value.has(name) : switchable)
 
 /**
  * Groups the node-rules engine generates. They are edited on the Node Rules
@@ -116,7 +156,11 @@ const managed = computed(() => new Set(outboundsStore.managedTags))
 outboundsStore.fetchOutbounds().catch(() => undefined)
 
 const currentOpen = (): Set<string> =>
-  new Set((view.value?.groups ?? []).filter((group) => isOpen(group.name, group.switchable)).map((group) => group.name))
+  new Set(
+    (view.value?.groups ?? [])
+      .filter((group) => isOpen(group.name, group.switchable))
+      .map((group) => group.name),
+  )
 
 watch(openSet, (value) => {
   if (!value) return
@@ -146,16 +190,20 @@ onBeforeUnmount(() => cancelAnimationFrame(bulkFrame))
 const toggleAll = async () => {
   cancelAnimationFrame(bulkFrame)
   bulkLayout.value = true
-  openSet.value = allOpen.value ? new Set() : new Set((view.value?.groups ?? []).map((group) => group.name))
+  openSet.value = allOpen.value
+    ? new Set()
+    : new Set((view.value?.groups ?? []).map((group) => group.name))
   await nextTick()
   bulkFrame = requestAnimationFrame(() => {
-    bulkFrame = requestAnimationFrame(() => { bulkLayout.value = false })
+    bulkFrame = requestAnimationFrame(() => {
+      bulkLayout.value = false
+    })
   })
 }
 
 const switchingTo = (group: string) => {
   const [g, name] = switching.value.split('\u0000')
-  return g === group ? name ?? '' : ''
+  return g === group ? (name ?? '') : ''
 }
 
 const onSelect = async (group: string, name: string) => {
@@ -211,7 +259,13 @@ const onTestAll = async () => {
         :aria-label="$t('proxies.sort.label')"
         class="h-8 rounded-control border border-gray-300 bg-white px-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
       >
-        <option v-for="option in SORTS" :key="option.value" :value="option.value">{{ $t(option.labelKey) }}</option>
+        <option
+          v-for="option in SORTS"
+          :key="option.value"
+          :value="option.value"
+        >
+          {{ $t(option.labelKey) }}
+        </option>
       </select>
       <button
         type="button"
@@ -231,7 +285,15 @@ const onTestAll = async () => {
       </button>
     </div>
 
-    <p v-if="view" class="text-xs" :class="view.selection_persisted ? 'text-gray-500 dark:text-gray-400' : 'text-amber-600 dark:text-amber-400'">
+    <p
+      v-if="view"
+      class="text-xs"
+      :class="
+        view.selection_persisted
+          ? 'text-gray-500 dark:text-gray-400'
+          : 'text-amber-600 dark:text-amber-400'
+      "
+    >
       {{ view.selection_persisted ? $t('proxies.persisted') : $t('proxies.notPersisted') }}
     </p>
 
@@ -249,14 +311,34 @@ const onTestAll = async () => {
       class="rounded-surface border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300"
     >
       <p>{{ error }}</p>
-      <button type="button" class="mt-1 text-xs underline" @click="load()">{{ $t('proxies.retry') }}</button>
+      <button
+        type="button"
+        class="mt-1 text-xs underline"
+        @click="load()"
+      >
+        {{ $t('proxies.retry') }}
+      </button>
     </div>
 
     <template v-else-if="view">
-      <p v-if="error" class="text-xs text-red-600 dark:text-red-400">{{ error }}</p>
-      <p v-if="focusUnavailable" role="status" class="rounded-control border border-border bg-bg-secondary px-3 py-2 text-sm text-text-secondary">
+      <p
+        v-if="error"
+        class="text-xs text-red-600 dark:text-red-400"
+      >
+        {{ error }}
+      </p>
+      <p
+        v-if="focusUnavailable"
+        role="status"
+        class="rounded-control border border-border bg-bg-secondary px-3 py-2 text-sm text-text-secondary"
+      >
         {{ $t('proxies.focusUnavailable', { name: focus }) }}
-        <RouterLink to="/dashboard/outbounds/list" class="ml-1 text-primary-600 underline">{{ $t('proxies.viewOutbounds') }}</RouterLink>
+        <RouterLink
+          to="/dashboard/outbounds/list"
+          class="ml-1 text-primary-600 underline"
+        >
+          {{ $t('proxies.viewOutbounds') }}
+        </RouterLink>
       </p>
       <div
         v-if="visible.length === 0"
@@ -264,25 +346,35 @@ const onTestAll = async () => {
       >
         {{ view.groups.length === 0 ? $t('proxies.noGroups') : $t('proxies.noMatch') }}
       </div>
-      <div v-else ref="layout" class="proxy-groups flex items-start gap-3" :class="{ 'bulk-layout': bulkLayout }">
-        <div v-for="(column, index) in columns" :key="index" class="flex min-w-0 flex-1 basis-0 flex-col gap-3">
-        <ProxyGroupCard @automatic-changed="load"
-          v-for="entry in column"
-          :key="entry.group.name"
-          :group="entry.group"
-          :members="entry.members"
-          :open="isOpen(entry.group.name, entry.group.switchable)"
-          :testing="testing.has(entry.group.name)"
-          :testing-nodes="testingNodes"
-          :switching-to="switchingTo(entry.group.name)"
-          :managed="managed.has(entry.group.name)"
-          :focused-node="focusIsGroup ? '' : focus"
-          :class="{ 'focus-target': isFocused(entry.group.name), 'bulk-layout': bulkLayout }"
-          @toggle="toggle(entry.group.name)"
-          @test="onTest(entry.group.name)"
-          @test-node="onTestNode"
-          @select="(name) => onSelect(entry.group.name, name)"
-        />
+      <div
+        v-else
+        ref="layout"
+        class="proxy-groups flex items-start gap-3"
+        :class="{ 'bulk-layout': bulkLayout }"
+      >
+        <div
+          v-for="(column, index) in columns"
+          :key="index"
+          class="flex min-w-0 flex-1 basis-0 flex-col gap-3"
+        >
+          <ProxyGroupCard
+            @automatic-changed="load"
+            v-for="entry in column"
+            :key="entry.group.name"
+            :group="entry.group"
+            :members="entry.members"
+            :open="isOpen(entry.group.name, entry.group.switchable)"
+            :testing="testing.has(entry.group.name)"
+            :testing-nodes="testingNodes"
+            :switching-to="switchingTo(entry.group.name)"
+            :managed="managed.has(entry.group.name)"
+            :focused-node="focusIsGroup ? '' : focus"
+            :class="{ 'focus-target': isFocused(entry.group.name), 'bulk-layout': bulkLayout }"
+            @toggle="toggle(entry.group.name)"
+            @test="onTest(entry.group.name)"
+            @test-node="onTestNode"
+            @select="(name) => onSelect(entry.group.name, name)"
+          />
         </div>
       </div>
     </template>

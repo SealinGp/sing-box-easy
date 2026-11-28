@@ -5,8 +5,11 @@ import Select from '../volt/Select.vue'
 import Popover from '../volt/Popover.vue'
 import {
   trafficPolicyService as service,
-  type ManagedSnapshot, type ManagedGroup, type ManagedPolicy,
-  type ManagedCommand, type ManagedPlan,
+  type ManagedSnapshot,
+  type ManagedGroup,
+  type ManagedPolicy,
+  type ManagedCommand,
+  type ManagedPlan,
 } from '../services/trafficPolicy'
 import { managedPolicyDraft } from '../utils/managedPolicyDraft'
 import { matchValues } from '../lab/trafficPolicyConfig'
@@ -41,23 +44,17 @@ export function useManagedTraffic() {
   const dnsChoice = computed({
     get: () =>
       policy.value?.group_id ||
-      (policy.value?.dns_server
-        ? 'server:' + policy.value.dns_server
-        : 'unchanged'),
+      (policy.value?.dns_server ? 'server:' + policy.value.dns_server : 'unchanged'),
     set: (value: string) => {
       if (!policy.value) return
-      policy.value.group_id =
-        value === 'unchanged' || value.startsWith('server:') ? '' : value
+      policy.value.group_id = value === 'unchanged' || value.startsWith('server:') ? '' : value
       policy.value.dns_server = value.startsWith('server:') ? value.slice(7) : ''
       policy.value.timeout ??= 3
       policy.value.fallback ??= 'strict'
     },
   })
   const dependencies = computed(
-    () =>
-      snapshot.value?.policies.filter(
-        (p) => p.group_id === targetGroup.value?.id
-      ) ?? []
+    () => snapshot.value?.policies.filter((p) => p.group_id === targetGroup.value?.id) ?? [],
   )
   const missingServers = (g: ManagedGroup) =>
     g.servers.filter((tag) => !snapshot.value?.servers.includes(tag))
@@ -98,15 +95,15 @@ export function useManagedTraffic() {
     policy.value = p
       ? managedPolicyDraft(p, snapshot.value!)
       : {
-        id: '',
-        name: '',
-        group_id: '',
-        outbound: snapshot.value?.outbounds[0] ?? '',
-        mode: 'or',
-        conditions: [],
-        route_index: snapshot.value?.route_rules.length ?? 0,
-        dns_index: snapshot.value?.dns_rules.length ?? 0,
-      }
+          id: '',
+          name: '',
+          group_id: '',
+          outbound: snapshot.value?.outbounds[0] ?? '',
+          mode: 'or',
+          conditions: [],
+          route_index: snapshot.value?.route_rules.length ?? 0,
+          dns_index: snapshot.value?.dns_rules.length ?? 0,
+        }
     conditions.value = p
       ? p.conditions.map((c) => ({ kind: c.kind, value: c.values.join('\n') }))
       : [{ kind: 'domain_suffix', value: '' }]
@@ -117,17 +114,15 @@ export function useManagedTraffic() {
     groupDraft.value = g
       ? JSON.parse(JSON.stringify(g))
       : {
-        id: '',
-        name: isQuick ? dnsSearch.value.trim() : '',
-        servers: [],
-        timeout: 3,
-        fallback: 'strict',
-      }
+          id: '',
+          name: isQuick ? dnsSearch.value.trim() : '',
+          servers: [],
+          timeout: 3,
+          fallback: 'strict',
+        }
     panelKind.value = 'group'
     panelOpen.value = true
-    panel.value?.showAt(
-      (isQuick ? dnsAnchor.value : event.currentTarget) as HTMLElement
-    )
+    panel.value?.showAt((isQuick ? dnsAnchor.value : event.currentTarget) as HTMLElement)
   }
   async function quickGroup(event: Event) {
     const name = dnsSearch.value.trim()
@@ -225,7 +220,8 @@ export function useManagedTraffic() {
       if (command.action === 'save_policy') policy.value = null
       plan.value = null
       panel.value?.hide()
-      feedbackPolicyId.value = command.action === 'save_policy' && !creatingPolicy ? command.policy!.id : null
+      feedbackPolicyId.value =
+        command.action === 'save_policy' && !creatingPolicy ? command.policy!.id : null
       feedback.value = t('managed.saved')
     } catch (e) {
       fail(e)
@@ -238,20 +234,51 @@ export function useManagedTraffic() {
     panelOpen.value = false
     plan.value = null
     error.value = ''
-    if (quick.value)
-      dnsAnchor.value?.querySelector<HTMLElement>('[role="combobox"]')?.focus()
+    if (quick.value) dnsAnchor.value?.querySelector<HTMLElement>('[role="combobox"]')?.focus()
   }
   onMounted(load)
 
   return {
-    groupsPage, snapshot, loading, busy, error, feedbackPolicyId,
-    feedback, policy, conditions, plan, panelOpen,
-    panel, panelKind, groupDraft, targetGroup, targetPolicy,
-    replacement, replacementSearch, replacementSelect,
-    dnsSearch, dnsAnchor, dnsSelect, dnsChoice, dependencies,
-    missingServers, serialized, load, cancelPolicy, previewGroup,
-    clearPlan, openPolicy, openGroup, quickGroup, createReplacement,
-    cancelGroup, deleteGroup, policyAction, preview, previewPolicy,
-    commit, panelClosed,
+    groupsPage,
+    snapshot,
+    loading,
+    busy,
+    error,
+    feedbackPolicyId,
+    feedback,
+    policy,
+    conditions,
+    plan,
+    panelOpen,
+    panel,
+    panelKind,
+    groupDraft,
+    targetGroup,
+    targetPolicy,
+    replacement,
+    replacementSearch,
+    replacementSelect,
+    dnsSearch,
+    dnsAnchor,
+    dnsSelect,
+    dnsChoice,
+    dependencies,
+    missingServers,
+    serialized,
+    load,
+    cancelPolicy,
+    previewGroup,
+    clearPlan,
+    openPolicy,
+    openGroup,
+    quickGroup,
+    createReplacement,
+    cancelGroup,
+    deleteGroup,
+    policyAction,
+    preview,
+    previewPolicy,
+    commit,
+    panelClosed,
   }
 }

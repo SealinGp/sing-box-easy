@@ -82,7 +82,10 @@ function addDraft() {
     @update:modelValue="emitList"
   />
 
-  <div v-else class="space-y-2">
+  <div
+    v-else
+    class="space-y-2"
+  >
     <div class="flex items-center gap-2">
       <MultiSelect
         class="w-full min-w-0"
@@ -97,7 +100,9 @@ function addDraft() {
         :filterPlaceholder="t('common.search')"
         :emptyFilterMessage="t('common.noMatch')"
         :emptyMessage="t('route.rules.lanPicker.empty')"
-        :placeholder="t(mode === 'mac' ? 'route.rules.lanPicker.pickMac' : 'route.rules.lanPicker.pickHostname')"
+        :placeholder="
+          t(mode === 'mac' ? 'route.rules.lanPicker.pickMac' : 'route.rules.lanPicker.pickHostname')
+        "
         @update:modelValue="(v: unknown) => emitList(Array.isArray(v) ? (v as string[]) : [])"
       >
         <template #option="{ option }">
@@ -105,10 +110,15 @@ function addDraft() {
             <span
               class="h-2 w-2 shrink-0 rounded-full"
               :class="option.online ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-gray-600'"
-              :title="t(option.online ? 'route.rules.lanPicker.online' : 'route.rules.lanPicker.offline')"
+              :title="
+                t(option.online ? 'route.rules.lanPicker.online' : 'route.rules.lanPicker.offline')
+              "
             />
             <span class="truncate">{{ option.label }}</span>
-            <span v-if="option.missing" class="shrink-0 text-xs text-amber-600 dark:text-amber-400">
+            <span
+              v-if="option.missing"
+              class="shrink-0 text-xs text-amber-600 dark:text-amber-400"
+            >
               {{ t('route.rules.lanPicker.notSeen') }}
             </span>
           </span>
@@ -122,7 +132,10 @@ function addDraft() {
         :disabled="loading || disabled"
         @click="refresh(true)"
       >
-        <ArrowPathIcon class="h-4 w-4" :class="{ 'animate-spin': loading }" />
+        <ArrowPathIcon
+          class="h-4 w-4"
+          :class="{ 'animate-spin': loading }"
+        />
       </button>
     </div>
 
@@ -144,6 +157,11 @@ function addDraft() {
         {{ t('common.add') }}
       </button>
     </div>
-    <p v-if="draftError" class="text-xs text-red-600 dark:text-red-400">{{ draftError }}</p>
+    <p
+      v-if="draftError"
+      class="text-xs text-red-600 dark:text-red-400"
+    >
+      {{ draftError }}
+    </p>
   </div>
 </template>

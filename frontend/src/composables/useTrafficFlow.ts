@@ -26,7 +26,11 @@ import type { TrafficFilter, TrafficFrame } from '../types/trafficFlow'
 
 const RECONNECT_DELAY_MS = 3_000
 
-export function useTrafficFlow(enabled: Ref<boolean>, filter: Ref<TrafficFilter>, fallbackError: () => string) {
+export function useTrafficFlow(
+  enabled: Ref<boolean>,
+  filter: Ref<TrafficFilter>,
+  fallbackError: () => string,
+) {
   /** Latest frame, re-keyed for the diagram. shallowRef: replaced whole, once a second. */
   const overlay = shallowRef<FlowOverlay | null>(null)
   const frame = shallowRef<TrafficFrame | null>(null)
@@ -86,7 +90,10 @@ export function useTrafficFlow(enabled: Ref<boolean>, filter: Ref<TrafficFilter>
   }
 
   watch([enabled, workspaceActive], ([on, active]) => {
-    if (!active) { close(); return }
+    if (!active) {
+      close()
+      return
+    }
     if (on) {
       open()
     } else {
@@ -99,9 +106,13 @@ export function useTrafficFlow(enabled: Ref<boolean>, filter: Ref<TrafficFilter>
 
   // A new filter is a new stream. The overlay is kept until the first frame
   // of the new stream arrives, so the diagram does not blink to empty.
-  watch(filter, () => {
-    if (enabled.value) open()
-  }, { deep: true })
+  watch(
+    filter,
+    () => {
+      if (enabled.value) open()
+    },
+    { deep: true },
+  )
 
   onBeforeUnmount(close)
 

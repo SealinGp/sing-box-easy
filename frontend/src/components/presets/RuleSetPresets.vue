@@ -108,13 +108,13 @@ const loadRuleSets = async () => {
   error.value = ''
 
   try {
-    const {data} = await routeService.getRuleSets()
+    const { data } = await routeService.getRuleSets()
     const rule_sets = data.rule_sets
     existingRuleSets.value = rule_sets || []
 
     // 预选已存在的规则集
     rule_sets?.forEach((ruleSet) => {
-      const preset = presetRuleSets.value.find(p => p.tag === ruleSet.tag)
+      const preset = presetRuleSets.value.find((p) => p.tag === ruleSet.tag)
       if (preset) {
         selectedPresets.value.add(preset.id)
       }
@@ -129,12 +129,13 @@ const loadRuleSets = async () => {
 const togglePreset = (presetId: string) => {
   if (loading.value || saving.value || success.value) return
   const next = new Set(selectedPresets.value)
-  if (next.has(presetId)) next.delete(presetId); else next.add(presetId)
+  if (next.has(presetId)) next.delete(presetId)
+  else next.add(presetId)
   selectedPresets.value = next
 }
 
 const selectAll = () => {
-  selectedPresets.value = new Set(presetRuleSets.value.map(p => p.id))
+  selectedPresets.value = new Set(presetRuleSets.value.map((p) => p.id))
 }
 
 const deselectAll = () => {
@@ -143,18 +144,23 @@ const deselectAll = () => {
 
 const saveRuleSets = async () => {
   if (saving.value || success.value) return
-  if (!(await confirm({ message: t('workspace.presets.ruleSetsImpact'), confirmLabel: t('workspace.presets.apply') }))) return
+  if (
+    !(await confirm({
+      message: t('workspace.presets.ruleSetsImpact'),
+      confirmLabel: t('workspace.presets.apply'),
+    }))
+  )
+    return
   saving.value = true
   error.value = ''
   success.value = false
 
   try {
     // 获取当前已存在的规则集标签
-    const existingTags = new Set(existingRuleSets.value.map(rs => rs.tag))
+    const existingTags = new Set(existingRuleSets.value.map((rs) => rs.tag))
 
     // 添加选中的预设规则集
     for (const preset of presetRuleSets.value) {
-
       if (selectedPresets.value.has(preset.id)) {
         // 如果不存在，则添加
         if (!existingTags.has(preset.tag)) {
@@ -184,18 +190,26 @@ const saveRuleSets = async () => {
     saving.value = false
   }
 }
-
 </script>
 
 <template>
   <div class="space-y-4">
     <!-- 成功提示 -->
-    <Alert v-if="success" type="success" :title="$t('setup.ruleSets.successTitle')">
+    <Alert
+      v-if="success"
+      type="success"
+      :title="$t('setup.ruleSets.successTitle')"
+    >
       {{ $t('setup.ruleSets.successDesc') }}
     </Alert>
 
     <!-- 错误提示 -->
-    <Alert v-if="error" type="error" closable @close="error = ''">
+    <Alert
+      v-if="error"
+      type="error"
+      closable
+      @close="error = ''"
+    >
       {{ error }}
     </Alert>
 
@@ -204,7 +218,9 @@ const saveRuleSets = async () => {
       <div class="space-y-4">
         <div class="flex items-center justify-between">
           <div>
-            <h3 class="text-lg font-semibold text-gray-900 mb-2 dark:text-gray-100">{{ $t('setup.ruleSets.selectHeading') }}</h3>
+            <h3 class="text-lg font-semibold text-gray-900 mb-2 dark:text-gray-100">
+              {{ $t('setup.ruleSets.selectHeading') }}
+            </h3>
             <p class="text-sm text-gray-600 dark:text-gray-400">
               {{ $t('setup.ruleSets.selectDesc') }}
             </p>
@@ -248,8 +264,15 @@ const saveRuleSets = async () => {
             />
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-2">
-                <p class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ preset.name }}</p>
-                <Badge variant="gray" size="sm">{{ preset.format }}</Badge>
+                <p class="text-sm font-medium text-gray-900 dark:text-gray-100">
+                  {{ preset.name }}
+                </p>
+                <Badge
+                  variant="gray"
+                  size="sm"
+                >
+                  {{ preset.format }}
+                </Badge>
               </div>
               <p class="text-xs text-gray-600 mt-1 dark:text-gray-400">{{ preset.description }}</p>
               <p class="text-xs text-gray-400 mt-1 truncate font-mono">{{ preset.tag }}</p>
@@ -260,7 +283,10 @@ const saveRuleSets = async () => {
         <!-- 选择统计 -->
         <div class="bg-gray-50 rounded-control p-3 text-center dark:bg-slate-800">
           <p class="text-sm text-gray-600 dark:text-gray-400">
-            <span class="font-semibold text-gray-900 dark:text-gray-100">{{ selectedPresets.size }}</span> {{ $t('setup.ruleSets.selectedCount') }}
+            <span class="font-semibold text-gray-900 dark:text-gray-100">
+              {{ selectedPresets.size }}
+            </span>
+            {{ $t('setup.ruleSets.selectedCount') }}
           </p>
         </div>
       </div>
@@ -274,22 +300,38 @@ const saveRuleSets = async () => {
         :disabled="saving || success"
         @click="saveRuleSets"
       >
-        {{ success ? $t('workspace.presets.applied') : saving ? $t('common.saving') : $t('workspace.presets.apply') }}
+        {{
+          success
+            ? $t('workspace.presets.applied')
+            : saving
+              ? $t('common.saving')
+              : $t('workspace.presets.apply')
+        }}
       </Button>
-
-
     </div>
 
     <!-- 说明信息 -->
-    <Card padding="sm" class="bg-primary-50 border-primary-200 dark:bg-primary-950/30">
+    <Card
+      padding="sm"
+      class="bg-primary-50 border-primary-200 dark:bg-primary-950/30"
+    >
       <div class="flex items-start space-x-3">
         <InformationCircleIcon class="h-5 w-5 text-primary-600 flex-shrink-0 mt-0.5" />
         <div class="text-sm text-primary-900 space-y-2 dark:text-primary-200">
           <p class="font-medium">{{ $t('setup.ruleSets.aboutHeading') }}</p>
           <ul class="list-disc list-inside space-y-1 ml-2 text-primary-800 dark:text-primary-300">
-            <li><strong>{{ $t('setup.ruleSets.aboutGeositeLabel') }}</strong> {{ $t('setup.ruleSets.aboutGeosite') }}</li>
-            <li><strong>{{ $t('setup.ruleSets.aboutGeoipLabel') }}</strong> {{ $t('setup.ruleSets.aboutGeoip') }}</li>
-            <li><strong>{{ $t('setup.ruleSets.aboutFormatLabel') }}</strong> {{ $t('setup.ruleSets.aboutFormat') }}</li>
+            <li>
+              <strong>{{ $t('setup.ruleSets.aboutGeositeLabel') }}</strong>
+              {{ $t('setup.ruleSets.aboutGeosite') }}
+            </li>
+            <li>
+              <strong>{{ $t('setup.ruleSets.aboutGeoipLabel') }}</strong>
+              {{ $t('setup.ruleSets.aboutGeoip') }}
+            </li>
+            <li>
+              <strong>{{ $t('setup.ruleSets.aboutFormatLabel') }}</strong>
+              {{ $t('setup.ruleSets.aboutFormat') }}
+            </li>
             <li>{{ $t('setup.ruleSets.aboutDownloaded') }}</li>
             <li>{{ $t('setup.ruleSets.aboutManage') }}</li>
           </ul>
@@ -301,13 +343,27 @@ const saveRuleSets = async () => {
     </Card>
 
     <!-- 使用建议 -->
-    <Card padding="sm" class="bg-gray-50 dark:bg-slate-800">
+    <Card
+      padding="sm"
+      class="bg-gray-50 dark:bg-slate-800"
+    >
       <div class="text-sm text-gray-600 space-y-2 dark:text-gray-400">
-        <p class="font-medium text-gray-900 dark:text-gray-100">{{ $t('setup.ruleSets.recommendedHeading') }}</p>
+        <p class="font-medium text-gray-900 dark:text-gray-100">
+          {{ $t('setup.ruleSets.recommendedHeading') }}
+        </p>
         <ul class="list-disc list-inside space-y-1 ml-2">
-          <li><strong>{{ $t('setup.ruleSets.recBasicLabel') }}</strong> {{ $t('setup.ruleSets.recBasic') }}</li>
-          <li><strong>{{ $t('setup.ruleSets.recAdsLabel') }}</strong> {{ $t('setup.ruleSets.recAds') }}</li>
-          <li><strong>{{ $t('setup.ruleSets.recServicesLabel') }}</strong> {{ $t('setup.ruleSets.recServices') }}</li>
+          <li>
+            <strong>{{ $t('setup.ruleSets.recBasicLabel') }}</strong>
+            {{ $t('setup.ruleSets.recBasic') }}
+          </li>
+          <li>
+            <strong>{{ $t('setup.ruleSets.recAdsLabel') }}</strong>
+            {{ $t('setup.ruleSets.recAds') }}
+          </li>
+          <li>
+            <strong>{{ $t('setup.ruleSets.recServicesLabel') }}</strong>
+            {{ $t('setup.ruleSets.recServices') }}
+          </li>
         </ul>
       </div>
     </Card>

@@ -5,11 +5,15 @@
 }
 /* Fallback for engines without the standard scrollbar properties. */
 @supports not (scrollbar-width: thin) {
-  ::-webkit-scrollbar { width: 6px; height: 6px; }
-  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar {
+    @apply w-[6px] h-[6px];
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    @apply bg-transparent;
+  }
   ::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--color-text-secondary) 55%, transparent);
-    border-radius: var(--radius-pill);
+    @apply bg-[color-mix(in_srgb,_var(--color-text-secondary)_55%,_transparent)] rounded-[var(--radius-pill)];
   }
 }
 /*
@@ -36,26 +40,44 @@
     scrollbar-color: var(--quiet-scrollbar-thumb) transparent;
     transition: --quiet-scrollbar-thumb 0.35s ease 0.25s;
   }
-  .quiet-scrollbar:hover, .quiet-scrollbar:focus-within {
+  .quiet-scrollbar:hover,
+  .quiet-scrollbar:focus-within {
     --quiet-scrollbar-thumb: color-mix(in srgb, var(--color-text-secondary) 55%, transparent);
     transition: --quiet-scrollbar-thumb 0.18s ease;
   }
   @media (prefers-reduced-motion: reduce) {
-    .quiet-scrollbar, .quiet-scrollbar:hover, .quiet-scrollbar:focus-within { transition: none; }
+    .quiet-scrollbar,
+    .quiet-scrollbar:hover,
+    .quiet-scrollbar:focus-within {
+      transition: none;
+    }
   }
   @supports not (scrollbar-width: thin) {
-    .quiet-scrollbar::-webkit-scrollbar-thumb { background: transparent; }
+    .quiet-scrollbar::-webkit-scrollbar-thumb {
+      @apply bg-transparent;
+    }
     .quiet-scrollbar:hover::-webkit-scrollbar-thumb,
     .quiet-scrollbar:focus-within::-webkit-scrollbar-thumb {
-      background: color-mix(in srgb, var(--color-text-secondary) 55%, transparent);
+      @apply bg-[color-mix(in_srgb,_var(--color-text-secondary)_55%,_transparent)];
     }
   }
 }
 @media (forced-colors: active) {
-  *, .quiet-scrollbar, .quiet-scrollbar:hover, .quiet-scrollbar:focus-within { scrollbar-color: auto; }
+  *,
+  .quiet-scrollbar,
+  .quiet-scrollbar:hover,
+  .quiet-scrollbar:focus-within {
+    scrollbar-color: auto;
+  }
 }
 
 /* A capped card's header stays in normal flow above its scrollport. */
-.overview-card-frame { display: flex; flex-direction: column; min-height: 0; }
-.overview-card-frame > :not(.overview-card-body) { flex-shrink: 0; }
-.overview-card-body { min-height: 0; overflow: auto; }
+.overview-card-frame {
+  @apply flex flex-col min-h-0;
+}
+.overview-card-frame > :not(.overview-card-body) {
+  @apply shrink-0;
+}
+.overview-card-body {
+  @apply min-h-0 overflow-auto;
+}

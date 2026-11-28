@@ -9,10 +9,7 @@
  */
 
 .liquid-app {
-  position: relative;
-  isolation: isolate;
-  color: var(--color-text-primary);
-  background: var(--color-bg-primary);
+  @apply relative isolate text-text-primary bg-bg-primary;
 }
 
 /*
@@ -55,16 +52,16 @@
 .liquid-app article.bg-white,
 .liquid-app aside.bg-white,
 .liquid-app form.bg-white {
-  background: var(--color-bg-secondary);
+  @apply bg-bg-secondary;
   border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-surface);
+  @apply shadow-[var(--shadow-surface)];
 }
 
 /* A floating variant for popovers, dropdown panels, and dialogs. */
 .liquid-glass-float {
-  background: var(--glass-bg-strong);
+  @apply bg-[var(--glass-bg-strong)];
   border: 1px solid var(--glass-border-muted);
-  box-shadow: var(--shadow-float), var(--glass-highlight);
+  @apply shadow-[var(--shadow-float),_var(--glass-highlight)];
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
 }

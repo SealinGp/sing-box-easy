@@ -49,9 +49,9 @@
  * Card elevation helper. Prefer the `shadow-surface` utility from tokens.css.
  */
 .card-shadow {
-  box-shadow: var(--shadow-surface);
+  @apply shadow-[var(--shadow-surface)];
 }
 
 .card-shadow:hover {
-  box-shadow: var(--shadow-surface-hover);
+  @apply shadow-[var(--shadow-surface-hover)];
 }

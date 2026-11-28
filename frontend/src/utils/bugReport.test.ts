@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import {
-  BUG_FIELDS, BUG_TEMPLATE, PROJECT_URL, bugReportUrl, diagnosticsText, environmentLines, type Diagnostics,
+  BUG_FIELDS,
+  BUG_TEMPLATE,
+  PROJECT_URL,
+  bugReportUrl,
+  diagnosticsText,
+  environmentLines,
+  type Diagnostics,
 } from './bugReport'
 
 // The environment of issue #14, which its reporter typed out by hand.
@@ -23,7 +29,9 @@ const paramsOf = (url: string) => new URL(url).searchParams
 
 describe('the contract with the issue form', () => {
   test('every field this module pre-fills exists in bug_report.yml', async () => {
-    const template = await Bun.file(new URL(`../../../.github/ISSUE_TEMPLATE/${BUG_TEMPLATE}`, import.meta.url)).text()
+    const template = await Bun.file(
+      new URL(`../../../.github/ISSUE_TEMPLATE/${BUG_TEMPLATE}`, import.meta.url),
+    ).text()
     const ids = [...template.matchAll(/^\s*id:\s*(\S+)\s*$/gm)].map((match) => match[1])
     for (const field of Object.values(BUG_FIELDS)) {
       expect(ids).toContain(field)
@@ -40,14 +48,16 @@ describe('bugReportUrl', () => {
     expect(params.get('panel_version')).toBe('1.5.3')
     expect(params.get('core_version')).toBe('1.12.25')
     expect(params.get('browser')).toBe('Mozilla/5.0 (Macintosh) Chrome/141.0')
-    expect(params.get('environment')).toBe([
-      'System: ImmortalWrt 24.10 (openwrt)',
-      'Platform: linux/arm64, 4 cores',
-      'Kernel: 6.6.86',
-      'Service manager: procd',
-      'Install method: opkg',
-      'Login required: no',
-    ].join('\n'))
+    expect(params.get('environment')).toBe(
+      [
+        'System: ImmortalWrt 24.10 (openwrt)',
+        'Platform: linux/arm64, 4 cores',
+        'Kernel: 6.6.86',
+        'Service manager: procd',
+        'Install method: opkg',
+        'Login required: no',
+      ].join('\n'),
+    )
   })
 
   test('unknown values are left out so the form keeps its placeholders', () => {
@@ -69,7 +79,9 @@ describe('bugReportUrl', () => {
   test('an oversized value is clipped rather than producing a URL GitHub rejects', () => {
     const params = paramsOf(bugReportUrl({ userAgent: 'x'.repeat(5000), kernel: 'k'.repeat(5000) }))
     expect(params.get('browser')!.length).toBe(300)
-    expect(bugReportUrl({ userAgent: 'x'.repeat(5000), kernel: 'k'.repeat(5000) }).length).toBeLessThan(2000)
+    expect(
+      bugReportUrl({ userAgent: 'x'.repeat(5000), kernel: 'k'.repeat(5000) }).length,
+    ).toBeLessThan(2000)
   })
 
   test('a value containing newlines cannot inject extra lines into the block', () => {
@@ -81,12 +93,16 @@ describe('bugReportUrl', () => {
 describe('environmentLines', () => {
   test('an "unknown" system family says nothing rather than "unknown"', () => {
     expect(environmentLines({ systemType: 'unknown' })).toEqual([])
-    expect(environmentLines({ distribution: 'Debian 12', systemType: 'unknown' })).toEqual(['System: Debian 12'])
+    expect(environmentLines({ distribution: 'Debian 12', systemType: 'unknown' })).toEqual([
+      'System: Debian 12',
+    ])
     expect(environmentLines({ systemType: 'openwrt' })).toEqual(['System: openwrt'])
   })
   test('platform is assembled from whatever parts are known', () => {
     expect(environmentLines({ arch: 'amd64' })).toEqual(['Platform: amd64'])
-    expect(environmentLines({ os: 'linux', arch: 'amd64', cpuCores: 0 })).toEqual(['Platform: linux/amd64'])
+    expect(environmentLines({ os: 'linux', arch: 'amd64', cpuCores: 0 })).toEqual([
+      'Platform: linux/amd64',
+    ])
   })
   test('login state is reported only when known', () => {
     expect(environmentLines({ authEnabled: true })).toEqual(['Login required: yes'])

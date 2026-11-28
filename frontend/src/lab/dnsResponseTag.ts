@@ -5,5 +5,5 @@ const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
  */
 export function createDNSResponsePrefix(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(10))
-  return `dns_${Array.from(bytes, byte => alphabet[byte & 63]).join('')}`
+  return `dns_${Array.from(bytes, (byte) => alphabet[byte & 63]).join('')}`
 }

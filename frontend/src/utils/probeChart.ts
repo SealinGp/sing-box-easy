@@ -279,9 +279,7 @@ function linePath(points: PlacedPoint[]): string {
     const only = points[0]!
     return `M ${round(only.x)} ${round(only.y)}`
   }
-  return points
-    .map((p, i) => `${i === 0 ? 'M' : 'L'} ${round(p.x)} ${round(p.y)}`)
-    .join(' ')
+  return points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${round(p.x)} ${round(p.y)}`).join(' ')
 }
 
 function areaPath(points: PlacedPoint[], plot: ProbeChartLayout['plot']): string {

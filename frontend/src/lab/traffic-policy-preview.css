@@ -1,0 +1,25 @@
+@reference "../style.css";
+
+.policy-expansion {
+  @apply grid grid-rows-[1fr] opacity-100;
+}
+.policy-expand-enter-active {
+  transition:
+    grid-template-rows 240ms ease-out,
+    opacity 240ms ease-out;
+}
+.policy-expand-leave-active {
+  transition:
+    grid-template-rows 240ms ease-in,
+    opacity 240ms ease-in;
+}
+.policy-expand-enter-from,
+.policy-expand-leave-to {
+  @apply grid-rows-[0fr] opacity-0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .policy-expand-enter-active,
+  .policy-expand-leave-active {
+    transition: none;
+  }
+}

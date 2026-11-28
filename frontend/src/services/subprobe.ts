@@ -64,7 +64,9 @@ export class SubProbeService {
    * own 10-minute ceiling, so the server's error is what surfaces rather than
    * a bare client abort that says nothing about why.
    */
-  async run(id: string): Promise<BasicResponse<{ sample: Omit<import('../types/subprobe').ProbePoint, 'at'> }>> {
+  async run(
+    id: string,
+  ): Promise<BasicResponse<{ sample: Omit<import('../types/subprobe').ProbePoint, 'at'> }>> {
     const response = await this.api.post<
       BasicResponse<{ sample: Omit<import('../types/subprobe').ProbePoint, 'at'> }>
     >(`/subscription-probes/${encodeURIComponent(id)}/run`, undefined, { timeout: 11 * 60 * 1000 })

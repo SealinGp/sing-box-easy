@@ -94,7 +94,10 @@ const flowKey = computed(() => (probe.value ? `probe-${runToken.value}` : 'confi
       </h3>
       <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">{{ $t('dnsFlow.desc') }}</p>
 
-      <div v-if="loading" class="flex items-center justify-center py-6">
+      <div
+        v-if="loading"
+        class="flex items-center justify-center py-6"
+      >
         <div class="animate-spin rounded-pill h-6 w-6 border-b-2 border-primary-600"></div>
       </div>
       <!--

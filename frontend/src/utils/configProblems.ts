@@ -88,6 +88,10 @@ export interface ProblemGroup {
 export function groupProblems(problems: readonly ConfigProblem[]): ProblemGroup[] {
   const order: ProblemField[] = ['route.final', 'route.rules', 'route.rule_set', 'dns.servers']
   return order
-    .map((field) => ({ field, to: DESTINATIONS[field], problems: problems.filter((problem) => problem.field === field) }))
+    .map((field) => ({
+      field,
+      to: DESTINATIONS[field],
+      problems: problems.filter((problem) => problem.field === field),
+    }))
     .filter((group) => group.problems.length > 0)
 }

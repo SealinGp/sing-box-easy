@@ -28,13 +28,21 @@ const input = ref<HTMLInputElement | null>(null)
 const trigger = ref<HTMLButtonElement | null>(null)
 const list = ref<HTMLElement | null>(null)
 
-interface Entry { ip: string; label: string; count: number }
+interface Entry {
+  ip: string
+  label: string
+  count: number
+}
 
 const entries = computed<Entry[]>(() => {
   const needle = query.value.trim().toLowerCase()
   const all: Entry[] = [{ ip: '', label: '', count: props.total }, ...props.options]
   if (needle === '') return all
-  return all.filter((entry) => entry.ip !== '' && (entry.ip.toLowerCase().includes(needle) || entry.label.toLowerCase().includes(needle)))
+  return all.filter(
+    (entry) =>
+      entry.ip !== '' &&
+      (entry.ip.toLowerCase().includes(needle) || entry.label.toLowerCase().includes(needle)),
+  )
 })
 
 const selected = computed(() => props.options.find((option) => option.ip === props.modelValue))
@@ -46,7 +54,10 @@ watch(entries, (value) => {
 const show = async () => {
   query.value = ''
   open.value = true
-  activeIndex.value = Math.max(0, entries.value.findIndex((entry) => entry.ip === props.modelValue))
+  activeIndex.value = Math.max(
+    0,
+    entries.value.findIndex((entry) => entry.ip === props.modelValue),
+  )
   await nextTick()
   input.value?.focus()
 }
@@ -79,7 +90,10 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside))
 </script>
 
 <template>
-  <div ref="root" class="relative">
+  <div
+    ref="root"
+    class="relative"
+  >
     <button
       ref="trigger"
       type="button"
@@ -90,14 +104,25 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside))
       @click="open ? hide() : show()"
     >
       <span class="truncate">{{ selected ? selected.label : $t('connections.device.all') }}</span>
-      <svg class="h-3 w-3 shrink-0 text-gray-500" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-        <path d="M2.5 4.5 6 8l3.5-3.5" stroke-linecap="round" stroke-linejoin="round" />
+      <svg
+        class="h-3 w-3 shrink-0 text-gray-500"
+        viewBox="0 0 12 12"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        aria-hidden="true"
+      >
+        <path
+          d="M2.5 4.5 6 8l3.5-3.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
       </svg>
     </button>
 
     <div
       v-if="open"
-      class="absolute left-0 top-[calc(100%+4px)] z-20 flex w-[min(280px,calc(100vw-32px))] flex-col gap-1.5 solid-surface rounded-control border border-gray-300 p-1.5 shadow-float dark:border-gray-600"
+      class="absolute left-0 top-[calc(100%+4px)] z-20 flex w-[min(280px,calc(100vw-32px))] flex-col gap-1.5 bg-white dark:bg-[#131a23] rounded-control border border-gray-300 p-1.5 shadow-float dark:border-gray-600"
     >
       <input
         ref="input"
@@ -113,7 +138,12 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside))
         @keydown.enter.prevent="pick(entries[activeIndex])"
         @keydown.esc.stop.prevent="hide(true)"
       />
-      <div ref="list" class="flex max-h-60 flex-col gap-px overflow-auto" role="listbox" :aria-label="$t('connections.device.label')">
+      <div
+        ref="list"
+        class="flex max-h-60 flex-col gap-px overflow-auto"
+        role="listbox"
+        :aria-label="$t('connections.device.label')"
+      >
         <button
           v-for="(entry, index) in entries"
           :key="entry.ip"
@@ -125,32 +155,30 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside))
           class="flex w-full items-baseline gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-primary-50 dark:hover:bg-primary-900/30"
           :class="[
             index === activeIndex ? 'bg-gray-100 dark:bg-gray-700' : '',
-            entry.ip === modelValue ? 'font-semibold text-primary-700 dark:text-primary-300' : 'text-gray-900 dark:text-gray-100',
+            entry.ip === modelValue
+              ? 'font-semibold text-primary-700 dark:text-primary-300'
+              : 'text-gray-900 dark:text-gray-100',
           ]"
           @click="pick(entry)"
         >
-          <span class="min-w-0 flex-1 truncate">{{ entry.ip === '' ? $t('connections.device.all') : entry.label }}</span>
-          <small v-if="entry.ip !== '' && entry.label !== entry.ip" class="tabular-nums text-gray-500 dark:text-gray-400">{{ entry.ip }}</small>
+          <span class="min-w-0 flex-1 truncate">
+            {{ entry.ip === '' ? $t('connections.device.all') : entry.label }}
+          </span>
+          <small
+            v-if="entry.ip !== '' && entry.label !== entry.ip"
+            class="tabular-nums text-gray-500 dark:text-gray-400"
+          >
+            {{ entry.ip }}
+          </small>
           <small class="tabular-nums text-gray-500 dark:text-gray-400">{{ entry.count }}</small>
         </button>
-        <p v-if="entries.length === 0" class="px-2 py-2 text-xs text-gray-500 dark:text-gray-400">{{ $t('connections.device.none') }}</p>
+        <p
+          v-if="entries.length === 0"
+          class="px-2 py-2 text-xs text-gray-500 dark:text-gray-400"
+        >
+          {{ $t('connections.device.none') }}
+        </p>
       </div>
     </div>
   </div>
 </template>
-
-<style scoped>
-/*
- * Opaque on purpose. The app's surfaces are translucent glass, which is right
- * for a card resting on the page and wrong for something floating OVER a
- * table: the rows underneath show through and both become unreadable.
- */
-.solid-surface {
-  background: #ffffff;
-}
-@media (prefers-color-scheme: dark) {
-  .solid-surface {
-    background: #131a23;
-  }
-}
-</style>

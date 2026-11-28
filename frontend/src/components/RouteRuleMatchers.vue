@@ -237,33 +237,65 @@ const clearContent = () => clearKeys(CONTENT_MATCHER_KEYS)
          was already typed. Those values still save, so hiding them would make
          the form lie about the rule. Surfaced with the AND consequence spelled
          out and a way to act on it — never cleared behind the operator's back. -->
-    <Alert v-if="strandedRuleSet" type="warning" :title="t('route.rules.mixing.title')">
+    <Alert
+      v-if="strandedRuleSet"
+      type="warning"
+      :title="t('route.rules.mixing.title')"
+    >
       <p>{{ t('route.rules.mixing.strandedRuleSet') }}</p>
       <div class="mt-2 flex gap-3">
-        <button type="button" class="text-xs font-medium underline" @click="select('ruleSet')">
+        <button
+          type="button"
+          class="text-xs font-medium underline"
+          @click="select('ruleSet')"
+        >
           {{ t('route.rules.mixing.showStranded') }}
         </button>
-        <button type="button" class="text-xs font-medium underline" @click="clearRuleSet">
+        <button
+          type="button"
+          class="text-xs font-medium underline"
+          @click="clearRuleSet"
+        >
           {{ t('route.rules.mixing.clearStranded') }}
         </button>
       </div>
     </Alert>
 
-    <Alert v-if="strandedContent" type="warning" :title="t('route.rules.mixing.title')">
+    <Alert
+      v-if="strandedContent"
+      type="warning"
+      :title="t('route.rules.mixing.title')"
+    >
       <p>{{ t('route.rules.mixing.strandedContent') }}</p>
       <div class="mt-2 flex gap-3">
-        <button type="button" class="text-xs font-medium underline" @click="select('content')">
+        <button
+          type="button"
+          class="text-xs font-medium underline"
+          @click="select('content')"
+        >
           {{ t('route.rules.mixing.showStranded') }}
         </button>
-        <button type="button" class="text-xs font-medium underline" @click="clearContent">
+        <button
+          type="button"
+          class="text-xs font-medium underline"
+          @click="clearContent"
+        >
           {{ t('route.rules.mixing.clearStranded') }}
         </button>
       </div>
     </Alert>
 
     <!-- Only the chosen style renders. -->
-    <SchemaFieldsEditor v-if="style === 'ruleSet'" v-model="record" :fields="ruleSetFields" />
-    <SchemaFieldsEditor v-else v-model="record" :fields="contentFields" />
+    <SchemaFieldsEditor
+      v-if="style === 'ruleSet'"
+      v-model="record"
+      :fields="ruleSetFields"
+    />
+    <SchemaFieldsEditor
+      v-else
+      v-model="record"
+      :fields="contentFields"
+    />
 
     <!-- ── Context conditions ───────────────────────────────────────────────
          Never folded by the rule-set choice: a rule set cannot express where
@@ -284,10 +316,16 @@ const clearContent = () => clearKeys(CONTENT_MATCHER_KEYS)
       <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">
         {{ t('route.rules.flow.contextHint') }}
       </p>
-      <SchemaFieldsEditor v-model="record" :fields="contextFields" />
+      <SchemaFieldsEditor
+        v-model="record"
+        :fields="contextFields"
+      />
       <!-- Stated rather than silently absent: an operator reading the sing-box
            docs for source_mac_address would otherwise go looking for it. -->
-      <p v-if="withheldKeys.length" class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+      <p
+        v-if="withheldKeys.length"
+        class="mt-2 text-xs text-gray-500 dark:text-gray-400"
+      >
         {{ t('route.rules.hints.coreGated', { fields: withheldKeys.join(', ') }) }}
       </p>
     </div>

@@ -74,7 +74,10 @@ describe('pruneForType', () => {
   // tun genuinely has no listen fields in its option struct, which is why the
   // old `v-if="type !== 'tun'"` special case existed. Now it falls out of data.
   test('drops listen fields when switching to tun', () => {
-    const next = pruneForType({ tag: 'x', type: 'mixed', listen: '127.0.0.1', listen_port: 1080 }, 'tun')
+    const next = pruneForType(
+      { tag: 'x', type: 'mixed', listen: '127.0.0.1', listen_port: 1080 },
+      'tun',
+    )
     expect(next).not.toHaveProperty('listen')
     expect(next).not.toHaveProperty('listen_port')
     expect(next.tag).toBe('x')

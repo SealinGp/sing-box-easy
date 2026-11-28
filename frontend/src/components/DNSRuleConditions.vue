@@ -109,9 +109,7 @@ const {
 } = useOptionalFields(matcherKeys, (key) => matcherModels[key].value.length > 0)
 
 const hasRuleSet = computed(() => (ruleSet.value?.length ?? 0) > 0)
-const hasMatchers = computed(() =>
-  matcherKeys.some((key) => matcherModels[key].value.length > 0),
-)
+const hasMatchers = computed(() => matcherKeys.some((key) => matcherModels[key].value.length > 0))
 
 const {
   showRuleSet,
@@ -131,9 +129,15 @@ const {
     <!-- Query type: ANDed with everything else, so it stands apart from the
          rule-set / domain group whose either-or the warning below is about. -->
     <div v-if="queryType !== undefined">
-      <div class="flex items-center gap-1"><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-        {{ $t('dns.rules.form.queryType') }}
-      </label><FieldHelp :label="$t('dns.rules.form.queryType')" :text="$t('dns.rules.form.queryTypeHelp')" /></div>
+      <div class="flex items-center gap-1">
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+          {{ $t('dns.rules.form.queryType') }}
+        </label>
+        <FieldHelp
+          :label="$t('dns.rules.form.queryType')"
+          :text="$t('dns.rules.form.queryTypeHelp')"
+        />
+      </div>
       <MultiSelect
         class="w-full"
         optionLabel="label"
@@ -144,19 +148,28 @@ const {
         filter
         :placeholder="$t('dns.rules.form.queryTypePlaceholder')"
       />
-
     </div>
 
-    <Alert v-if="showMixWarning" type="warning" :title="$t('dns.rules.form.mixing.title')">
+    <Alert
+      v-if="showMixWarning"
+      type="warning"
+      :title="$t('dns.rules.form.mixing.title')"
+    >
       {{ $t('dns.rules.form.mixing.warning') }}
     </Alert>
 
     <!-- Rule set -->
     <div v-if="showRuleSet">
       <div class="flex items-center justify-between mb-1">
-        <div class="flex items-center gap-1"><label class="block text-sm font-medium text-gray-700 dark:text-gray-300">
-          {{ $t('dns.rules.form.ruleSet') }}
-        </label><FieldHelp :label="$t('dns.rules.form.ruleSet')" :text="$t('dns.rules.form.ruleSetHelp')" /></div>
+        <div class="flex items-center gap-1">
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">
+            {{ $t('dns.rules.form.ruleSet') }}
+          </label>
+          <FieldHelp
+            :label="$t('dns.rules.form.ruleSet')"
+            :text="$t('dns.rules.form.ruleSetHelp')"
+          />
+        </div>
         <button
           v-if="canHideRuleSet"
           type="button"
@@ -179,7 +192,6 @@ const {
         :emptyFilterMessage="$t('dns.rules.form.ruleSetNoOptions')"
         :emptyMessage="$t('dns.rules.form.ruleSetEmpty')"
       />
-
     </div>
 
     <button
@@ -195,7 +207,10 @@ const {
 
     <!-- Domain conditions -->
     <template v-if="showMatchers">
-      <div v-if="canHideMatchers" class="flex items-center justify-between">
+      <div
+        v-if="canHideMatchers"
+        class="flex items-center justify-between"
+      >
         <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
           {{ $t('dns.rules.form.mixing.matchersGroup') }}
         </span>
@@ -238,10 +253,12 @@ const {
         @remove="removeField('domainKeyword')"
       />
 
-
       <!-- The matchers this rule does not use yet: one click each, and the list
            doubles as documentation of what can be matched on. -->
-      <div v-if="hiddenFields.length" class="flex flex-wrap items-center gap-2">
+      <div
+        v-if="hiddenFields.length"
+        class="flex flex-wrap items-center gap-2"
+      >
         <span class="text-xs text-gray-500 dark:text-gray-400">
           {{ $t('dns.rules.form.matchers.add') }}
         </span>

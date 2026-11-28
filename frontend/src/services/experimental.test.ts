@@ -4,7 +4,12 @@ import type { ApiService } from './api'
 
 test('inactive cache duration cannot invalidate saving and the draft is retained', async () => {
   const requests: unknown[] = []
-  const api = { put: async (_url: string, payload: unknown) => { requests.push(payload); return { data: {} } } } as unknown as ApiService
+  const api = {
+    put: async (_url: string, payload: unknown) => {
+      requests.push(payload)
+      return { data: {} }
+    },
+  } as unknown as ApiService
   const service = new ExperimentalService(api)
   const draft = { enabled: true, store_rdrc: false, rdrc_timeout: 'unfinished' }
   await service.updateCacheFile(draft)

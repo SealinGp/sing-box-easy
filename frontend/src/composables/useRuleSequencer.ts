@@ -81,9 +81,7 @@ export function useRuleSequencer(
    * the `final` block to light — otherwise the ladder ends on a rung that did
    * not decide anything and the answer appears from nowhere.
    */
-  const steps = computed(() =>
-    matchedIndex.value >= 0 ? matchedIndex.value + 1 : count.value + 1,
-  )
+  const steps = computed(() => (matchedIndex.value >= 0 ? matchedIndex.value + 1 : count.value + 1))
 
   const running = computed(() => revealed.value < steps.value)
 
@@ -133,11 +131,7 @@ export function useRuleSequencer(
    * other two are kept so a caller that supplies no token still restarts on
    * anything structurally different.
    */
-  watch(
-    [count, matchedIndex, () => options.runToken?.value],
-    start,
-    { immediate: true },
-  )
+  watch([count, matchedIndex, () => options.runToken?.value], start, { immediate: true })
 
   onUnmounted(stop)
 

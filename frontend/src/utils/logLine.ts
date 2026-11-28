@@ -215,7 +215,12 @@ function parseStructuredEntry(text: string): LogEntry | null {
   const level = ZAP_LEVELS[entry.level.toLowerCase()]
   if (!level) return null
 
-  const stamp = typeof entry.timestamp === 'string' ? entry.timestamp : typeof entry.ts === 'string' ? entry.ts : ''
+  const stamp =
+    typeof entry.timestamp === 'string'
+      ? entry.timestamp
+      : typeof entry.ts === 'string'
+        ? entry.ts
+        : ''
   const extras = Object.entries(entry)
     .filter(([key]) => !['level', 'timestamp', 'ts', 'caller', 'msg', 'stacktrace'].includes(key))
     .map(([key, value]) => `${key}=${typeof value === 'string' ? value : JSON.stringify(value)}`)
@@ -223,7 +228,9 @@ function parseStructuredEntry(text: string): LogEntry | null {
     typeof entry.caller === 'string' ? entry.caller : '',
     typeof entry.msg === 'string' ? entry.msg : '',
     ...extras,
-  ].filter(Boolean).join(' ')
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   return { level, time: ISO_CLOCK.exec(stamp)?.[1] ?? '', message }
 }
@@ -239,7 +246,11 @@ export const LOG_LEVELS: readonly LogLevel[] = ['trace', 'debug', 'info', 'warn'
  * the list. The indexes of the survivors are returned so the caller can keep
  * each row's sequence number.
  */
-export function filterLogEntries(entries: readonly LogEntry[], minimum: LogLevel, query: string): number[] {
+export function filterLogEntries(
+  entries: readonly LogEntry[],
+  minimum: LogLevel,
+  query: string,
+): number[] {
   const floor = LOG_LEVELS.indexOf(minimum)
   const trimmed = query.trim()
   let matches: ((text: string) => boolean) | null = null

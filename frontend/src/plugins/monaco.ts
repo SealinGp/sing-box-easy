@@ -8,7 +8,7 @@ import jsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker'
       return new jsonWorker()
     }
     return new editorWorker()
-  }
+  },
 }
 
 export default {}

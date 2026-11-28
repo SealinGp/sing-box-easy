@@ -6,16 +6,16 @@ import type { Outbound } from './outbound'
 
 // Business response codes (matches backend Code type)
 export const Code = {
-  Success: 0,         // Operation successful
-  BadRequest: 1,      // Invalid request parameters
-  NotFound: 2,        // Resource not found
-  InternalError: 3,   // Internal server error
+  Success: 0, // Operation successful
+  BadRequest: 1, // Invalid request parameters
+  NotFound: 2, // Resource not found
+  InternalError: 3, // Internal server error
   ValidationError: 4, // Validation failed
-  Conflict: 5,        // Resource conflict (e.g., duplicate)
-  Unauthorized: 6,    // Unauthorized access
-  Forbidden: 7,       // Forbidden operation
-  ServiceError: 8,    // External service error
-  ConfigError: 9,     // Configuration error
+  Conflict: 5, // Resource conflict (e.g., duplicate)
+  Unauthorized: 6, // Unauthorized access
+  Forbidden: 7, // Forbidden operation
+  ServiceError: 8, // External service error
+  ConfigError: 9, // Configuration error
   OperationFailed: 10, // Operation failed
 } as const
 

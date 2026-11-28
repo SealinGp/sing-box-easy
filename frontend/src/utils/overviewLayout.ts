@@ -46,7 +46,11 @@ export interface TilePlacement {
  * result appearing, a chart filling) cannot make a different card jump across
  * the page.
  */
-export function placeTiles(tiles: readonly TileInput[], columns: number, gap: number): Map<string, TilePlacement> {
+export function placeTiles(
+  tiles: readonly TileInput[],
+  columns: number,
+  gap: number,
+): Map<string, TilePlacement> {
   const count = Math.max(1, Math.floor(columns))
   const ends: number[] = Array.from({ length: count }, () => 0)
   const placements = new Map<string, TilePlacement>()
@@ -66,7 +70,12 @@ export function placeTiles(tiles: readonly TileInput[], columns: number, gap: nu
 
     const column = turn % count
     const start = ends[column] ?? 0
-    placements.set(tile.id, { column: column + 1, columnSpan: 1, rowStart: start + 1, rowSpan: span })
+    placements.set(tile.id, {
+      column: column + 1,
+      columnSpan: 1,
+      rowStart: start + 1,
+      rowSpan: span,
+    })
     ends[column] = start + span
     turn += 1
   }

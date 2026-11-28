@@ -2,8 +2,10 @@
 export default {
   closeThisTab: 'Close tab',
   closeAllTabs: 'Close all tabs',
-  stalePage: 'This data changed on another page or device. Nothing was submitted. Keep a copy of your draft, then close and reopen this tab to review the latest data.',
-  configChanged: 'The configuration changed on another page or device. Saving this draft will overwrite those changes. Continue?',
+  stalePage:
+    'This data changed on another page or device. Nothing was submitted. Keep a copy of your draft, then close and reopen this tab to review the latest data.',
+  configChanged:
+    'The configuration changed on another page or device. Saving this draft will overwrite those changes. Continue?',
   workTabs: 'Open pages',
   pinned: 'Pinned',
   unsaved: 'Unsaved changes',

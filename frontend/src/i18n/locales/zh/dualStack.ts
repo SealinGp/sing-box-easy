@@ -62,7 +62,8 @@ export default {
     unknown: '未验证',
   },
   differHelp: '配置预测为 {predicted}，但流量实际从 {observed} 出去。',
-  inexact: '该预测并不精确 —— 判定之前存在无法确定的规则 —— 因此这里的不一致可能是预测的问题，而非配置的问题。',
+  inexact:
+    '该预测并不精确 —— 判定之前存在无法确定的规则 —— 因此这里的不一致可能是预测的问题，而非配置的问题。',
 
   predicted: '预测',
   observed: '实际',

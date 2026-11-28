@@ -184,13 +184,21 @@ function exitForRule(
     case 'reject': {
       const method = typeof rule.method === 'string' && rule.method !== '' ? rule.method : 'default'
       return {
-        exitId: exits.reference('reject', () => ({ label: 'reject', kind: 'reject', detail: method }), index),
+        exitId: exits.reference(
+          'reject',
+          () => ({ label: 'reject', kind: 'reject', detail: method }),
+          index,
+        ),
         outcome: method,
       }
     }
     case 'hijack-dns':
       return {
-        exitId: exits.reference('hijack-dns', () => ({ label: 'hijack-dns', kind: 'hijack-dns' }), index),
+        exitId: exits.reference(
+          'hijack-dns',
+          () => ({ label: 'hijack-dns', kind: 'hijack-dns' }),
+          index,
+        ),
       }
     default:
       return {

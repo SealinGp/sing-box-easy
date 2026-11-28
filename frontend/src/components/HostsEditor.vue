@@ -33,14 +33,18 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const { rows, errors, edit, add, remove } = useHostsDraft(
   () => props.modelValue,
-  value => emit('update:modelValue', value),
-  valid => emit('validity', valid),
+  (value) => emit('update:modelValue', value),
+  (valid) => emit('validity', valid),
 )
 </script>
 
 <template>
   <div class="space-y-1.5">
-    <div v-for="(row, index) in rows" :key="row.id" class="flex items-start gap-1.5">
+    <div
+      v-for="(row, index) in rows"
+      :key="row.id"
+      class="flex items-start gap-1.5"
+    >
       <Input
         class="flex-1"
         :modelValue="row.domain"
@@ -59,7 +63,12 @@ const { rows, errors, edit, add, remove } = useHostsDraft(
       <IconButton
         action="delete"
         type="button"
-        @click="markEdited(); remove(row.id)"
+        @click="
+          () => {
+            markEdited()
+            remove(row.id)
+          }
+        "
         :label="t('common.delete')"
       />
     </div>
@@ -67,7 +76,12 @@ const { rows, errors, edit, add, remove } = useHostsDraft(
     <button
       type="button"
       class="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-control border border-dashed border-gray-300 dark:border-gray-600 text-xs text-gray-500 dark:text-gray-400 hover:border-primary-400 hover:text-primary-600 dark:hover:text-primary-300 transition-colors"
-      @click="markEdited(); add()"
+      @click="
+        () => {
+          markEdited()
+          add()
+        }
+      "
     >
       <PlusIcon class="h-3.5 w-3.5" />
       {{ t('dns.servers.form.addHost') }}

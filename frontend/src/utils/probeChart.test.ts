@@ -76,12 +76,7 @@ describe('layoutProbeChart', () => {
     // sing-box being down — joining across it would draw an availability the
     // panel never measured.
     const layout = layoutProbeChart(
-      [
-        point(300, 4, 4, 100),
-        point(290, 4, 4, 100),
-        point(50, 4, 4, 100),
-        point(40, 4, 4, 100),
-      ],
+      [point(300, 4, 4, 100), point(290, 4, 4, 100), point(50, 4, 4, 100), point(40, 4, 4, 100)],
       SIZE,
     )
     expect(layout.availability.segments).toHaveLength(2)

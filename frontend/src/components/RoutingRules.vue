@@ -13,10 +13,32 @@ import FieldHelp from './FieldHelp.vue'
 import { ALL_MATCHER_KEYS } from '../schemas/routeRuleMatcherFields'
 import { useRoutingRules } from '../composables/useRoutingRules'
 
-const { loading, submitting, formError, rules, coreCapabilities, editingRule, matchersKey,
-  activeRule, currentAction, actionOptions, actionIsDefaulted, actionFields, actionRecord,
-  flowOutcome, flowContinues, dialogVisible, reorder, openAddDialog, startEditRule,
-  submitDeleteRule, submitUpdateRule, submitAddRule, changeAction, fetchRouteRules } = useRoutingRules()
+const {
+  loading,
+  submitting,
+  formError,
+  rules,
+  coreCapabilities,
+  editingRule,
+  matchersKey,
+  activeRule,
+  currentAction,
+  actionOptions,
+  actionIsDefaulted,
+  actionFields,
+  actionRecord,
+  flowOutcome,
+  flowContinues,
+  dialogVisible,
+  reorder,
+  openAddDialog,
+  startEditRule,
+  submitDeleteRule,
+  submitUpdateRule,
+  submitAddRule,
+  changeAction,
+  fetchRouteRules,
+} = useRoutingRules()
 </script>
 
 <template>
@@ -27,7 +49,10 @@ const { loading, submitting, formError, rules, coreCapabilities, editingRule, ma
           {{ $t('route.rules.title') }}
         </h3>
         <div class="flex flex-wrap items-center gap-2">
-          <ModulePresets kind="routes" @applied="fetchRouteRules" />
+          <ModulePresets
+            kind="routes"
+            @applied="fetchRouteRules"
+          />
           <!-- Reorder is a MODE, and a BATCHED one: turning it on swaps every
                row's edit/delete cluster for a drag handle, and nothing is
                written until Save — a five-row cleanup is one config write, not
@@ -46,7 +71,11 @@ const { loading, submitting, formError, rules, coreCapabilities, editingRule, ma
               class="px-3 py-1.5 text-sm font-medium bg-primary-600 text-white rounded-control hover:bg-primary-700 transition-colors inline-flex items-center gap-1.5 disabled:opacity-50"
             >
               <ArrowsUpDownIcon class="w-4 h-4" />
-              {{ reorder.dirty.value ? $t('route.rules.reorder.save') : $t('route.rules.reorder.done') }}
+              {{
+                reorder.dirty.value
+                  ? $t('route.rules.reorder.save')
+                  : $t('route.rules.reorder.done')
+              }}
             </button>
           </template>
 
@@ -69,19 +98,32 @@ const { loading, submitting, formError, rules, coreCapabilities, editingRule, ma
         </div>
       </div>
 
-      <p v-if="reorder.enabled.value" class="mb-3 text-xs text-gray-500 dark:text-gray-400">
+      <p
+        v-if="reorder.enabled.value"
+        class="mb-3 text-xs text-gray-500 dark:text-gray-400"
+      >
         {{ $t('route.rules.reorder.hint') }}
-        <span v-if="reorder.dirty.value" class="text-amber-600 dark:text-amber-400 font-medium">
+        <span
+          v-if="reorder.dirty.value"
+          class="text-amber-600 dark:text-amber-400 font-medium"
+        >
           {{ $t('route.rules.reorder.dirtyHint') }}
         </span>
       </p>
 
       <div class="mb-3 flex items-center gap-1 text-xs text-text-secondary">
         <span>{{ $t('route.rules.priority.title') }}</span>
-        <FieldHelp :label="$t('route.rules.priority.title')" :text="$t('route.rules.priority.hint')" />
+        <FieldHelp
+          :label="$t('route.rules.priority.title')"
+          :text="$t('route.rules.priority.hint')"
+        />
       </div>
 
-      <List :loading="loading" :empty="rules.length === 0" transition>
+      <List
+        :loading="loading"
+        :empty="rules.length === 0"
+        transition
+      >
         <template #empty>{{ $t('route.rules.empty') }}</template>
 
         <!-- Keyed by rule identity, not by index — index keys would make every
@@ -110,14 +152,19 @@ const { loading, submitting, formError, rules, coreCapabilities, editingRule, ma
       :header="editingRule ? $t('route.rules.modal.edit') : $t('route.rules.modal.add')"
       class="w-full max-w-2xl"
     >
-      <div :key="editingRule ? `edit-${editingRule.index}` : 'add'" class="space-y-4" :inert="submitting" :aria-busy="submitting">
+      <div
+        :key="editingRule ? `edit-${editingRule.index}` : 'add'"
+        class="space-y-4"
+        :inert="submitting"
+        :aria-busy="submitting"
+      >
         <!--
           The rule restated as sing-box will run it. The form below shows which
           fields exist; this says what they DO. Kept at the top so it reads as a
           heading the editing confirms, and it updates live.
         -->
         <RuleFlowPreview
-          :rule="(activeRule as Record<string, unknown>)"
+          :rule="activeRule as Record<string, unknown>"
           :condition-keys="ALL_MATCHER_KEYS"
           label-prefix="route.rules.fields"
           :outcome="flowOutcome"
@@ -137,8 +184,9 @@ const { loading, submitting, formError, rules, coreCapabilities, editingRule, ma
           <div class="flex items-baseline gap-2">
             <span
               class="inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-pill bg-primary-100 dark:bg-primary-900/40 text-[11px] font-semibold text-primary-700 dark:text-primary-300"
-              >1</span
             >
+              1
+            </span>
             <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">
               {{ $t('route.rules.flow.whenHeading') }}
             </h4>
@@ -162,15 +210,18 @@ const { loading, submitting, formError, rules, coreCapabilities, editingRule, ma
           <div class="flex items-baseline gap-2">
             <span
               class="inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-pill bg-primary-100 dark:bg-primary-900/40 text-[11px] font-semibold text-primary-700 dark:text-primary-300"
-              >2</span
             >
+              2
+            </span>
             <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">
               {{ $t('route.rules.flow.thenHeading') }}
             </h4>
           </div>
 
           <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ $t('route.rules.fields.action') }}</label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              {{ $t('route.rules.fields.action') }}
+            </label>
             <Select
               :modelValue="currentAction"
               @update:modelValue="changeAction"
@@ -183,7 +234,10 @@ const { loading, submitting, formError, rules, coreCapabilities, editingRule, ma
               :placeholder="$t('route.rules.placeholders.action')"
               class="w-full"
             />
-            <p v-if="actionIsDefaulted" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+            <p
+              v-if="actionIsDefaulted"
+              class="mt-1 text-xs text-gray-500 dark:text-gray-400"
+            >
               {{ $t('route.rules.actionDefaultHint') }}
             </p>
           </div>
@@ -207,7 +261,13 @@ const { loading, submitting, formError, rules, coreCapabilities, editingRule, ma
       </div>
 
       <template #footer>
-        <p v-if="formError" role="alert" class="w-full rounded-control border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">{{ formError }}</p>
+        <p
+          v-if="formError"
+          role="alert"
+          class="w-full rounded-control border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+        >
+          {{ formError }}
+        </p>
         <Button
           :label="$t('common.cancel')"
           severity="secondary"

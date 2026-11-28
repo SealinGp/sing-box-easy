@@ -43,8 +43,7 @@ const props = defineProps<{
   disabled?: boolean
 }>()
 
-const emit = defineEmits<{ change: [value: unknown]
-  validity: [valid: boolean] }>()
+const emit = defineEmits<{ change: [value: unknown]; validity: [valid: boolean] }>()
 
 const { t } = useI18n()
 
@@ -175,9 +174,7 @@ const groupMemberOptions = computed(() => {
  * cannot offer an invalid value.
  */
 const memberOptions = computed(() => {
-  const members = Array.isArray(props.record?.outbounds)
-    ? (props.record.outbounds as string[])
-    : []
+  const members = Array.isArray(props.record?.outbounds) ? (props.record.outbounds as string[]) : []
   return [
     { value: '', label: t('outbounds.form.defaultFirst') },
     ...members.map((tag) => ({ value: tag, label: tag })),
@@ -187,9 +184,8 @@ const memberOptions = computed(() => {
 const outboundOptions = computed(() => {
   // Omitting a dialer's detour means direct dialing. A route's outbound
   // must instead name a real outbound; an empty 'Direct' option is invalid.
-  const options: { value: string; label: string }[] = props.field.key === 'detour'
-    ? [{ value: '', label: t('common.direct') }]
-    : []
+  const options: { value: string; label: string }[] =
+    props.field.key === 'detour' ? [{ value: '', label: t('common.direct') }] : []
   for (const outbound of outbounds.value) {
     if (outbound.tag) options.push({ value: outbound.tag, label: outbound.tag })
   }
@@ -253,15 +249,15 @@ function onNumber(raw: string | number) {
 <template>
   <UsersEditor
     v-if="field.control === 'users'"
-    :modelValue="(value as Record<string, unknown>[] | undefined)"
+    :modelValue="value as Record<string, unknown>[] | undefined"
     :fields="userFields ?? []"
     @update:modelValue="(v) => emit('change', v)"
   />
 
   <HostsEditor
     v-else-if="field.control === 'hosts'"
-    @validity="valid => emit('validity', valid)"
-    :modelValue="(value as Record<string, string | string[]> | undefined)"
+    @validity="(valid) => emit('validity', valid)"
+    :modelValue="value as Record<string, string | string[]> | undefined"
     @update:modelValue="(v) => emit('change', v)"
   />
 
@@ -292,7 +288,7 @@ function onNumber(raw: string | number) {
   <MultiSelect
     v-else-if="field.control === 'outbound-list'"
     class="w-full"
-    :modelValue="(Array.isArray(value) ? value : [])"
+    :modelValue="Array.isArray(value) ? value : []"
     :options="groupMemberOptions"
     optionLabel="label"
     optionValue="value"
@@ -301,7 +297,9 @@ function onNumber(raw: string | number) {
     :disabled="disabled"
     :placeholder="t('outbounds.form.outboundsPlaceholder')"
     :emptyMessage="t('outbounds.form.outboundsNone')"
-    @update:modelValue="(v: unknown) => emit('change', Array.isArray(v) && v.length ? v : undefined)"
+    @update:modelValue="
+      (v: unknown) => emit('change', Array.isArray(v) && v.length ? v : undefined)
+    "
   />
 
   <Select
@@ -321,7 +319,7 @@ function onNumber(raw: string | number) {
   <MultiSelect
     v-else-if="field.control === 'rule-set'"
     class="w-full"
-    :modelValue="(Array.isArray(value) ? value : value ? [value] : [])"
+    :modelValue="Array.isArray(value) ? value : value ? [value] : []"
     :options="ruleSetOptions"
     optionLabel="label"
     optionValue="value"
@@ -330,7 +328,9 @@ function onNumber(raw: string | number) {
     :disabled="disabled"
     :placeholder="t('route.rules.placeholders.ruleSet')"
     :emptyMessage="t('route.rules.ruleSetEmpty')"
-    @update:modelValue="(v: unknown) => emit('change', Array.isArray(v) && v.length ? v : undefined)"
+    @update:modelValue="
+      (v: unknown) => emit('change', Array.isArray(v) && v.length ? v : undefined)
+    "
   />
 
   <Select

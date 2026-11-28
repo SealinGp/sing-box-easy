@@ -9,7 +9,7 @@ export default {
   ruleSetSearch: '搜索或粘贴多行规则集',
   ruleSetSkipped: '已跳过未匹配的规则集：{tags}',
   priorityLabel: '规则优先级',
- missing_dependency: '引用的 DNS 服务器、出站或规则集已缺失',
+  missing_dependency: '引用的 DNS 服务器、出站或规则集已缺失',
   detachGroup: '停止管理分组及其策略 · 保留所有规则',
   accept: '接受兼容的 DNS 更改',
   description: '管理可复用的 DNS 设置与关联流量规则，保存前可检查配置变化。',
@@ -36,14 +36,12 @@ export default {
   missing: '生成的配置已缺失',
   review: '检查更改',
   proposed: 'config.json · 拟议更改',
-  validation:
-    '此处为拟议更改。应用时会使用已安装的内核验证完整配置；若依赖已变更，请重新预览。',
+  validation: '此处为拟议更改。应用时会使用已安装的内核验证完整配置；若依赖已变更，请重新预览。',
   before: '更改前',
   after: '更改后',
   apply: '应用更改',
   replacement: '替代 DNS解析分组',
-  deleteExplanation:
-    '未使用的分组仅删除元数据。被引用的分组需要选择替代分组，相关策略将一起更新。',
+  deleteExplanation: '未使用的分组仅删除元数据。被引用的分组需要选择替代分组，相关策略将一起更新。',
   driftHelp:
     '保留手动更改。仅当所属规则仍一致时才允许删除配置。“停止管理”只删除策略记录，保留当前所有规则。',
   savedRules: '此前生成的规则',
@@ -54,8 +52,7 @@ export default {
   metadataOnly: '仅元数据，无配置更改',
   back: '返回',
   rawImpact: '此次原始配置编辑影响已管理的流量策略',
-  rawImpactHelp:
-    '将按原样保存编辑。缺失或被修改的策略需要后续检查，不会自动重新创建。',
+  rawImpactHelp: '将按原样保存编辑。缺失或被修改的策略需要后续检查，不会自动重新创建。',
   saveRaw: '保存此配置',
   cancel: '取消',
   recovery: '中断的操作需要检查',

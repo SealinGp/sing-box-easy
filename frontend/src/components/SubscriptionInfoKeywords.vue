@@ -143,7 +143,12 @@ const save = async () => {
 </script>
 
 <template>
-  <ContextPanel v-model:visible="visible" :header="$t('subscriptions.keywords.title')" modal class="w-full max-w-2xl">
+  <ContextPanel
+    v-model:visible="visible"
+    :header="$t('subscriptions.keywords.title')"
+    modal
+    class="w-full max-w-2xl"
+  >
     <div class="space-y-4">
       <p class="text-sm text-gray-500 dark:text-gray-400">
         {{ $t('subscriptions.keywords.desc') }}
@@ -179,14 +184,25 @@ const save = async () => {
     </div>
 
     <template #footer>
-      <Button variant="ghost" :disabled="isLoading || sameAsDefaults" @click="restoreDefaults">
+      <Button
+        variant="ghost"
+        :disabled="isLoading || sameAsDefaults"
+        @click="restoreDefaults"
+      >
         <ArrowUturnLeftIcon class="h-4 w-4" />
         {{ $t('subscriptions.keywords.restoreDefaults') }}
       </Button>
-      <Button variant="secondary" @click="visible = false">
+      <Button
+        variant="secondary"
+        @click="visible = false"
+      >
         {{ $t('common.cancel') }}
       </Button>
-      <Button :loading="isSaving" :disabled="isLoading" @click="save">
+      <Button
+        :loading="isSaving"
+        :disabled="isLoading"
+        @click="save"
+      >
         {{ $t('common.save') }}
       </Button>
     </template>

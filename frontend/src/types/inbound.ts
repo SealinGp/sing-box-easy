@@ -169,10 +169,13 @@ export interface TrojanInboundOptions extends ListenOptions {
     server?: string
     server_port?: number
   }
-  fallback_for_alpn?: Record<string, {
-    server?: string
-    server_port?: number
-  }>
+  fallback_for_alpn?: Record<
+    string,
+    {
+      server?: string
+      server_port?: number
+    }
+  >
   transport?: V2RayTransportOptions
   multiplex?: MultiplexOptions
 }
@@ -262,10 +265,13 @@ export interface ShadowTLSInboundOptions extends ListenOptions {
     server: string
     server_port: number
   }
-  handshake_for_server_name?: Record<string, {
-    server: string
-    server_port: number
-  }>
+  handshake_for_server_name?: Record<
+    string,
+    {
+      server: string
+      server_port: number
+    }
+  >
   strict_mode?: boolean
 }
 
@@ -340,30 +346,33 @@ export type InboundWithOptions =
 
 // Simplified Inbound type (flattened structure - options merged with base)
 // This matches how the JSON is actually structured
-export type Inbound = BaseInbound & (
-  | TunInboundOptions
-  | RedirectInboundOptions
-  | TProxyInboundOptions
-  | DirectInboundOptions
-  | SocksInboundOptions
-  | HTTPMixedInboundOptions
-  | ShadowsocksInboundOptions
-  | VMessInboundOptions
-  | TrojanInboundOptions
-  | NaiveInboundOptions
-  | HysteriaInboundOptions
-  | Hysteria2InboundOptions
-  | VLESSInboundOptions
-  | TUICInboundOptions
-  | ShadowTLSInboundOptions
-)
+export type Inbound = BaseInbound &
+  (
+    | TunInboundOptions
+    | RedirectInboundOptions
+    | TProxyInboundOptions
+    | DirectInboundOptions
+    | SocksInboundOptions
+    | HTTPMixedInboundOptions
+    | ShadowsocksInboundOptions
+    | VMessInboundOptions
+    | TrojanInboundOptions
+    | NaiveInboundOptions
+    | HysteriaInboundOptions
+    | Hysteria2InboundOptions
+    | VLESSInboundOptions
+    | TUICInboundOptions
+    | ShadowTLSInboundOptions
+  )
 
 // Type guards
 export function isTunInbound(inbound: Inbound): inbound is BaseInbound & TunInboundOptions {
   return inbound.type === 'tun'
 }
 
-export function isRedirectInbound(inbound: Inbound): inbound is BaseInbound & RedirectInboundOptions {
+export function isRedirectInbound(
+  inbound: Inbound,
+): inbound is BaseInbound & RedirectInboundOptions {
   return inbound.type === 'redirect'
 }
 
@@ -387,7 +396,9 @@ export function isMixedInbound(inbound: Inbound): inbound is BaseInbound & HTTPM
   return inbound.type === 'mixed'
 }
 
-export function isShadowsocksInbound(inbound: Inbound): inbound is BaseInbound & ShadowsocksInboundOptions {
+export function isShadowsocksInbound(
+  inbound: Inbound,
+): inbound is BaseInbound & ShadowsocksInboundOptions {
   return inbound.type === 'shadowsocks'
 }
 
@@ -403,11 +414,15 @@ export function isNaiveInbound(inbound: Inbound): inbound is BaseInbound & Naive
   return inbound.type === 'naive'
 }
 
-export function isHysteriaInbound(inbound: Inbound): inbound is BaseInbound & HysteriaInboundOptions {
+export function isHysteriaInbound(
+  inbound: Inbound,
+): inbound is BaseInbound & HysteriaInboundOptions {
   return inbound.type === 'hysteria'
 }
 
-export function isHysteria2Inbound(inbound: Inbound): inbound is BaseInbound & Hysteria2InboundOptions {
+export function isHysteria2Inbound(
+  inbound: Inbound,
+): inbound is BaseInbound & Hysteria2InboundOptions {
   return inbound.type === 'hysteria2'
 }
 
@@ -419,6 +434,8 @@ export function isTUICInbound(inbound: Inbound): inbound is BaseInbound & TUICIn
   return inbound.type === 'tuic'
 }
 
-export function isShadowTLSInbound(inbound: Inbound): inbound is BaseInbound & ShadowTLSInboundOptions {
+export function isShadowTLSInbound(
+  inbound: Inbound,
+): inbound is BaseInbound & ShadowTLSInboundOptions {
   return inbound.type === 'shadowtls'
 }

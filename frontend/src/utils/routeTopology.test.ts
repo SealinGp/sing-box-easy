@@ -291,7 +291,12 @@ describe('buildRouteTopology — unreachable rules', () => {
 
   test('an inverted condition-less rule is not a catch-all', () => {
     const { rules } = buildRouteTopology({
-      route: { rules: [{ invert: true, outbound: 'x' }, { domain: ['a.com'], outbound: 'x' }] },
+      route: {
+        rules: [
+          { invert: true, outbound: 'x' },
+          { domain: ['a.com'], outbound: 'x' },
+        ],
+      },
     } as unknown as SingBoxConfig)
 
     expect(rules[0]!.catchAll).toBe(false)

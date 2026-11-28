@@ -59,13 +59,20 @@ const TEXT_CLASS: Record<Severity, string> = {
 </script>
 
 <template>
-  <div v-if="rows.length" class="mt-5 pt-5 border-t border-gray-200 dark:border-gray-700">
+  <div
+    v-if="rows.length"
+    class="mt-5 pt-5 border-t border-gray-200 dark:border-gray-700"
+  >
     <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">
       {{ $t('settings.about.storage.title') }}
     </h4>
 
     <div class="space-y-3">
-      <div v-for="row in rows" :key="row.path" class="min-w-0">
+      <div
+        v-for="row in rows"
+        :key="row.path"
+        class="min-w-0"
+      >
         <div class="flex items-baseline justify-between gap-3 mb-1 min-w-0">
           <span
             class="text-sm font-mono text-gray-900 dark:text-gray-100 truncate"
@@ -73,7 +80,10 @@ const TEXT_CLASS: Record<Severity, string> = {
           >
             {{ row.name }}
           </span>
-          <span class="text-xs flex-shrink-0" :class="TEXT_CLASS[row.severity]">
+          <span
+            class="text-xs flex-shrink-0"
+            :class="TEXT_CLASS[row.severity]"
+          >
             {{ $t('settings.about.storage.free', { free: formatBytes(row.free_bytes) }) }}
           </span>
         </div>

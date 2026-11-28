@@ -244,9 +244,7 @@ export function actionOf(rule: Readonly<Record<string, unknown>>): DNSRuleAction
  * Returns an i18n key, or undefined when the action is valid. Kept here rather
  * than in the component so it sits next to the curation that explains it.
  */
-export function validateDNSRuleAction(
-  rule: Readonly<Record<string, unknown>>,
-): string | undefined {
+export function validateDNSRuleAction(rule: Readonly<Record<string, unknown>>): string | undefined {
   const action = actionOf(rule)
 
   if (action === 'route' && !isFieldFilled(rule.server)) {

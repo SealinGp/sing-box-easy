@@ -151,14 +151,24 @@ const BY_TYPE: {
       control: 'select',
       options: ['auto', 'none', 'zero', 'aes-128-gcm', 'chacha20-poly1305', 'aes-128-ctr'],
     },
-    packet_encoding: { tier: 'advanced', order: 110, control: 'select', options: ['', 'packetaddr', 'xudp'] },
+    packet_encoding: {
+      tier: 'advanced',
+      order: 110,
+      control: 'select',
+      options: ['', 'packetaddr', 'xudp'],
+    },
     global_padding: { tier: 'advanced', order: 120 },
     authenticated_length: { tier: 'advanced', order: 130 },
   },
 
   vless: {
     flow: { tier: 'typical', order: 41, control: 'select', options: ['', 'xtls-rprx-vision'] },
-    packet_encoding: { tier: 'advanced', order: 100, control: 'select', options: ['', 'packetaddr', 'xudp'] },
+    packet_encoding: {
+      tier: 'advanced',
+      order: 100,
+      control: 'select',
+      options: ['', 'packetaddr', 'xudp'],
+    },
   },
 
   trojan: {},
@@ -187,7 +197,12 @@ const BY_TYPE: {
       control: 'select',
       options: ['cubic', 'new_reno', 'bbr'],
     },
-    udp_relay_mode: { tier: 'advanced', order: 110, control: 'select', options: ['native', 'quic'] },
+    udp_relay_mode: {
+      tier: 'advanced',
+      order: 110,
+      control: 'select',
+      options: ['native', 'quic'],
+    },
     zero_rtt_handshake: { tier: 'advanced', order: 120 },
     heartbeat: { tier: 'advanced', order: 130 },
   },
@@ -278,9 +293,9 @@ export const isOutboundType = schema.isKnownType
  * three copies of this classification (a predicate, a badge colour, a save
  * branch) and the backend a fourth in `config.IsOutboundGroupType`.
  */
-export const OUTBOUND_GROUP_TYPES = (
-  Object.keys(OUTBOUND_INVENTORY) as OutboundTypeName[]
-).filter((type) => 'outbounds' in OUTBOUND_INVENTORY[type])
+export const OUTBOUND_GROUP_TYPES = (Object.keys(OUTBOUND_INVENTORY) as OutboundTypeName[]).filter(
+  (type) => 'outbounds' in OUTBOUND_INVENTORY[type],
+)
 
 /** Types that dial an upstream and therefore need a server address. */
 export const OUTBOUND_TYPES_NEEDING_SERVER = (

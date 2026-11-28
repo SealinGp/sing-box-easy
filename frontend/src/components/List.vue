@@ -81,18 +81,29 @@ const noFill = computed(() => !props.scroll || !!props.maxHeight)
 useFillHeight(region, noFill)
 const loadingHeight = ref(0)
 const loadingRows = ref([64, 64, 64])
-watch(() => props.loading, loading => {
-  if (!loading || !region.value) return
-  loadingHeight.value = region.value.getBoundingClientRect().height
-  const heights = [...region.value.querySelectorAll('.list-row')].slice(0, 12).map(row => row.getBoundingClientRect().height)
-  if (heights.length) loadingRows.value = heights
-}, {flush: 'pre'})
+watch(
+  () => props.loading,
+  (loading) => {
+    if (!loading || !region.value) return
+    loadingHeight.value = region.value.getBoundingClientRect().height
+    const heights = [...region.value.querySelectorAll('.list-row')]
+      .slice(0, 12)
+      .map((row) => row.getBoundingClientRect().height)
+    if (heights.length) loadingRows.value = heights
+  },
+  { flush: 'pre' },
+)
 
 function prepareLeave(element: Element) {
   if (!(element instanceof HTMLElement)) return
   const box = element.getBoundingClientRect()
   const parent = element.parentElement?.getBoundingClientRect()
-  Object.assign(element.style, {position:'absolute', top:`${box.top - (parent?.top ?? box.top)}px`, left:'0', width:`${box.width}px`})
+  Object.assign(element.style, {
+    position: 'absolute',
+    top: `${box.top - (parent?.top ?? box.top)}px`,
+    left: '0',
+    width: `${box.width}px`,
+  })
   element.setAttribute('inert', '')
 }
 function cancelLeave(element: Element) {
@@ -103,7 +114,10 @@ function cancelLeave(element: Element) {
 </script>
 
 <template>
-  <div v-if="props.empty && !props.loading" class="py-6 text-center text-gray-500 dark:text-gray-400">
+  <div
+    v-if="props.empty && !props.loading"
+    class="py-6 text-center text-gray-500 dark:text-gray-400"
+  >
     <slot name="empty" />
   </div>
 
@@ -118,12 +132,26 @@ function cancelLeave(element: Element) {
     ref="region"
     :class="props.scroll ? 'scroll-region' : undefined"
     :aria-busy="props.loading || undefined"
-    :style="{...(props.maxHeight ? { '--scroll-max-h': props.maxHeight } : {}), ...(props.loading ? {minHeight:`${loadingHeight}px`} : {})}"
+    :style="{
+      ...(props.maxHeight ? { '--scroll-max-h': props.maxHeight } : {}),
+      ...(props.loading ? { minHeight: `${loadingHeight}px` } : {}),
+    }"
   >
-    <div v-if="props.loading" class="list-rows" role="status" :aria-label="t('common.loading')">
+    <div
+      v-if="props.loading"
+      class="list-rows"
+      role="status"
+      :aria-label="t('common.loading')"
+    >
       <slot name="loading">
-        <div v-for="(height, index) in loadingRows" :key="index" class="list-row space-y-2 p-3" :style="{minHeight:`${height}px`}">
-          <Skeleton class="h-3 w-1/3" /><Skeleton class="h-3 w-2/3" />
+        <div
+          v-for="(height, index) in loadingRows"
+          :key="index"
+          class="list-row space-y-2 p-3"
+          :style="{ minHeight: `${height}px` }"
+        >
+          <Skeleton class="h-3 w-1/3" />
+          <Skeleton class="h-3 w-2/3" />
         </div>
       </slot>
     </div>
@@ -150,7 +178,10 @@ function cancelLeave(element: Element) {
       <slot />
     </TransitionGroup>
 
-    <div v-else class="list-rows">
+    <div
+      v-else
+      class="list-rows"
+    >
       <slot />
     </div>
   </div>

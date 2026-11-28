@@ -6,7 +6,8 @@ export interface DragReorderOptions {
   movementTolerancePx?: number
 }
 
-const INTERACTIVE_SELECTOR = 'a, button, input, select, textarea, summary, [role="button"], [contenteditable="true"], [data-reorder-control]'
+const INTERACTIVE_SELECTOR =
+  'a, button, input, select, textarea, summary, [role="button"], [contenteditable="true"], [data-reorder-control]'
 
 /**
  * Drag-to-reorder for an index-addressed list, shared by the route rules
@@ -248,8 +249,10 @@ export function useDragReorder<T>(
     // TransitionGroup translates a card from its previous slot. Hit testing
     // follows its destination, so moving neighbours cannot oscillate the order.
     const transform = row.ownerDocument?.defaultView?.getComputedStyle(row).transform
-    const translateY = transform && transform !== 'none' && typeof DOMMatrixReadOnly !== 'undefined'
-      ? new DOMMatrixReadOnly(transform).m42 : 0
+    const translateY =
+      transform && transform !== 'none' && typeof DOMMatrixReadOnly !== 'undefined'
+        ? new DOMMatrixReadOnly(transform).m42
+        : 0
     const after = event.clientY >= box.top - translateY + box.height / 2
 
     // `insertAt` is a slot in the pre-move list; removing the row first shifts
@@ -386,7 +389,9 @@ export function useDragReorder<T>(
       },
       onPointermove: (event: PointerEvent) => {
         if (activationPointerId !== event.pointerId) return
-        if (Math.hypot(event.clientX - activationX, event.clientY - activationY) > movementTolerancePx) {
+        if (
+          Math.hypot(event.clientX - activationX, event.clientY - activationY) > movementTolerancePx
+        ) {
           cancelActivation(event)
         }
       },

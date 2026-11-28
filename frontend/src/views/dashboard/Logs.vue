@@ -1,12 +1,23 @@
 <script setup lang="ts">
-import { useRowHighlight } from '../../composables/useRowHighlight'
+import LogEntries from '../../components/LogEntries.vue'
 import IconButton from '../../components/IconButton.vue'
 
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue/usetoast'
-import { ArrowDownTrayIcon, ChevronDoubleDownIcon, PauseIcon, PlayIcon } from '@heroicons/vue/24/outline'
-import { parseLogLine, isStartupFailure, splitLogLine, filterLogEntries, type LogLevel } from '../../utils/logLine'
+import {
+  ArrowDownTrayIcon,
+  ChevronDoubleDownIcon,
+  PauseIcon,
+  PlayIcon,
+} from '@heroicons/vue/24/outline'
+import {
+  parseLogLine,
+  isStartupFailure,
+  splitLogLine,
+  filterLogEntries,
+  type LogLevel,
+} from '../../utils/logLine'
 import { useLogStream, MAX_LINES, type LogFeed } from '../../composables/useLogStream'
 
 const { t } = useI18n()
@@ -39,8 +50,6 @@ const streaming = ref(true)
 const autoScroll = ref(true)
 
 const logContainer = ref<HTMLElement | null>(null)
-const logRows = ref<HTMLElement | null>(null)
-useRowHighlight(logRows, 'li[data-log-row]')
 
 const scrollToBottom = async () => {
   await nextTick()
@@ -136,9 +145,7 @@ const sourceNote = computed(() => {
  * polled one can be up to 1.5s late. Someone timing a reconnect needs to know
  * which they are looking at.
  */
-const transportNote = computed(() =>
-  transport.value === 'poll' ? t('logs.transport.poll') : '',
-)
+const transportNote = computed(() => (transport.value === 'poll' ? t('logs.transport.poll') : ''))
 
 /**
  * Lines are split once here rather than per-render: a burst re-renders the
@@ -172,31 +179,15 @@ const rows = computed(() => {
 
 const filtered = computed(() => minLevel.value !== 'trace' || query.value.trim() !== '')
 
-const LEVEL_BADGE: Record<LogLevel, string> = {
-  fatal: 'text-white bg-red-600',
-  error: 'text-red-700 bg-red-100 dark:text-red-300 dark:bg-red-900/40',
-  warn: 'text-amber-700 bg-amber-100 dark:text-amber-300 dark:bg-amber-900/40',
-  info: 'text-sky-700 bg-sky-100 dark:text-sky-300 dark:bg-sky-900/40',
-  debug: 'text-gray-500 bg-gray-100 dark:text-gray-400 dark:bg-gray-700/60',
-  trace: 'text-gray-400 bg-gray-100 dark:text-gray-500 dark:bg-gray-700/60',
-}
-
-const LEVEL_TEXT: Record<LogLevel, string> = {
-  fatal: 'text-red-700 dark:text-red-300 font-semibold',
-  error: 'text-red-700 dark:text-red-300',
-  warn: 'text-amber-800 dark:text-amber-200',
-  info: 'text-gray-900 dark:text-gray-100',
-  debug: 'text-gray-500 dark:text-gray-400',
-  trace: 'text-gray-400 dark:text-gray-500',
-}
-
 /**
  * Saves what is on screen — the filtered rows, not the raw window — because
  * that is what the operator just narrowed down to and wants to attach to a
  * bug report.
  */
 const downloadLogs = () => {
-  const text = rows.value.map(({ entry }) => `${entry.time} ${entry.level.toUpperCase()} ${entry.message}`.trim()).join('\n')
+  const text = rows.value
+    .map(({ entry }) => `${entry.time} ${entry.level.toUpperCase()} ${entry.message}`.trim())
+    .join('\n')
   const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }))
   const link = document.createElement('a')
   link.href = url
@@ -253,7 +244,10 @@ onMounted(async () => {
       same affordance as the tabs on every other page.
     -->
     <div class="mb-2 shrink-0 border-b border-gray-200 dark:border-gray-700">
-      <nav class="-mb-px flex space-x-4" role="tablist">
+      <nav
+        class="-mb-px flex space-x-4"
+        role="tablist"
+      >
         <button
           v-for="tab in TABS"
           :key="tab.value"
@@ -278,7 +272,13 @@ onMounted(async () => {
       <span class="flex items-center gap-1.5">
         <span
           class="w-2 h-2 rounded-pill"
-          :class="streaming && !errored ? 'bg-green-500 animate-pulse' : errored ? 'bg-red-500' : 'bg-gray-400'"
+          :class="
+            streaming && !errored
+              ? 'bg-green-500 animate-pulse'
+              : errored
+                ? 'bg-red-500'
+                : 'bg-gray-400'
+          "
         ></span>
         <span class="text-gray-600 dark:text-gray-400">
           {{ errored ? $t('logs.disconnected') : streaming ? $t('logs.live') : $t('logs.paused') }}
@@ -287,8 +287,18 @@ onMounted(async () => {
       <!-- Which transport is carrying the feed. A polled line can be up to
            1.5s late where a streamed one cannot, and someone timing a
            reconnect needs to know which they are watching. -->
-      <span v-if="transportNote" class="text-xs text-gray-500 dark:text-gray-400">{{ transportNote }}</span>
-      <span v-if="sourceNote" class="text-xs text-amber-600 dark:text-amber-400">{{ sourceNote }}</span>
+      <span
+        v-if="transportNote"
+        class="text-xs text-gray-500 dark:text-gray-400"
+      >
+        {{ transportNote }}
+      </span>
+      <span
+        v-if="sourceNote"
+        class="text-xs text-amber-600 dark:text-amber-400"
+      >
+        {{ sourceNote }}
+      </span>
     </div>
 
     <!--
@@ -307,7 +317,10 @@ onMounted(async () => {
           <p class="mt-0.5 text-xs text-red-600 dark:text-red-400">
             {{ $t('logs.startupFailure.hint') }}
           </p>
-          <pre class="mt-1.5 overflow-x-auto whitespace-pre-wrap break-all font-mono text-[11px] text-red-800 dark:text-red-200">{{ startupFailure }}</pre>
+          <pre
+            class="mt-1.5 overflow-x-auto whitespace-pre-wrap break-all font-mono text-[11px] text-red-800 dark:text-red-200"
+            >{{ startupFailure }}</pre
+          >
         </div>
         <button
           @click="dismissStartupFailure"
@@ -325,7 +338,13 @@ onMounted(async () => {
         :aria-label="$t('logs.level.label')"
         class="h-8 rounded-control border border-gray-300 bg-white px-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
       >
-        <option v-for="option in LEVEL_OPTIONS" :key="option.value" :value="option.value">{{ $t(option.labelKey) }}</option>
+        <option
+          v-for="option in LEVEL_OPTIONS"
+          :key="option.value"
+          :value="option.value"
+        >
+          {{ $t(option.labelKey) }}
+        </option>
       </select>
       <input
         v-model="query"
@@ -343,29 +362,57 @@ onMounted(async () => {
         and shows on hover.
       -->
       <span class="whitespace-nowrap text-xs tabular-nums text-gray-500 dark:text-gray-400">
-        {{ filtered
-          ? $t('logs.filteredCount', { shown: rows.length, n: lines.length })
-          : $t('logs.lineCount', { n: lines.length, max: MAX_LINES }) }}
+        {{
+          filtered
+            ? $t('logs.filteredCount', { shown: rows.length, n: lines.length })
+            : $t('logs.lineCount', { n: lines.length, max: MAX_LINES })
+        }}
       </span>
       <div class="flex items-center gap-1">
-        <button type="button" class="log-action" :disabled="rows.length === 0" :aria-label="$t('logs.download')" :title="$t('logs.download')" @click="downloadLogs">
-          <ArrowDownTrayIcon class="h-4 w-4" />
-        </button>
-        <button type="button" class="log-action" :disabled="autoScroll" :aria-label="$t('logs.jumpToBottom')" :title="$t('logs.jumpToBottom')" @click="jumpToBottom">
-          <ChevronDoubleDownIcon class="h-4 w-4" />
-        </button>
-        <IconButton action="delete" type="button" :disabled="lines.length === 0" @click="clearLogs" :label="$t('logs.clear')" />
         <button
           type="button"
-          class="log-action"
-          :class="{ 'is-paused': !streaming }"
+          class="log-action inline-flex size-8 shrink-0 items-center justify-center rounded-control border border-border-dark text-text-secondary transition-colors duration-150 enabled:hover:border-primary enabled:hover:text-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-40 motion-reduce:transition-none"
+          :disabled="rows.length === 0"
+          :aria-label="$t('logs.download')"
+          :title="$t('logs.download')"
+          @click="downloadLogs"
+        >
+          <ArrowDownTrayIcon class="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          class="log-action inline-flex size-8 shrink-0 items-center justify-center rounded-control border border-border-dark text-text-secondary transition-colors duration-150 enabled:hover:border-primary enabled:hover:text-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-40 motion-reduce:transition-none"
+          :disabled="autoScroll"
+          :aria-label="$t('logs.jumpToBottom')"
+          :title="$t('logs.jumpToBottom')"
+          @click="jumpToBottom"
+        >
+          <ChevronDoubleDownIcon class="h-4 w-4" />
+        </button>
+        <IconButton
+          action="delete"
+          type="button"
+          :disabled="lines.length === 0"
+          @click="clearLogs"
+          :label="$t('logs.clear')"
+        />
+        <button
+          type="button"
+          class="log-action inline-flex size-8 shrink-0 items-center justify-center rounded-control border border-border-dark text-text-secondary transition-colors duration-150 enabled:hover:border-primary enabled:hover:text-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-40 motion-reduce:transition-none"
+          :class="{ 'border-primary! bg-primary/12 text-primary!': !streaming }"
           :aria-pressed="!streaming"
           :aria-label="streaming ? $t('logs.pause') : $t('logs.resume')"
           :title="streaming ? $t('logs.pause') : $t('logs.resume')"
           @click="toggleStreaming"
         >
-          <PauseIcon v-if="streaming" class="h-4 w-4" />
-          <PlayIcon v-else class="h-4 w-4" />
+          <PauseIcon
+            v-if="streaming"
+            class="h-4 w-4"
+          />
+          <PlayIcon
+            v-else
+            class="h-4 w-4"
+          />
         </button>
       </div>
     </div>
@@ -380,65 +427,28 @@ onMounted(async () => {
       @scroll="onScroll"
       class="flex-1 min-h-0 overflow-y-auto rounded-surface border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800"
     >
-      <div v-if="initialLoading" class="flex items-center justify-center h-full">
+      <div
+        v-if="initialLoading"
+        class="flex items-center justify-center h-full"
+      >
         <div class="animate-spin rounded-pill h-7 w-7 border-b-2 border-primary-500"></div>
       </div>
-      <div v-else-if="lines.length === 0" class="flex items-center justify-center h-full text-sm text-gray-500 dark:text-gray-400">
+      <div
+        v-else-if="lines.length === 0"
+        class="flex items-center justify-center h-full text-sm text-gray-500 dark:text-gray-400"
+      >
         {{ feed === 'app' ? $t('logs.emptyApp') : $t('logs.empty') }}
       </div>
-      <div v-else-if="rows.length === 0" class="flex items-center justify-center h-full text-sm text-gray-500 dark:text-gray-400">
+      <div
+        v-else-if="rows.length === 0"
+        class="flex items-center justify-center h-full text-sm text-gray-500 dark:text-gray-400"
+      >
         {{ $t('logs.noMatch') }}
       </div>
-      <ol v-else ref="logRows" class="divide-y divide-gray-100 dark:divide-gray-700/60">
-        <li
-          v-for="row in rows"
-          :key="row.seq"
-          data-log-row
-          class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 px-3 py-1.5 sm:grid-cols-[4rem_4.5rem_minmax(0,1fr)]"
-        >
-          <span class="self-start rounded px-1.5 py-px text-center text-[10px] font-semibold uppercase tracking-wide" :class="LEVEL_BADGE[row.entry.level]">
-            {{ row.entry.level }}
-          </span>
-          <span class="hidden text-xs tabular-nums text-gray-500 dark:text-gray-400 sm:block">{{ row.entry.time }}</span>
-          <span class="whitespace-pre-wrap break-all font-mono text-xs leading-relaxed" :class="LEVEL_TEXT[row.entry.level]">{{ row.entry.message }}</span>
-        </li>
-      </ol>
+      <LogEntries
+        v-else
+        :rows="rows"
+      />
     </div>
   </div>
 </template>
-
-<style scoped>
-.log-action {
-  display: inline-flex;
-  width: 2rem;
-  height: 2rem;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--color-border-dark);
-  border-radius: var(--radius-control, 10px);
-  color: var(--color-text-secondary);
-  transition:
-    color 0.15s ease,
-    border-color 0.15s ease,
-    background-color 0.15s ease;
-}
-.log-action:hover:not(:disabled) {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-}
-.log-action:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-.log-action:disabled {
-  cursor: default;
-  opacity: 0.4;
-}
-/* Paused is a state, not just a button: it stays lit until streaming resumes. */
-.log-action.is-paused {
-  border-color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
-  color: var(--color-primary);
-}
-</style>

@@ -54,11 +54,6 @@ let timer: ReturnType<typeof setTimeout> | undefined
 // instance, and in tests it keeps the process alive.
 onBeforeUnmount(() => clearTimeout(timer))
 
-const iconStyle = computed(() => ({
-  width: props.size === 'xs' ? '16px' : '20px',
-  height: props.size === 'xs' ? '16px' : '20px',
-}))
-
 const title = computed(() => {
   if (state.value === 'copied') return t('common.copied')
   if (state.value === 'failed') return t('common.copyFailed')
@@ -91,24 +86,33 @@ async function copy() {
     ref="trigger"
     v-bind="{ ...attrs, title: undefined }"
     type="button"
-    class="icon-action copy-action"
-    :class="{ 'copy-action-small': size === 'xs' }"
+    class="icon-action copy-action data-[state=copied]:text-success data-[state=failed]:text-danger"
+    :class="size === 'xs' ? 'size-6' : 'size-[26px]'"
     :data-state="state"
     :aria-label="title"
     @click.stop.prevent="copy"
   >
-    <span class="ui-icon-swap" aria-hidden="true"><Transition name="ui-icon"><ActionIcon :key="state" :action="state === 'copied' ? 'check' : state === 'failed' ? 'close' : 'copy'" :style="iconStyle" /></Transition></span>
+    <span
+      class="ui-icon-swap"
+      aria-hidden="true"
+    >
+      <Transition name="ui-icon">
+        <ActionIcon
+          :key="state"
+          :action="state === 'copied' ? 'check' : state === 'failed' ? 'close' : 'copy'"
+          :class="size === 'xs' ? 'h-4! w-4!' : 'h-5 w-5'"
+        />
+      </Transition>
+    </span>
     <!-- Announced to screen readers, which cannot see the icon swap. -->
-    <span class="sr-only" aria-live="polite">
+    <span
+      class="sr-only"
+      aria-live="polite"
+    >
       {{ state === 'idle' ? '' : title }}
     </span>
   </button>
-  <Tooltip :target="trigger"><template #content>{{ title }}</template></Tooltip>
+  <Tooltip :target="trigger">
+    <template #content>{{ title }}</template>
+  </Tooltip>
 </template>
-
-<style scoped>
-.copy-action { width: 26px; height: 26px; }
-.copy-action-small { width: 24px; height: 24px; }
-.copy-action[data-state="copied"] { color: var(--color-success); }
-.copy-action[data-state="failed"] { color: var(--color-danger); }
-</style>

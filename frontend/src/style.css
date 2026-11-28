@@ -23,18 +23,14 @@
 @import './style/primevue.css'; /* teleported volt overlays             */
 @import './style/legacy.css'; /* ⚠️ deprecated shims — shrink me      */
 
+/* Icon actions beside text buttons expose their existing action label. */
+@custom-variant paired-action (&:has(+ [data-text-button]), [data-text-button] + &);
+
 /*
  * Development-only breakpoint indicator. Add `debug-screen` to <body>.
  */
 .debug-screen::before {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  padding: 4px 8px;
-  background: black;
-  color: white;
-  font-size: 12px;
-  z-index: 9999;
+  @apply fixed bottom-0 left-0 px-2 py-1 bg-black text-white text-[12px] z-[9999];
   content: 'xs';
 }
 

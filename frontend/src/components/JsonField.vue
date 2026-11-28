@@ -83,7 +83,10 @@ const rowCount = computed(() => props.rows ?? 4)
       "
       @input="onInput"
     />
-    <p v-if="error" class="mt-1 text-xs text-red-600 dark:text-red-400">
+    <p
+      v-if="error"
+      class="mt-1 text-xs text-red-600 dark:text-red-400"
+    >
       {{ t('inbounds.form.invalidJson', { message: error }) }}
     </p>
   </div>

@@ -140,7 +140,10 @@ const infoText = computed(() => props.label ?? `${Math.round(clampedPercent.valu
         :style="block.style"
       ></span>
     </span>
-    <span v-if="showInfo" class="text-xs tabular-nums text-gray-500 dark:text-gray-400">
+    <span
+      v-if="showInfo"
+      class="text-xs tabular-nums text-gray-500 dark:text-gray-400"
+    >
       {{ infoText }}
     </span>
   </span>

@@ -2,25 +2,21 @@
 // Mirrors the structures from github.com/sagernet/sing-box@v1.12.12/option/dns.go
 
 // Domain Strategy types
-export type DomainStrategy =
-  | 'prefer_ipv4'
-  | 'prefer_ipv6'
-  | 'ipv4_only'
-  | 'ipv6_only'
+export type DomainStrategy = 'prefer_ipv4' | 'prefer_ipv6' | 'ipv4_only' | 'ipv6_only'
 
 // DNS Server Types
 export type DNSServerType =
-  | 'local'      // Local system DNS
-  | 'udp'        // UDP DNS
-  | 'tcp'        // TCP DNS
-  | 'tls'        // DNS over TLS
-  | 'https'      // DNS over HTTPS
-  | 'h3'         // DNS over HTTP/3 — sing-box spells this 'h3', not 'http3'
-  | 'quic'       // DNS over QUIC
-  | 'dhcp'       // DHCP DNS
-  | 'fakeip'     // FakeIP DNS
-  | 'hosts'      // Hosts file DNS
-  | 'legacy'     // Legacy (for backward compatibility)
+  | 'local' // Local system DNS
+  | 'udp' // UDP DNS
+  | 'tcp' // TCP DNS
+  | 'tls' // DNS over TLS
+  | 'https' // DNS over HTTPS
+  | 'h3' // DNS over HTTP/3 — sing-box spells this 'h3', not 'http3'
+  | 'quic' // DNS over QUIC
+  | 'dhcp' // DHCP DNS
+  | 'fakeip' // FakeIP DNS
+  | 'hosts' // Hosts file DNS
+  | 'legacy' // Legacy (for backward compatibility)
 
 // Base DNS Server Options
 export interface BaseDNSServerOptions {
@@ -189,7 +185,7 @@ export interface BaseDNSRule {
 
   // Rule actions
   action?: DNSRuleActionType
-  server?: string              // For 'route' action
+  server?: string // For 'route' action
   disable_cache?: boolean
   rewrite_ttl?: number
   client_subnet?: string
@@ -205,8 +201,8 @@ export interface DefaultDNSRule extends BaseDNSRule {
   // Rule conditions
   inbound?: string[]
   ip_version?: 4 | 6
-  query_type?: string[]       // A, AAAA, CNAME, etc.
-  network?: string[]          // tcp, udp
+  query_type?: string[] // A, AAAA, CNAME, etc.
+  network?: string[] // tcp, udp
   auth_user?: string[]
   protocol?: string[]
   domain?: string[]

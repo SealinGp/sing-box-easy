@@ -68,7 +68,11 @@ const fetchAll = async () => {
     finalRoute.value = finalRes.data.final || ''
     autoDetectInterface.value = !!finalRes.data.auto_detect_interface
     defaultDomainResolver.value = finalRes.data.default_domain_resolver || ''
-    persisted = { final: finalRoute.value, auto_detect_interface: autoDetectInterface.value, default_domain_resolver: defaultDomainResolver.value }
+    persisted = {
+      final: finalRoute.value,
+      auto_detect_interface: autoDetectInterface.value,
+      default_domain_resolver: defaultDomainResolver.value,
+    }
 
     outboundTags.value = (outboundsRes.data.outbounds || []).map((o) => ({
       tag: o.tag,
@@ -97,8 +101,11 @@ const save = async (payload: {
   default_domain_resolver?: string
 }) => {
   if (saving.value || loading.value || loadError.value) return
-  const ok = await persist(() => routeService.updateRouteSettings(payload),
-    t('route.finalPolicy.toast.updated'), t('route.finalPolicy.toast.updateFailed'))
+  const ok = await persist(
+    () => routeService.updateRouteSettings(payload),
+    t('route.finalPolicy.toast.updated'),
+    t('route.finalPolicy.toast.updateFailed'),
+  )
   if (ok) persisted = { ...persisted, ...payload }
   else {
     finalRoute.value = persisted.final
@@ -126,15 +133,37 @@ onMounted(() => {
         {{ $t('route.finalPolicy.description') }}
       </p>
 
-      <div v-if="loading" class="text-center py-4">
-        <div class="inline-block animate-spin rounded-pill h-6 w-6 border-b-2 border-primary-600"></div>
+      <div
+        v-if="loading"
+        class="text-center py-4"
+      >
+        <div
+          class="inline-block animate-spin rounded-pill h-6 w-6 border-b-2 border-primary-600"
+        ></div>
       </div>
 
-      <div v-else-if="loadError" class="space-y-3">
-        <p role="alert" class="text-sm text-danger">{{ loadError }}</p>
-        <Button variant="secondary" @click="fetchAll">{{ $t('common.refresh') }}</Button>
+      <div
+        v-else-if="loadError"
+        class="space-y-3"
+      >
+        <p
+          role="alert"
+          class="text-sm text-danger"
+        >
+          {{ loadError }}
+        </p>
+        <Button
+          variant="secondary"
+          @click="fetchAll"
+        >
+          {{ $t('common.refresh') }}
+        </Button>
       </div>
-      <div v-else class="space-y-4" :aria-busy="saving">
+      <div
+        v-else
+        class="space-y-4"
+        :aria-busy="saving"
+      >
         <!-- Final outbound -->
         <div class="flex flex-wrap items-center gap-3">
           <label class="text-sm font-medium text-gray-700 dark:text-gray-300 w-44 shrink-0">
@@ -159,9 +188,15 @@ onMounted(() => {
 
         <!-- Auto-detect interface -->
         <div class="flex flex-wrap items-center gap-3">
-          <div class="flex items-center gap-1"><label class="text-sm font-medium text-gray-700 dark:text-gray-300 w-44 shrink-0">
-            {{ $t('route.finalPolicy.autoDetectInterface') }}
-          </label><FieldHelp :label="$t('route.finalPolicy.autoDetectInterface')" :text="$t('route.finalPolicy.autoDetectInterfaceHint')" /></div>
+          <div class="flex items-center gap-1">
+            <label class="text-sm font-medium text-gray-700 dark:text-gray-300 w-44 shrink-0">
+              {{ $t('route.finalPolicy.autoDetectInterface') }}
+            </label>
+            <FieldHelp
+              :label="$t('route.finalPolicy.autoDetectInterface')"
+              :text="$t('route.finalPolicy.autoDetectInterfaceHint')"
+            />
+          </div>
           <div class="flex items-center gap-3">
             <input
               v-model="autoDetectInterface"
@@ -171,15 +206,20 @@ onMounted(() => {
               :disabled="saving"
               @change="onAutoDetectChange"
             />
-
           </div>
         </div>
 
         <!-- Default domain resolver -->
         <div class="flex flex-wrap items-center gap-3">
-          <div class="flex items-center gap-1"><label class="text-sm font-medium text-gray-700 dark:text-gray-300 w-44 shrink-0">
-            {{ $t('route.finalPolicy.defaultDomainResolver') }}
-          </label><FieldHelp :label="$t('route.finalPolicy.defaultDomainResolver')" :text="$t('route.finalPolicy.defaultDomainResolverHint')" /></div>
+          <div class="flex items-center gap-1">
+            <label class="text-sm font-medium text-gray-700 dark:text-gray-300 w-44 shrink-0">
+              {{ $t('route.finalPolicy.defaultDomainResolver') }}
+            </label>
+            <FieldHelp
+              :label="$t('route.finalPolicy.defaultDomainResolver')"
+              :text="$t('route.finalPolicy.defaultDomainResolverHint')"
+            />
+          </div>
           <div class="flex items-center gap-3">
             <Select
               v-model="defaultDomainResolver"
@@ -194,12 +234,21 @@ onMounted(() => {
               :disabled="saving"
               @change="onResolverChange"
             />
-
           </div>
         </div>
       </div>
-      <p v-if="saving" role="status" class="mt-3 text-sm text-text-secondary">{{ $t('common.saving') }}</p>
-      <SaveFeedback class="mt-3" :error="saveError" :message="savedMessage" />
+      <p
+        v-if="saving"
+        role="status"
+        class="mt-3 text-sm text-text-secondary"
+      >
+        {{ $t('common.saving') }}
+      </p>
+      <SaveFeedback
+        class="mt-3"
+        :error="saveError"
+        :message="savedMessage"
+      />
     </Card>
   </div>
 </template>

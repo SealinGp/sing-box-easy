@@ -1,6 +1,13 @@
 import type { ApiService } from './api'
 import type { BasicResponse } from '../types/api'
-import type { AutoSelectionStatus, ConnectionsFrame, GroupDelays, NodeDelay, NodeDelaySample, RuntimeProxies } from '../types/runtime'
+import type {
+  AutoSelectionStatus,
+  ConnectionsFrame,
+  GroupDelays,
+  NodeDelay,
+  NodeDelaySample,
+  RuntimeProxies,
+} from '../types/runtime'
 import { openStream, type StreamHandlers } from './stream'
 
 /**
@@ -36,32 +43,50 @@ export class RuntimeService {
     return response.data
   }
 
-  async setAutoSelection(group: string, enabled: boolean, interval_seconds: number): Promise<BasicResponse<AutoSelectionStatus>> {
-    const response = await this.api.put<BasicResponse<AutoSelectionStatus>>('/runtime/proxies/auto-selection', { group, enabled, interval_seconds })
+  async setAutoSelection(
+    group: string,
+    enabled: boolean,
+    interval_seconds: number,
+  ): Promise<BasicResponse<AutoSelectionStatus>> {
+    const response = await this.api.put<BasicResponse<AutoSelectionStatus>>(
+      '/runtime/proxies/auto-selection',
+      { group, enabled, interval_seconds },
+    )
     return response.data
   }
 
   /** Switches a selector in the running process. Admin-only. */
   async select(group: string, name: string): Promise<BasicResponse<unknown>> {
-    const response = await this.api.put<BasicResponse<unknown>>('/runtime/proxies/selection', { group, name })
+    const response = await this.api.put<BasicResponse<unknown>>('/runtime/proxies/selection', {
+      group,
+      name,
+    })
     return response.data
   }
 
   async testNode(name: string): Promise<BasicResponse<NodeDelay>> {
-    const response = await this.api.post<BasicResponse<NodeDelay>>('/runtime/proxies/delay', { name })
+    const response = await this.api.post<BasicResponse<NodeDelay>>('/runtime/proxies/delay', {
+      name,
+    })
     return response.data
   }
 
   async testGroup(name: string): Promise<BasicResponse<GroupDelays>> {
-    const response = await this.api.post<BasicResponse<GroupDelays>>('/runtime/proxies/group-delay', { name }, {
-      timeout: GROUP_TEST_TIMEOUT_MS,
-    })
+    const response = await this.api.post<BasicResponse<GroupDelays>>(
+      '/runtime/proxies/group-delay',
+      { name },
+      {
+        timeout: GROUP_TEST_TIMEOUT_MS,
+      },
+    )
     return response.data
   }
 
   /** Admin-only. */
   async closeConnection(id: string): Promise<BasicResponse<unknown>> {
-    const response = await this.api.delete<BasicResponse<unknown>>(`/runtime/connections/${encodeURIComponent(id)}`)
+    const response = await this.api.delete<BasicResponse<unknown>>(
+      `/runtime/connections/${encodeURIComponent(id)}`,
+    )
     return response.data
   }
 

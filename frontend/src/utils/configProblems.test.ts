@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { destinationFor, groupProblems, parseConfigProblems, type ConfigProblem } from './configProblems'
+import {
+  destinationFor,
+  groupProblems,
+  parseConfigProblems,
+  type ConfigProblem,
+} from './configProblems'
 
 // The body the backend sends for issue #14's situation.
 const body = {
@@ -62,7 +67,11 @@ describe('destinations', () => {
 describe('groupProblems', () => {
   test('one group per page, route.final first, empty groups omitted', () => {
     const groups = groupProblems(parseConfigProblems(body))
-    expect(groups.map((group) => group.field)).toEqual(['route.final', 'route.rules', 'dns.servers'])
+    expect(groups.map((group) => group.field)).toEqual([
+      'route.final',
+      'route.rules',
+      'dns.servers',
+    ])
     expect(groups[0]!.to).toBe('/dashboard/route/final-policy')
     expect(groups[0]!.problems.map((problem) => problem.tag)).toEqual(['Other Nodes'])
   })

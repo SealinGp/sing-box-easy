@@ -1,224 +1,51 @@
 <script setup lang="ts">
 import IconButton from '../../components/IconButton.vue'
-
-import { ref, onMounted, computed } from 'vue'
-import { useI18n } from 'vue-i18n'
-import { useConfirm } from '../../composables/useConfirm'
-import { userService } from '../../services'
 import Table from '../../components/Table.vue'
 import { ContextPanel, Select } from '../../volt'
-import type { User } from '../../types/api'
 import {
   UserIcon,
   ShieldCheckIcon,
   PlusIcon,
   CalendarIcon,
-  SparklesIcon
+  SparklesIcon,
 } from '@heroicons/vue/24/outline'
-
-const { t } = useI18n()
-const { confirm } = useConfirm()
-
-const currentUser = ref<User | null>(null)
-const users = ref<User[]>([])
-const activeTab = ref<'profile' | 'users'>('profile')
-
-// Loading states
-const profileLoading = ref(false)
-const usersLoading = ref(false)
-
-// Messages
-const successMsg = ref('')
-const errorMsg = ref('')
-
-// Profile Form
-const profileUsername = ref('')
-const profilePassword = ref('')
-const profileConfirmPassword = ref('')
-
-// Admin Create/Edit Forms
-const showAddUserModal = ref(false)
-const showEditUserModal = ref(false)
-
-const newUserUsername = ref('')
-const newUserPassword = ref('')
-const newUserRole = ref<'admin' | 'viewer'>('viewer')
-
-const editingUser = ref<User | null>(null)
-const editingUsername = ref('')
-const editingPassword = ref('')
-const editingRole = ref<'admin' | 'viewer'>('viewer')
-
-// Role choices for the create/edit user dropdowns. Computed so the labels
-// re-render when the active locale changes.
-const roleOptions = computed<{ value: 'admin' | 'viewer'; label: string }[]>(() => [
-  { value: 'viewer', label: t('profile.modals.roleViewerDesc') },
-  { value: 'admin', label: t('profile.modals.roleAdminDesc') },
-])
-
-const fetchProfile = async () => {
-  profileLoading.value = true
-  try {
-    const user = await userService.getMe()
-    currentUser.value = user
-    profileUsername.value = user.username
-  } catch (err: any) {
-    errorMsg.value = err.message || t('profile.toast.loadProfileFailed')
-  } finally {
-    profileLoading.value = false
-  }
-}
-
-const fetchUsers = async () => {
-  if (currentUser.value?.role !== 'admin') return
-  usersLoading.value = true
-  try {
-    users.value = await userService.listUsers()
-  } catch (err: any) {
-    errorMsg.value = err.message || t('profile.toast.loadUsersFailed')
-  } finally {
-    usersLoading.value = false
-  }
-}
-
-const handleUpdateProfile = async () => {
-  if (!currentUser.value) return
-  if (profilePassword.value && profilePassword.value !== profileConfirmPassword.value) {
-    errorMsg.value = t('profile.validation.passwordMismatch')
-    return
-  }
-
-  successMsg.value = ''
-  errorMsg.value = ''
-  profileLoading.value = true
-
-  try {
-    const updated = await userService.updateUser(currentUser.value.id, {
-      username: profileUsername.value,
-      password: profilePassword.value || undefined
-    })
-    currentUser.value = updated
-    profilePassword.value = ''
-    profileConfirmPassword.value = ''
-    successMsg.value = t('profile.toast.profileUpdated')
-    setTimeout(() => { successMsg.value = '' }, 3000)
-  } catch (err: any) {
-    errorMsg.value = err.message || t('profile.toast.updateUserFailed')
-  } finally {
-    profileLoading.value = false
-  }
-}
-
-const handleAddUser = async () => {
-  if (!newUserUsername.value || !newUserPassword.value) {
-    errorMsg.value = t('profile.validation.requiredFields')
-    return
-  }
-
-  successMsg.value = ''
-  errorMsg.value = ''
-  usersLoading.value = true
-
-  try {
-    await userService.createUser({
-      username: newUserUsername.value,
-      password: newUserPassword.value,
-      role: newUserRole.value
-    })
-    successMsg.value = t('profile.toast.userCreated', { username: newUserUsername.value })
-    newUserUsername.value = ''
-    newUserPassword.value = ''
-    newUserRole.value = 'viewer'
-    showAddUserModal.value = false
-    await fetchUsers()
-    setTimeout(() => { successMsg.value = '' }, 3000)
-  } catch (err: any) {
-    errorMsg.value = err.message || t('profile.toast.createUserFailed')
-  } finally {
-    usersLoading.value = false
-  }
-}
-
-const startEditUser = (user: User) => {
-  editingUser.value = user
-  editingUsername.value = user.username
-  editingPassword.value = ''
-  editingRole.value = user.role
-  showEditUserModal.value = true
-}
-
-const handleEditUser = async () => {
-  if (!editingUser.value) return
-
-  successMsg.value = ''
-  errorMsg.value = ''
-  usersLoading.value = true
-
-  try {
-    await userService.updateUser(editingUser.value.id, {
-      username: editingUsername.value,
-      password: editingPassword.value || undefined,
-      role: editingRole.value
-    })
-    successMsg.value = t('profile.toast.userUpdated', { username: editingUsername.value })
-    showEditUserModal.value = false
-    editingUser.value = null
-    await fetchUsers()
-    setTimeout(() => { successMsg.value = '' }, 3000)
-  } catch (err: any) {
-    errorMsg.value = err.message || t('profile.toast.updateUserFailed')
-  } finally {
-    usersLoading.value = false
-  }
-}
-
-const handleDeleteUser = async (user: User) => {
-  if (!(await confirm({
-    message: t('profile.toast.deleteUserConfirm', { username: user.username }),
-    confirmLabel: t('common.delete'),
-    action: 'delete',
-    tone: 'danger',
-  }))) return
-
-  successMsg.value = ''
-  errorMsg.value = ''
-  usersLoading.value = true
-
-  try {
-    await userService.deleteUser(user.id)
-    successMsg.value = t('profile.toast.userDeleted', { username: user.username })
-    await fetchUsers()
-    setTimeout(() => { successMsg.value = '' }, 3000)
-  } catch (err: any) {
-    errorMsg.value = err.message || t('profile.toast.deleteUserFailed')
-  } finally {
-    usersLoading.value = false
-  }
-}
-
-onMounted(async () => {
-  await fetchProfile()
-  if (currentUser.value?.role === 'admin') {
-    await fetchUsers()
-  }
-})
-
-const isAdmin = computed(() => currentUser.value?.role === 'admin')
-
-const formatDate = (dateStr: string) => {
-  if (!dateStr) return 'N/A'
-  try {
-    return new Date(dateStr).toLocaleString()
-  } catch {
-    return dateStr
-  }
-}
+import { useProfilePage } from '../../composables/useProfilePage'
+const {
+  currentUser,
+  users,
+  activeTab,
+  profileLoading,
+  successMsg,
+  errorMsg,
+  profileUsername,
+  profilePassword,
+  profileConfirmPassword,
+  showAddUserModal,
+  showEditUserModal,
+  newUserUsername,
+  newUserPassword,
+  newUserRole,
+  editingUser,
+  editingUsername,
+  editingPassword,
+  editingRole,
+  roleOptions,
+  handleUpdateProfile,
+  handleAddUser,
+  startEditUser,
+  handleEditUser,
+  handleDeleteUser,
+  isAdmin,
+  formatDate,
+} = useProfilePage()
 </script>
 
 <template>
   <div class="page-shell max-w-6xl mx-auto space-y-4">
     <!-- Header -->
-    <div class="flex items-center justify-between pb-4 border-b border-gray-200 dark:border-gray-800">
+    <div
+      class="flex items-center justify-between pb-4 border-b border-gray-200 dark:border-gray-800"
+    >
       <div>
         <h1 class="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
           <SparklesIcon class="h-6 w-6 text-primary-500" />
@@ -231,50 +58,88 @@ const formatDate = (dateStr: string) => {
     </div>
 
     <!-- Alert Messages -->
-    <div v-if="successMsg" class="p-4 rounded-surface bg-green-500/10 border border-green-500/20 text-green-700 dark:text-green-300 text-sm animate-fade-in flex items-center gap-2">
+    <div
+      v-if="successMsg"
+      class="p-4 rounded-surface bg-green-500/10 border border-green-500/20 text-green-700 dark:text-green-300 text-sm animate-fade-in flex items-center gap-2"
+    >
       <span class="w-1.5 h-1.5 rounded-pill bg-green-500"></span>
       <span>{{ successMsg }}</span>
     </div>
 
-    <div v-if="errorMsg" class="p-4 rounded-surface bg-red-500/10 border border-red-500/20 text-red-700 dark:text-red-300 text-sm animate-fade-in flex items-center gap-2">
+    <div
+      v-if="errorMsg"
+      class="p-4 rounded-surface bg-red-500/10 border border-red-500/20 text-red-700 dark:text-red-300 text-sm animate-fade-in flex items-center gap-2"
+    >
       <span class="w-1.5 h-1.5 rounded-pill bg-red-500"></span>
       <span>{{ errorMsg }}</span>
     </div>
 
     <!-- Tab Selection (If Admin) -->
-    <div v-if="isAdmin" class="flex border-b border-gray-200 dark:border-gray-800 gap-4">
+    <div
+      v-if="isAdmin"
+      class="flex border-b border-gray-200 dark:border-gray-800 gap-4"
+    >
       <button
         @click="activeTab = 'profile'"
         class="pb-3 text-sm font-semibold border-b-2 transition-colors px-2 focus:outline-none cursor-pointer"
-        :class="activeTab === 'profile' ? 'border-primary-600 text-primary-600 dark:text-primary-400' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700'"
+        :class="
+          activeTab === 'profile'
+            ? 'border-primary-600 text-primary-600 dark:text-primary-400'
+            : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700'
+        "
       >
         {{ $t('profile.tabs.profile') }}
       </button>
       <button
         @click="activeTab = 'users'"
         class="pb-3 text-sm font-semibold border-b-2 transition-colors px-2 focus:outline-none cursor-pointer"
-        :class="activeTab === 'users' ? 'border-primary-600 text-primary-600 dark:text-primary-400' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700'"
+        :class="
+          activeTab === 'users'
+            ? 'border-primary-600 text-primary-600 dark:text-primary-400'
+            : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700'
+        "
       >
         {{ $t('profile.tabs.users') }}
       </button>
     </div>
 
     <!-- Tab 1: Profile Details -->
-    <div v-if="activeTab === 'profile'" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div
+      v-if="activeTab === 'profile'"
+      class="grid grid-cols-1 md:grid-cols-3 gap-4"
+    >
       <!-- Profile Info Sidebar Card -->
-      <div class="bg-white dark:bg-slate-900 border border-gray-100 dark:border-gray-800 rounded-surface p-4 shadow-surface flex flex-col items-center text-center relative overflow-hidden">
-        <div class="absolute top-0 inset-x-0 h-20 bg-gradient-to-r from-primary-600 to-indigo-600 opacity-10"></div>
-        <div class="w-20 h-20 rounded-pill bg-gradient-to-br from-primary-500 to-indigo-600 flex items-center justify-center text-white text-3xl font-bold shadow-float shadow-primary-500/20 mt-6 relative z-10">
+      <div
+        class="bg-white dark:bg-slate-900 border border-gray-100 dark:border-gray-800 rounded-surface p-4 shadow-surface flex flex-col items-center text-center relative overflow-hidden"
+      >
+        <div
+          class="absolute top-0 inset-x-0 h-20 bg-gradient-to-r from-primary-600 to-indigo-600 opacity-10"
+        ></div>
+        <div
+          class="w-20 h-20 rounded-pill bg-gradient-to-br from-primary-500 to-indigo-600 flex items-center justify-center text-white text-3xl font-bold shadow-float shadow-primary-500/20 mt-6 relative z-10"
+        >
           {{ currentUser?.username.slice(0, 2).toUpperCase() }}
         </div>
-        <h2 class="text-lg font-bold text-gray-900 dark:text-white mt-4">{{ currentUser?.username }}</h2>
-        <span class="px-3 py-1 rounded-pill text-xs font-semibold mt-2 inline-flex items-center gap-1.5"
-              :class="currentUser?.role === 'admin' ? 'bg-primary-100 text-primary-700 dark:bg-primary-950/40 dark:text-primary-400' : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400'">
+        <h2 class="text-lg font-bold text-gray-900 dark:text-white mt-4">
+          {{ currentUser?.username }}
+        </h2>
+        <span
+          class="px-3 py-1 rounded-pill text-xs font-semibold mt-2 inline-flex items-center gap-1.5"
+          :class="
+            currentUser?.role === 'admin'
+              ? 'bg-primary-100 text-primary-700 dark:bg-primary-950/40 dark:text-primary-400'
+              : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400'
+          "
+        >
           <ShieldCheckIcon class="h-4.5 w-4.5" />
-          {{ currentUser?.role === 'admin' ? $t('profile.roles.admin') : $t('profile.roles.viewer') }}
+          {{
+            currentUser?.role === 'admin' ? $t('profile.roles.admin') : $t('profile.roles.viewer')
+          }}
         </span>
 
-        <div class="w-full border-t border-gray-100 dark:border-gray-800 mt-6 pt-4 text-left space-y-4">
+        <div
+          class="w-full border-t border-gray-100 dark:border-gray-800 mt-6 pt-4 text-left space-y-4"
+        >
           <div class="flex items-center gap-3 text-sm text-gray-600 dark:text-gray-400">
             <CalendarIcon class="h-5 w-5 text-gray-400" />
             <div>
@@ -286,15 +151,22 @@ const formatDate = (dateStr: string) => {
       </div>
 
       <!-- Update Form Card -->
-      <div class="md:col-span-2 bg-white dark:bg-slate-900 border border-gray-100 dark:border-gray-800 rounded-surface p-4 shadow-surface">
+      <div
+        class="md:col-span-2 bg-white dark:bg-slate-900 border border-gray-100 dark:border-gray-800 rounded-surface p-4 shadow-surface"
+      >
         <h3 class="text-md font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
           <UserIcon class="h-5 w-5 text-primary-500" />
           {{ $t('profile.profileSection.title') }}
         </h3>
-        <form @submit.prevent="handleUpdateProfile" class="space-y-4">
+        <form
+          @submit.prevent="handleUpdateProfile"
+          class="space-y-4"
+        >
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-2">{{ $t('profile.profileSection.username') }}</label>
+              <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-2">
+                {{ $t('profile.profileSection.username') }}
+              </label>
               <input
                 type="text"
                 v-model="profileUsername"
@@ -304,9 +176,13 @@ const formatDate = (dateStr: string) => {
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-gray-100 dark:border-gray-800 pt-4">
+          <div
+            class="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-gray-100 dark:border-gray-800 pt-4"
+          >
             <div>
-              <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-2">{{ $t('profile.profileSection.newPassword') }}</label>
+              <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-2">
+                {{ $t('profile.profileSection.newPassword') }}
+              </label>
               <input
                 type="password"
                 v-model="profilePassword"
@@ -315,7 +191,9 @@ const formatDate = (dateStr: string) => {
               />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-2">{{ $t('profile.profileSection.confirmPassword') }}</label>
+              <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-2">
+                {{ $t('profile.profileSection.confirmPassword') }}
+              </label>
               <input
                 type="password"
                 v-model="profileConfirmPassword"
@@ -331,7 +209,10 @@ const formatDate = (dateStr: string) => {
               :disabled="profileLoading"
               class="bg-primary-600 hover:bg-primary-500 text-white font-medium text-sm px-6 py-2.5 rounded-control shadow-surface transition-colors duration-200 disabled:opacity-50 cursor-pointer flex items-center gap-2"
             >
-              <span v-if="profileLoading" class="w-4 h-4 border-2 border-white/20 border-t-white rounded-pill animate-spin"></span>
+              <span
+                v-if="profileLoading"
+                class="w-4 h-4 border-2 border-white/20 border-t-white rounded-pill animate-spin"
+              ></span>
               {{ $t('profile.profileSection.saveBtn') }}
             </button>
           </div>
@@ -340,7 +221,10 @@ const formatDate = (dateStr: string) => {
     </div>
 
     <!-- Tab 2: Users Management -->
-    <div v-if="activeTab === 'users' && isAdmin" class="space-y-4">
+    <div
+      v-if="activeTab === 'users' && isAdmin"
+      class="space-y-4"
+    >
       <!-- Users Table Control Header -->
       <div class="flex items-center justify-between">
         <h3 class="text-md font-bold text-gray-900 dark:text-white flex items-center gap-2">
@@ -369,16 +253,27 @@ const formatDate = (dateStr: string) => {
 
           <!-- The row carries the body text colour the old <tbody> held; <Table>
                owns the <tbody>, and the cells below inherit it either way. -->
-          <tr v-for="user in users" :key="user.id">
+          <tr
+            v-for="user in users"
+            :key="user.id"
+          >
             <td class="font-mono text-xs text-gray-400">#{{ user.id }}</td>
             <td class="font-medium">{{ user.username }}</td>
             <td>
-              <span class="px-2.5 py-0.5 rounded-pill text-xs font-semibold"
-                    :class="user.role === 'admin' ? 'bg-primary-100 text-primary-700 dark:bg-primary-950/40 dark:text-primary-400' : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400'">
+              <span
+                class="px-2.5 py-0.5 rounded-pill text-xs font-semibold"
+                :class="
+                  user.role === 'admin'
+                    ? 'bg-primary-100 text-primary-700 dark:bg-primary-950/40 dark:text-primary-400'
+                    : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400'
+                "
+              >
                 {{ user.role === 'admin' ? $t('profile.roles.admin') : $t('profile.roles.viewer') }}
               </span>
             </td>
-            <td class="text-gray-500 dark:text-gray-400 text-xs">{{ formatDate(user.created_at) }}</td>
+            <td class="text-gray-500 dark:text-gray-400 text-xs">
+              {{ formatDate(user.created_at) }}
+            </td>
             <td class="col-actions flex justify-end gap-1">
               <IconButton
                 action="edit"
@@ -398,102 +293,133 @@ const formatDate = (dateStr: string) => {
     </div>
 
     <!-- Create User Modal -->
-    <ContextPanel v-model:visible="showAddUserModal" :header="$t('profile.modals.addTitle')" class="w-full max-w-md">
-        <form @submit.prevent="handleAddUser" class="space-y-4">
-          <div>
-            <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">{{ $t('profile.modals.username') }}</label>
-            <input
-              type="text"
-              v-model="newUserUsername"
-              required
-              class="w-full bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-gray-700 rounded-control px-4 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none"
-            />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">{{ $t('profile.modals.password') }}</label>
-            <input
-              type="password"
-              v-model="newUserPassword"
-              required
-              class="w-full bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-gray-700 rounded-control px-4 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none"
-            />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">{{ $t('profile.modals.role') }}</label>
-            <Select
-              class="w-full"
-              v-model="newUserRole"
-              :options="roleOptions"
-              optionLabel="label"
-              optionValue="value"
-            />
-          </div>
-          <div class="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              @click="showAddUserModal = false"
-              class="px-4 py-2 text-xs font-semibold border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 rounded-control hover:bg-gray-50/10 cursor-pointer"
-            >
-              {{ $t('common.cancel') }}
-            </button>
-            <button
-              type="submit"
-              class="bg-primary-600 hover:bg-primary-500 text-white text-xs font-semibold px-4 py-2 rounded-control cursor-pointer"
-            >
-              {{ $t('common.create') }}
-            </button>
-          </div>
-        </form>
+    <ContextPanel
+      v-model:visible="showAddUserModal"
+      :header="$t('profile.modals.addTitle')"
+      class="w-full max-w-md"
+    >
+      <form
+        @submit.prevent="handleAddUser"
+        class="space-y-4"
+      >
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">
+            {{ $t('profile.modals.username') }}
+          </label>
+          <input
+            type="text"
+            v-model="newUserUsername"
+            required
+            class="w-full bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-gray-700 rounded-control px-4 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none"
+          />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">
+            {{ $t('profile.modals.password') }}
+          </label>
+          <input
+            type="password"
+            v-model="newUserPassword"
+            required
+            class="w-full bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-gray-700 rounded-control px-4 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none"
+          />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">
+            {{ $t('profile.modals.role') }}
+          </label>
+          <Select
+            class="w-full"
+            v-model="newUserRole"
+            :options="roleOptions"
+            optionLabel="label"
+            optionValue="value"
+          />
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <button
+            type="button"
+            @click="showAddUserModal = false"
+            class="px-4 py-2 text-xs font-semibold border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 rounded-control hover:bg-gray-50/10 cursor-pointer"
+          >
+            {{ $t('common.cancel') }}
+          </button>
+          <button
+            type="submit"
+            class="bg-primary-600 hover:bg-primary-500 text-white text-xs font-semibold px-4 py-2 rounded-control cursor-pointer"
+          >
+            {{ $t('common.create') }}
+          </button>
+        </div>
+      </form>
     </ContextPanel>
 
     <!-- Edit User Modal -->
-    <ContextPanel v-model:visible="showEditUserModal" :header="$t('profile.modals.editTitle')" class="w-full max-w-md">
-        <form @submit.prevent="handleEditUser" class="space-y-4">
-          <div>
-            <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">{{ $t('profile.modals.username') }}</label>
-            <input
-              type="text"
-              v-model="editingUsername"
-              required
-              class="w-full bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-gray-700 rounded-control px-4 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none"
-            />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">{{ $t('profile.modals.resetPassword') }}</label>
-            <input
-              type="password"
-              v-model="editingPassword"
-              placeholder="••••••••"
-              class="w-full bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-gray-700 rounded-control px-4 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none"
-            />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">{{ $t('profile.modals.role') }}</label>
-            <Select
-              class="w-full"
-              v-model="editingRole"
-              :options="roleOptions"
-              optionLabel="label"
-              optionValue="value"
-              :disabled="editingUser?.id === currentUser?.id"
-            />
-          </div>
-          <div class="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              @click="showEditUserModal = false; editingUser = null"
-              class="px-4 py-2 text-xs font-semibold border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 rounded-control hover:bg-gray-50/10 cursor-pointer"
-            >
-              {{ $t('common.cancel') }}
-            </button>
-            <button
-              type="submit"
-              class="bg-primary-600 hover:bg-primary-500 text-white text-xs font-semibold px-4 py-2 rounded-control cursor-pointer"
-            >
-              {{ $t('common.save') }}
-            </button>
-          </div>
-        </form>
+    <ContextPanel
+      v-model:visible="showEditUserModal"
+      :header="$t('profile.modals.editTitle')"
+      class="w-full max-w-md"
+    >
+      <form
+        @submit.prevent="handleEditUser"
+        class="space-y-4"
+      >
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">
+            {{ $t('profile.modals.username') }}
+          </label>
+          <input
+            type="text"
+            v-model="editingUsername"
+            required
+            class="w-full bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-gray-700 rounded-control px-4 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none"
+          />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">
+            {{ $t('profile.modals.resetPassword') }}
+          </label>
+          <input
+            type="password"
+            v-model="editingPassword"
+            placeholder="••••••••"
+            class="w-full bg-gray-50 dark:bg-slate-800 border border-gray-200 dark:border-gray-700 rounded-control px-4 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none"
+          />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">
+            {{ $t('profile.modals.role') }}
+          </label>
+          <Select
+            class="w-full"
+            v-model="editingRole"
+            :options="roleOptions"
+            optionLabel="label"
+            optionValue="value"
+            :disabled="editingUser?.id === currentUser?.id"
+          />
+        </div>
+        <div class="flex justify-end gap-3 pt-2">
+          <button
+            type="button"
+            @click="
+              () => {
+                showEditUserModal = false
+                editingUser = null
+              }
+            "
+            class="px-4 py-2 text-xs font-semibold border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 rounded-control hover:bg-gray-50/10 cursor-pointer"
+          >
+            {{ $t('common.cancel') }}
+          </button>
+          <button
+            type="submit"
+            class="bg-primary-600 hover:bg-primary-500 text-white text-xs font-semibold px-4 py-2 rounded-control cursor-pointer"
+          >
+            {{ $t('common.save') }}
+          </button>
+        </div>
+      </form>
     </ContextPanel>
   </div>
 </template>

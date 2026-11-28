@@ -60,7 +60,10 @@ const dotColorClass = computed(() => {
 
 <template>
   <span :class="classes">
-    <span v-if="dot" :class="['w-1.5 h-1.5 rounded-pill mr-1', dotColorClass]"></span>
+    <span
+      v-if="dot"
+      :class="['w-1.5 h-1.5 rounded-pill mr-1', dotColorClass]"
+    ></span>
     <slot />
   </span>
 </template>

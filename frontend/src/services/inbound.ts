@@ -14,7 +14,10 @@ export class InboundService {
   }
 
   async addInbound(inbound: Inbound): Promise<BasicResponse<{ message: string; tag: string }>> {
-    const response = await this.api.post<BasicResponse<{ message: string; tag: string }>>('/inbounds', inbound)
+    const response = await this.api.post<BasicResponse<{ message: string; tag: string }>>(
+      '/inbounds',
+      inbound,
+    )
     return response.data
   }
 
@@ -23,13 +26,21 @@ export class InboundService {
     return response.data
   }
 
-  async updateInbound(tag: string, inbound: Inbound): Promise<BasicResponse<{ message: string; tag: string }>> {
-    const response = await this.api.put<BasicResponse<{ message: string; tag: string }>>(`/inbounds/${tag}`, inbound)
+  async updateInbound(
+    tag: string,
+    inbound: Inbound,
+  ): Promise<BasicResponse<{ message: string; tag: string }>> {
+    const response = await this.api.put<BasicResponse<{ message: string; tag: string }>>(
+      `/inbounds/${tag}`,
+      inbound,
+    )
     return response.data
   }
 
   async deleteInbound(tag: string): Promise<BasicResponse<{ message: string; tag: string }>> {
-    const response = await this.api.delete<BasicResponse<{ message: string; tag: string }>>(`/inbounds/${tag}`)
+    const response = await this.api.delete<BasicResponse<{ message: string; tag: string }>>(
+      `/inbounds/${tag}`,
+    )
     return response.data
   }
 }

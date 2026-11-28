@@ -3,12 +3,24 @@ import { routeConditionTree } from './routeRulePresentation'
 
 const STRUCTURAL_KEYS = ['action', 'type', 'mode', 'rules', 'invert']
 export function dnsConditionKeys(rule: Readonly<Record<string, unknown>>): string[] {
-  return Object.keys(rule).filter(key => !ALL_ACTION_KEYS.includes(key) && !STRUCTURAL_KEYS.includes(key))
+  return Object.keys(rule).filter(
+    (key) => !ALL_ACTION_KEYS.includes(key) && !STRUCTURAL_KEYS.includes(key),
+  )
 }
 
 // DNS groups differ from route groups: ip_accept_any belongs to the destination family.
 const DNS_ALTERNATIVES = [
-  ['domain', 'domain_suffix', 'domain_keyword', 'domain_regex', 'geosite', 'geoip', 'ip_cidr', 'ip_is_private', 'ip_accept_any'],
+  [
+    'domain',
+    'domain_suffix',
+    'domain_keyword',
+    'domain_regex',
+    'geosite',
+    'geoip',
+    'ip_cidr',
+    'ip_is_private',
+    'ip_accept_any',
+  ],
   ['port', 'port_range'],
   ['source_geoip', 'source_ip_cidr', 'source_ip_is_private'],
   ['source_port', 'source_port_range'],
@@ -17,7 +29,10 @@ export function dnsConditionTree(rule: Record<string, unknown>) {
   return routeConditionTree(rule, { keys: dnsConditionKeys, alternatives: DNS_ALTERNATIVES })
 }
 
-export function dnsRuleOutcome(r: Record<string, unknown>, t: (key: string, values?: Record<string, string>) => string): string {
+export function dnsRuleOutcome(
+  r: Record<string, unknown>,
+  t: (key: string, values?: Record<string, string>) => string,
+): string {
   switch (actionOf(r)) {
     case 'route':
       return r.server

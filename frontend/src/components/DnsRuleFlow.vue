@@ -59,12 +59,27 @@ const { t } = useI18n()
  * unrecognised is shown. Mirrors `actionKeys` in the backend's rawrule.go.
  */
 const NON_CONDITION_KEYS = new Set([
-  'type', 'mode', 'rules', 'action',
-  'server', 'strategy', 'disable_cache', 'disable_optimistic_cache',
-  'rewrite_ttl', 'client_subnet', 'remove_client_subnet', 'timeout',
-  'speculative', 'race', 'tag',
-  'method', 'no_drop',
-  'rcode', 'answer', 'ns', 'extra',
+  'type',
+  'mode',
+  'rules',
+  'action',
+  'server',
+  'strategy',
+  'disable_cache',
+  'disable_optimistic_cache',
+  'rewrite_ttl',
+  'client_subnet',
+  'remove_client_subnet',
+  'timeout',
+  'speculative',
+  'race',
+  'tag',
+  'method',
+  'no_drop',
+  'rcode',
+  'answer',
+  'ns',
+  'extra',
   'disable_expire',
 ])
 
@@ -85,9 +100,11 @@ const summarize = (rule: Record<string, any>): string => {
     }
     const values = Array.isArray(value) ? value : [value]
     if (values.length === 0) return
-    parts.push(values.length > 3
-      ? `${key}=[${values.slice(0, 3).join(' ')} ...+${values.length - 3}]`
-      : `${key}=${values.length === 1 ? values[0] : `[${values.join(' ')}]`}`)
+    parts.push(
+      values.length > 3
+        ? `${key}=[${values.slice(0, 3).join(' ')} ...+${values.length - 3}]`
+        : `${key}=${values.length === 1 ? values[0] : `[${values.join(' ')}]`}`,
+    )
   }
 
   // Logical rules carry their conditions in nested children.
@@ -151,7 +168,9 @@ const serverByTag = computed(() => {
 const describeServer = (tag: string) => {
   const server = serverByTag.value.get(tag)
   if (!server) return ''
-  const address = server.server ? `${server.server}${server.server_port ? ':' + server.server_port : ''}` : ''
+  const address = server.server
+    ? `${server.server}${server.server_port ? ':' + server.server_port : ''}`
+    : ''
   return [server.type, address].filter(Boolean).join(' ')
 }
 
@@ -209,24 +228,32 @@ const rungs = computed<LadderRung[]>(() => {
 })
 
 /** A probe ran and nothing matched, so `dns.final` answered it. */
-const finalHighlighted = computed(
-  () => Boolean(props.probe) && matchedIndex.value < 0,
-)
+const finalHighlighted = computed(() => Boolean(props.probe) && matchedIndex.value < 0)
 </script>
 
 <template>
   <div>
-    <div v-if="!dns || rungs.length === 0" class="text-sm text-gray-500 dark:text-gray-400">
+    <div
+      v-if="!dns || rungs.length === 0"
+      class="text-sm text-gray-500 dark:text-gray-400"
+    >
       {{ $t('dnsFlow.empty') }}
     </div>
 
-    <div v-else class="space-y-2">
+    <div
+      v-else
+      class="space-y-2"
+    >
       <!-- Entry -->
       <div class="flex items-center gap-2">
-        <span class="px-3 py-1.5 rounded-pill bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 text-xs font-semibold">
+        <span
+          class="px-3 py-1.5 rounded-pill bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 text-xs font-semibold"
+        >
           {{ probe ? probe.domain : $t('dnsFlow.query') }}
         </span>
-        <span class="text-xs text-gray-500 dark:text-gray-400">{{ $t('dnsFlow.entersRules') }}</span>
+        <span class="text-xs text-gray-500 dark:text-gray-400">
+          {{ $t('dnsFlow.entersRules') }}
+        </span>
         <!-- Whether the highlighted rung is sing-box's own record or our
              reconstruction. The distinction is the whole reason the probe reads
              the log at all, so it is not buried in a tooltip. -->
@@ -243,7 +270,11 @@ const finalHighlighted = computed(
         </span>
       </div>
 
-      <RuleLadder :rungs="rungs" :matched-index="matchedIndex" :run-token="runToken">
+      <RuleLadder
+        :rungs="rungs"
+        :matched-index="matchedIndex"
+        :run-token="runToken"
+      >
         <template #fallthrough="{ revealed }">
           <div
             class="rounded-control border border-dashed px-3 py-2 transition-colors duration-200"
@@ -254,14 +285,22 @@ const finalHighlighted = computed(
             "
           >
             <div class="flex flex-wrap items-baseline gap-2">
-              <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">{{ $t('dnsFlow.final') }}</span>
+              <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">
+                {{ $t('dnsFlow.final') }}
+              </span>
               <span class="text-sm font-mono font-medium text-gray-800 dark:text-gray-200">
                 {{ finalServer || '—' }}
               </span>
-              <span v-if="finalServer && describeServer(finalServer)" class="text-xs text-gray-400">
+              <span
+                v-if="finalServer && describeServer(finalServer)"
+                class="text-xs text-gray-400"
+              >
                 ({{ describeServer(finalServer) }})
               </span>
-              <span v-if="finalStrategy" class="px-1.5 py-0.5 rounded-pill bg-gray-100 dark:bg-gray-700 text-[10px]">
+              <span
+                v-if="finalStrategy"
+                class="px-1.5 py-0.5 rounded-pill bg-gray-100 dark:bg-gray-700 text-[10px]"
+              >
                 {{ finalStrategy }}
               </span>
             </div>
@@ -270,17 +309,31 @@ const finalHighlighted = computed(
       </RuleLadder>
 
       <!-- Server legend -->
-      <div v-if="servers.length" class="pt-3 mt-3 border-t border-gray-100 dark:border-gray-700">
-        <h5 class="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-2">{{ $t('dnsFlow.servers') }}</h5>
+      <div
+        v-if="servers.length"
+        class="pt-3 mt-3 border-t border-gray-100 dark:border-gray-700"
+      >
+        <h5 class="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-2">
+          {{ $t('dnsFlow.servers') }}
+        </h5>
         <div class="flex flex-wrap gap-1.5">
           <span
             v-for="server in servers"
             :key="server.tag || server.type"
             class="inline-flex items-center gap-1 px-2 py-1 rounded-pill bg-gray-100 dark:bg-gray-700 text-xs"
           >
-            <span class="font-mono font-medium text-gray-800 dark:text-gray-200">{{ server.tag || server.type }}</span>
-            <span class="text-gray-500 dark:text-gray-400">{{ describeServer(server.tag) || server.type }}</span>
-            <span v-if="server.detour" class="text-primary-600 dark:text-primary-400">via {{ server.detour }}</span>
+            <span class="font-mono font-medium text-gray-800 dark:text-gray-200">
+              {{ server.tag || server.type }}
+            </span>
+            <span class="text-gray-500 dark:text-gray-400">
+              {{ describeServer(server.tag) || server.type }}
+            </span>
+            <span
+              v-if="server.detour"
+              class="text-primary-600 dark:text-primary-400"
+            >
+              via {{ server.detour }}
+            </span>
           </span>
         </div>
       </div>

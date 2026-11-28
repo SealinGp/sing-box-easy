@@ -40,8 +40,13 @@ const shown = computed(() => text.value !== '' || !!slots.default)
 </script>
 
 <template>
-  <div v-if="shown" class="list-field">
+  <div
+    v-if="shown"
+    class="list-field"
+  >
     <span class="list-field-label">{{ label }}</span>
-    <span class="list-field-value"><slot>{{ text }}</slot></span>
+    <span class="list-field-value">
+      <slot>{{ text }}</slot>
+    </span>
   </div>
 </template>

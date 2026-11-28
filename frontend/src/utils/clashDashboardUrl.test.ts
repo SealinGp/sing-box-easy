@@ -35,11 +35,17 @@ describe('resolveControllerEndpoint', () => {
   })
 
   it('falls back to loopback when the page has no hostname', () => {
-    expect(resolveControllerEndpoint('0.0.0.0:9090', '')).toEqual({ host: '127.0.0.1', port: '9090' })
+    expect(resolveControllerEndpoint('0.0.0.0:9090', '')).toEqual({
+      host: '127.0.0.1',
+      port: '9090',
+    })
   })
 
   it('leaves a real host alone', () => {
-    expect(resolveControllerEndpoint('10.0.0.2:9090', HOST)).toEqual({ host: '10.0.0.2', port: '9090' })
+    expect(resolveControllerEndpoint('10.0.0.2:9090', HOST)).toEqual({
+      host: '10.0.0.2',
+      port: '9090',
+    })
   })
 
   it('is null when unset or portless', () => {
@@ -96,9 +102,9 @@ describe('clashDashboardHref', () => {
       HOST,
     )
     expect(href).not.toContain('secret')
-    expect(isLinkBlockedBySecret({ external_controller: '127.0.0.1:9090', external_ui: 'ui' }, HOST)).toBe(
-      false,
-    )
+    expect(
+      isLinkBlockedBySecret({ external_controller: '127.0.0.1:9090', external_ui: 'ui' }, HOST),
+    ).toBe(false)
   })
 
   it('is empty when the controller is not configured', () => {

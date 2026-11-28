@@ -130,7 +130,11 @@ function responseTagsFor(group: string, servers: string[]): string[] {
 }
 
 function sanitiseTagPart(value: string): string {
-  return value.trim().replace(/[\s|/\\.]+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '')
+  return value
+    .trim()
+    .replace(/[\s|/\\.]+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_|_$/g, '')
 }
 
 /** Drops empty lists so the rule carries only conditions that constrain it. */

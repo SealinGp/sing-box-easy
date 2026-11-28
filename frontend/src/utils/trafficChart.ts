@@ -23,7 +23,11 @@ export const WINDOW_SAMPLES = 60
  * Appends a sample and drops what has scrolled out of the window. Returns a
  * new array; the previous one is what the last render is still holding.
  */
-export function pushSample(history: readonly TrafficSample[], sample: TrafficSample, limit = WINDOW_SAMPLES): TrafficSample[] {
+export function pushSample(
+  history: readonly TrafficSample[],
+  sample: TrafficSample,
+  limit = WINDOW_SAMPLES,
+): TrafficSample[] {
   const next = [...history, sample]
   return next.length > limit ? next.slice(next.length - limit) : next
 }
@@ -79,7 +83,12 @@ export interface SeriesPath {
  * stretching ten samples across the full width would make the first ten
  * seconds look like a minute, then visibly compress as the window filled.
  */
-export function sampleX(index: number, count: number, width: number, capacity = WINDOW_SAMPLES): number {
+export function sampleX(
+  index: number,
+  count: number,
+  width: number,
+  capacity = WINDOW_SAMPLES,
+): number {
   const step = width / Math.max(1, capacity - 1)
   return width - (count - 1 - index) * step
 }
@@ -93,10 +102,17 @@ export function valueY(value: number, ceiling: number, height: number): number {
 
 const round = (value: number) => Math.round(value * 100) / 100
 
-export function seriesPath(values: readonly number[], ceiling: number, size: ChartSize, capacity = WINDOW_SAMPLES): SeriesPath {
+export function seriesPath(
+  values: readonly number[],
+  ceiling: number,
+  size: ChartSize,
+  capacity = WINDOW_SAMPLES,
+): SeriesPath {
   if (values.length < 2) return { line: '', area: '' }
-  const points = values.map((value, index) =>
-    `${round(sampleX(index, values.length, size.width, capacity))},${round(valueY(value, ceiling, size.height))}`)
+  const points = values.map(
+    (value, index) =>
+      `${round(sampleX(index, values.length, size.width, capacity))},${round(valueY(value, ceiling, size.height))}`,
+  )
   const line = `M${points.join('L')}`
   const firstX = round(sampleX(0, values.length, size.width, capacity))
   return { line, area: `${line}L${size.width},${size.height}L${firstX},${size.height}Z` }

@@ -1,18 +1,19 @@
 // Outbound Node Rules page strings.
 export default {
   form: {
-    basics: "Basic settings",
-    name: "Filter name",
-    outboundType: "Outbound type",
-    priority: "Priority",
-    priorityHint: "Higher-priority filters run first.",
-    healthCheck: "Health checks",
-    testUrl: "Test URL",
-    interval: "Test interval",
-    tolerance: "Tolerance (ms)",
+    basics: 'Basic settings',
+    name: 'Filter name',
+    outboundType: 'Outbound type',
+    priority: 'Priority',
+    priorityHint: 'Higher-priority filters run first.',
+    healthCheck: 'Health checks',
+    testUrl: 'Test URL',
+    interval: 'Test interval',
+    tolerance: 'Tolerance (ms)',
   },
   title: 'Outbound Node Rules',
-  subtitle: 'Auto-organize subscription nodes into Filters (keyword-matched buckets) and Groups (sets of Filters).',
+  subtitle:
+    'Auto-organize subscription nodes into Filters (keyword-matched buckets) and Groups (sets of Filters).',
   preview: 'Preview',
   applyNow: 'Apply Now',
   applying: 'Applying…',
@@ -104,6 +105,7 @@ export default {
   },
   previewRefresh: 'Re-run',
   previewEmpty: 'No preview yet.',
-  previewEmptyHint: 'A preview shows which nodes each filter would collect, without writing anything to the config.',
+  previewEmptyHint:
+    'A preview shows which nodes each filter would collect, without writing anything to the config.',
   previewRun: 'Run preview',
 }

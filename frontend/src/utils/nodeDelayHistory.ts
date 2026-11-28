@@ -4,8 +4,13 @@ import type { ProbePoint } from '../types/subprobe'
 /** Preserve failed tests as gaps, never as zero-latency successes. */
 export function nodeDelayPoints(history: readonly NodeDelaySample[] = []): ProbePoint[] {
   return history
-    .filter(sample => Number.isFinite(Date.parse(sample.time)) && Number.isFinite(sample.delay) && sample.delay >= 0)
-    .map(sample => ({
+    .filter(
+      (sample) =>
+        Number.isFinite(Date.parse(sample.time)) &&
+        Number.isFinite(sample.delay) &&
+        sample.delay >= 0,
+    )
+    .map((sample) => ({
       at: sample.time,
       total: 1,
       reachable: (sample.success ?? sample.delay > 0) ? 1 : 0,
@@ -19,5 +24,9 @@ export function nodeDelayPoints(history: readonly NodeDelaySample[] = []): Probe
 
 /** Old runtime cache entries do not always identify how they were measured. */
 export function nodeProbeSource(source?: string): string {
-  return ['auto-selection', 'subscription', 'manual', 'manual-group', 'runtime'].includes(source ?? '') ? source! : 'unknown'
+  return ['auto-selection', 'subscription', 'manual', 'manual-group', 'runtime'].includes(
+    source ?? '',
+  )
+    ? source!
+    : 'unknown'
 }

@@ -13,10 +13,9 @@
 
 .volt-select-panel,
 .volt-multiselect-panel {
-  border-radius: var(--radius-surface);
-  background: var(--glass-bg-strong);
+  @apply rounded-[var(--radius-surface)] bg-[var(--glass-bg-strong)];
   border: 1px solid var(--glass-border-muted);
-  box-shadow: var(--shadow-float), var(--glass-highlight);
+  @apply shadow-[var(--shadow-float),_var(--glass-highlight)];
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
 }
@@ -26,22 +25,20 @@
  * active state rather than introducing a second accent hue.
  */
 .volt-select-option-focus {
-  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-secondary));
+  @apply bg-[color-mix(in_srgb,_var(--color-primary)_10%,_var(--color-bg-secondary))];
 }
 
 .volt-select-option-selected {
-  background: color-mix(in srgb, var(--color-primary) 16%, var(--color-bg-secondary));
-  color: var(--color-primary-dark);
+  @apply bg-[color-mix(in_srgb,_var(--color-primary)_16%,_var(--color-bg-secondary))] text-primary-dark;
 }
 
 @media (prefers-color-scheme: dark) {
   .volt-select-option-focus {
-    background: color-mix(in srgb, var(--color-primary) 12%, var(--color-bg-secondary));
+    @apply bg-[color-mix(in_srgb,_var(--color-primary)_12%,_var(--color-bg-secondary))];
   }
 
   .volt-select-option-selected {
-    background: color-mix(in srgb, var(--color-primary) 22%, var(--color-bg-secondary));
-    color: var(--color-primary);
+    @apply bg-[color-mix(in_srgb,_var(--color-primary)_22%,_var(--color-bg-secondary))] text-primary;
   }
 }
 
@@ -61,45 +58,36 @@
  * Badge counterparts instead of using a separate violet/green/yellow ramp.
  */
 .volt-toast-message {
-  color: var(--color-text-primary);
-  border-color: var(--glass-border-muted);
-  background: var(--glass-bg-strong);
-  box-shadow: var(--shadow-float);
+  @apply text-text-primary border-[var(--glass-border-muted)] bg-[var(--glass-bg-strong)] shadow-[var(--shadow-float)];
 }
 
 .volt-toast-message[data-p~='info'] {
-  border-color: color-mix(in srgb, var(--color-info) 32%, transparent);
-  background: color-mix(in srgb, var(--color-info) 12%, var(--glass-bg-strong));
+  @apply border-[color-mix(in_srgb,_var(--color-info)_32%,_transparent)] bg-[color-mix(in_srgb,_var(--color-info)_12%,_var(--glass-bg-strong))];
 }
 
 .volt-toast-message[data-p~='success'] {
-  border-color: color-mix(in srgb, var(--color-success) 32%, transparent);
-  background: color-mix(in srgb, var(--color-success) 12%, var(--glass-bg-strong));
+  @apply border-[color-mix(in_srgb,_var(--color-success)_32%,_transparent)] bg-[color-mix(in_srgb,_var(--color-success)_12%,_var(--glass-bg-strong))];
 }
 
 .volt-toast-message[data-p~='warn'] {
-  border-color: color-mix(in srgb, var(--color-warning) 32%, transparent);
-  background: color-mix(in srgb, var(--color-warning) 12%, var(--glass-bg-strong));
+  @apply border-[color-mix(in_srgb,_var(--color-warning)_32%,_transparent)] bg-[color-mix(in_srgb,_var(--color-warning)_12%,_var(--glass-bg-strong))];
 }
 
 .volt-toast-message[data-p~='error'] {
-  border-color: color-mix(in srgb, var(--color-danger) 32%, transparent);
-  background: color-mix(in srgb, var(--color-danger) 12%, var(--glass-bg-strong));
+  @apply border-[color-mix(in_srgb,_var(--color-danger)_32%,_transparent)] bg-[color-mix(in_srgb,_var(--color-danger)_12%,_var(--glass-bg-strong))];
 }
 
 .volt-toast-message[data-p~='contrast'] {
-  color: var(--color-text-inverse);
-  border-color: transparent;
-  background: var(--color-text-primary);
+  @apply text-text-inverse border-transparent bg-text-primary;
 }
 
 /* The close button tints with whatever severity colour it inherits. */
 .volt-toast-close:hover {
-  background: color-mix(in srgb, currentColor 14%, transparent);
+  @apply bg-[color-mix(in_srgb,_currentColor_14%,_transparent)];
 }
 
 .volt-toast-close:focus-visible {
-  outline-color: currentColor;
+  @apply outline-current;
 }
 
 /*
@@ -113,6 +101,6 @@
 }
 
 .volt-toast[data-p~='center'] {
-  min-width: 20vw;
+  @apply min-w-[20vw];
   transform: translate(-50%, -50%);
 }

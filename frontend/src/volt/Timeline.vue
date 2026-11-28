@@ -1,23 +1,29 @@
 <template>
-    <Timeline
-        unstyled
-        :pt="theme"
-        :ptOptions="{
-            mergeProps: ptViewMerge
-        }"
+  <Timeline
+    unstyled
+    :pt="theme"
+    :ptOptions="{
+      mergeProps: ptViewMerge,
+    }"
+  >
+    <template
+      v-for="(_, slotName) in $slots"
+      #[slotName]="slotProps"
     >
-        <template v-for="(_, slotName) in $slots" #[slotName]="slotProps">
-            <slot :name="slotName" v-bind="slotProps ?? {}" />
-        </template>
-    </Timeline>
+      <slot
+        :name="slotName"
+        v-bind="slotProps ?? {}"
+      />
+    </template>
+  </Timeline>
 </template>
 
 <script setup lang="ts">
-import Timeline, { type TimelinePassThroughOptions, type TimelineProps } from 'primevue/timeline';
-import { ptViewMerge } from './utils';
+import Timeline, { type TimelinePassThroughOptions, type TimelineProps } from 'primevue/timeline'
+import { ptViewMerge } from './utils'
 
 interface Props extends /* @vue-ignore */ TimelineProps {}
-defineProps<Props>();
+defineProps<Props>()
 
 /*
  * PrimeVue runs unstyled here (see plugins/primevue.ts), so the whole visual
@@ -31,28 +37,28 @@ defineProps<Props>();
  * disconnected dashes, which is what makes a timeline read as a sequence at all.
  */
 const theme: TimelinePassThroughOptions = {
-    root: {
-        class: 'flex grow flex-col'
-    },
-    event: {
-        class: `flex relative min-h-10
-            [&:last-child]:min-h-0`
-    },
-    eventSeparator: {
-        class: 'flex flex-col items-center shrink-0'
-    },
-    eventMarker: {
-        class: 'flex items-center justify-center shrink-0'
-    },
-    eventConnector: {
-        class: `grow w-px min-h-4 my-1
-            bg-gray-200 dark:bg-gray-700`
-    },
-    eventContent: {
-        class: 'grow min-w-0 pb-4 ps-3 [&:last-child]:pb-0'
-    },
-    eventOpposite: {
-        class: 'hidden'
-    }
-};
+  root: {
+    class: 'flex grow flex-col',
+  },
+  event: {
+    class: `flex relative min-h-10
+            [&:last-child]:min-h-0`,
+  },
+  eventSeparator: {
+    class: 'flex flex-col items-center shrink-0',
+  },
+  eventMarker: {
+    class: 'flex items-center justify-center shrink-0',
+  },
+  eventConnector: {
+    class: `grow w-px min-h-4 my-1
+            bg-gray-200 dark:bg-gray-700`,
+  },
+  eventContent: {
+    class: 'grow min-w-0 pb-4 ps-3 [&:last-child]:pb-0',
+  },
+  eventOpposite: {
+    class: 'hidden',
+  },
+}
 </script>

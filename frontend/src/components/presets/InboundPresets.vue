@@ -8,7 +8,10 @@ import { InformationCircleIcon } from '@heroicons/vue/24/outline'
 import { useSingBoxVersion } from '../../composables/useSingBoxVersion'
 import { compatibleInbound } from '../../utils/presetCompatibility'
 import { inboundService } from '../../services'
-import { RECOMMENDED_TUN_ADDRESS, RECOMMENDED_TUN_ADDRESS_V6 } from '../../composables/useSetupDefaults'
+import {
+  RECOMMENDED_TUN_ADDRESS,
+  RECOMMENDED_TUN_ADDRESS_V6,
+} from '../../composables/useSetupDefaults'
 
 const RECOMMENDED_TUN_ADDRESS_ALL = [RECOMMENDED_TUN_ADDRESS, RECOMMENDED_TUN_ADDRESS_V6]
 
@@ -126,16 +129,15 @@ const loadInbounds = async () => {
   error.value = ''
 
   try {
-    const {data} = await inboundService.getInbounds()
+    const { data } = await inboundService.getInbounds()
     let inbounds = data.inbounds
     if (!inbounds) {
       inbounds = []
     }
 
-
     // 预选已存在的入站
     inbounds?.forEach((inbound) => {
-      const preset = inboundPresets.value.find(p => p.tag === inbound.tag)
+      const preset = inboundPresets.value.find((p) => p.tag === inbound.tag)
       if (preset) {
         selectedInbounds.value.add(preset.id)
       }
@@ -150,7 +152,8 @@ const loadInbounds = async () => {
 const toggleInbound = (presetId: string) => {
   if (loading.value || saving.value || success.value) return
   const next = new Set(selectedInbounds.value)
-  if (next.has(presetId)) next.delete(presetId); else next.add(presetId)
+  if (next.has(presetId)) next.delete(presetId)
+  else next.add(presetId)
   selectedInbounds.value = next
 }
 
@@ -165,7 +168,13 @@ const selectRecommended = () => {
 // surface a clear message pointing the user at /config/rollback.
 const saveInbounds = async () => {
   if (saving.value || success.value) return
-  if (!(await confirm({ message: t('workspace.presets.inboundsImpact'), confirmLabel: t('workspace.presets.apply') }))) return
+  if (
+    !(await confirm({
+      message: t('workspace.presets.inboundsImpact'),
+      confirmLabel: t('workspace.presets.apply'),
+    }))
+  )
+    return
   if (selectedInbounds.value.size === 0) {
     error.value = t('setup.inbounds.selectAtLeastOneError')
     return
@@ -209,11 +218,19 @@ const saveInbounds = async () => {
     let restoreOk = true
     // Undo additions
     for (const tag of addedTags) {
-      try { await inboundService.deleteInbound(tag) } catch { restoreOk = false }
+      try {
+        await inboundService.deleteInbound(tag)
+      } catch {
+        restoreOk = false
+      }
     }
     // Re-add deletions
     for (const ib of removedSnapshots) {
-      try { await inboundService.addInbound(ib) } catch { restoreOk = false }
+      try {
+        await inboundService.addInbound(ib)
+      } catch {
+        restoreOk = false
+      }
     }
     const baseMsg = err.message || t('setup.inbounds.saveFailed')
     error.value = restoreOk
@@ -223,18 +240,26 @@ const saveInbounds = async () => {
     saving.value = false
   }
 }
-
 </script>
 
 <template>
   <div class="space-y-4">
     <!-- 成功提示 -->
-    <Alert v-if="success" type="success" :title="$t('setup.inbounds.successTitle')">
+    <Alert
+      v-if="success"
+      type="success"
+      :title="$t('setup.inbounds.successTitle')"
+    >
       {{ $t('setup.inbounds.successDesc') }}
     </Alert>
 
     <!-- 错误提示 -->
-    <Alert v-if="error" type="error" closable @close="error = ''">
+    <Alert
+      v-if="error"
+      type="error"
+      closable
+      @close="error = ''"
+    >
       {{ error }}
     </Alert>
 
@@ -243,7 +268,9 @@ const saveInbounds = async () => {
       <div class="space-y-4">
         <div class="flex items-center justify-between">
           <div>
-            <h3 class="text-lg font-semibold text-gray-900 mb-2 dark:text-gray-100">{{ $t('setup.inbounds.selectHeading') }}</h3>
+            <h3 class="text-lg font-semibold text-gray-900 mb-2 dark:text-gray-100">
+              {{ $t('setup.inbounds.selectHeading') }}
+            </h3>
             <p class="text-sm text-gray-600 dark:text-gray-400">
               {{ $t('setup.inbounds.selectDesc') }}
             </p>
@@ -277,14 +304,38 @@ const saveInbounds = async () => {
             />
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-2">
-                <p class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ preset.name }}</p>
-                <Badge v-if="preset.id === 'mixed'" variant="primary" size="sm">{{ $t('setup.inbounds.recommended') }}</Badge>
-                <Badge variant="gray" size="sm">{{ preset.type }}</Badge>
+                <p class="text-sm font-medium text-gray-900 dark:text-gray-100">
+                  {{ preset.name }}
+                </p>
+                <Badge
+                  v-if="preset.id === 'mixed'"
+                  variant="primary"
+                  size="sm"
+                >
+                  {{ $t('setup.inbounds.recommended') }}
+                </Badge>
+                <Badge
+                  variant="gray"
+                  size="sm"
+                >
+                  {{ preset.type }}
+                </Badge>
               </div>
               <p class="text-xs text-gray-600 mt-1 dark:text-gray-400">{{ preset.description }}</p>
               <div class="flex items-center gap-4 mt-2 text-xs text-gray-500">
-                <span v-if="preset.listen">{{ $t('setup.inbounds.listen', { address: preset.listen, port: preset.listen_port }) }}</span>
-                <span v-if="preset.type === 'tun'">{{ $t('setup.inbounds.interface', { name: (preset.config as any).interface_name }) }}</span>
+                <span v-if="preset.listen">
+                  {{
+                    $t('setup.inbounds.listen', {
+                      address: preset.listen,
+                      port: preset.listen_port,
+                    })
+                  }}
+                </span>
+                <span v-if="preset.type === 'tun'">
+                  {{
+                    $t('setup.inbounds.interface', { name: (preset.config as any).interface_name })
+                  }}
+                </span>
               </div>
             </div>
           </div>
@@ -293,7 +344,10 @@ const saveInbounds = async () => {
         <!-- 选择统计 -->
         <div class="bg-gray-50 rounded-control p-3 text-center dark:bg-slate-800">
           <p class="text-sm text-gray-600 dark:text-gray-400">
-            <span class="font-semibold text-gray-900 dark:text-gray-100">{{ selectedInbounds.size }}</span> {{ $t('setup.inbounds.selectedCount') }}
+            <span class="font-semibold text-gray-900 dark:text-gray-100">
+              {{ selectedInbounds.size }}
+            </span>
+            {{ $t('setup.inbounds.selectedCount') }}
           </p>
         </div>
       </div>
@@ -307,23 +361,42 @@ const saveInbounds = async () => {
         :disabled="saving || success || selectedInbounds.size === 0"
         @click="saveInbounds"
       >
-        {{ success ? $t('workspace.presets.applied') : saving ? $t('common.saving') : $t('workspace.presets.apply') }}
+        {{
+          success
+            ? $t('workspace.presets.applied')
+            : saving
+              ? $t('common.saving')
+              : $t('workspace.presets.apply')
+        }}
       </Button>
-
-
     </div>
 
     <!-- 说明信息 -->
-    <Card padding="sm" class="bg-primary-50 border-primary-200 dark:bg-primary-950/30">
+    <Card
+      padding="sm"
+      class="bg-primary-50 border-primary-200 dark:bg-primary-950/30"
+    >
       <div class="flex items-start space-x-3">
         <InformationCircleIcon class="h-5 w-5 text-primary-600 flex-shrink-0 mt-0.5" />
         <div class="text-sm text-primary-900 space-y-2 dark:text-primary-200">
           <p class="font-medium">{{ $t('setup.inbounds.aboutHeading') }}</p>
           <ul class="list-disc list-inside space-y-1 ml-2 text-primary-800 dark:text-primary-300">
-            <li><strong>{{ $t('setup.inbounds.aboutMixedLabel') }}</strong> {{ $t('setup.inbounds.aboutMixed') }}</li>
-            <li><strong>{{ $t('setup.inbounds.aboutHttpLabel') }}</strong> {{ $t('setup.inbounds.aboutHttp') }}</li>
-            <li><strong>{{ $t('setup.inbounds.aboutSocksLabel') }}</strong> {{ $t('setup.inbounds.aboutSocks') }}</li>
-            <li><strong>{{ $t('setup.inbounds.aboutTunLabel') }}</strong> {{ $t('setup.inbounds.aboutTun') }}</li>
+            <li>
+              <strong>{{ $t('setup.inbounds.aboutMixedLabel') }}</strong>
+              {{ $t('setup.inbounds.aboutMixed') }}
+            </li>
+            <li>
+              <strong>{{ $t('setup.inbounds.aboutHttpLabel') }}</strong>
+              {{ $t('setup.inbounds.aboutHttp') }}
+            </li>
+            <li>
+              <strong>{{ $t('setup.inbounds.aboutSocksLabel') }}</strong>
+              {{ $t('setup.inbounds.aboutSocks') }}
+            </li>
+            <li>
+              <strong>{{ $t('setup.inbounds.aboutTunLabel') }}</strong>
+              {{ $t('setup.inbounds.aboutTun') }}
+            </li>
             <li>{{ $t('setup.inbounds.aboutSniff') }}</li>
           </ul>
           <p class="mt-2 text-xs text-primary-700">
@@ -334,14 +407,31 @@ const saveInbounds = async () => {
     </Card>
 
     <!-- 端口说明 -->
-    <Card padding="sm" class="bg-gray-50 dark:bg-slate-800">
+    <Card
+      padding="sm"
+      class="bg-gray-50 dark:bg-slate-800"
+    >
       <div class="text-sm text-gray-600 space-y-2 dark:text-gray-400">
-        <p class="font-medium text-gray-900 dark:text-gray-100">{{ $t('setup.inbounds.portsHeading') }}</p>
+        <p class="font-medium text-gray-900 dark:text-gray-100">
+          {{ $t('setup.inbounds.portsHeading') }}
+        </p>
         <ul class="list-disc list-inside space-y-1 ml-2">
-          <li><strong>{{ $t('setup.inbounds.portMixedLabel') }}</strong> {{ $t('setup.inbounds.portMixed') }}</li>
-          <li><strong>{{ $t('setup.inbounds.portHttpLabel') }}</strong> {{ $t('setup.inbounds.portHttp') }}</li>
-          <li><strong>{{ $t('setup.inbounds.portSocksLabel') }}</strong> {{ $t('setup.inbounds.portSocks') }}</li>
-          <li><strong>{{ $t('setup.inbounds.portTunLabel') }}</strong> {{ $t('setup.inbounds.portTun') }}</li>
+          <li>
+            <strong>{{ $t('setup.inbounds.portMixedLabel') }}</strong>
+            {{ $t('setup.inbounds.portMixed') }}
+          </li>
+          <li>
+            <strong>{{ $t('setup.inbounds.portHttpLabel') }}</strong>
+            {{ $t('setup.inbounds.portHttp') }}
+          </li>
+          <li>
+            <strong>{{ $t('setup.inbounds.portSocksLabel') }}</strong>
+            {{ $t('setup.inbounds.portSocks') }}
+          </li>
+          <li>
+            <strong>{{ $t('setup.inbounds.portTunLabel') }}</strong>
+            {{ $t('setup.inbounds.portTun') }}
+          </li>
         </ul>
         <p class="text-xs text-gray-500 mt-2">
           {{ $t('setup.inbounds.portsHint') }}

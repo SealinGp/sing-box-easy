@@ -8,15 +8,28 @@ export default {
   },
   rules: {
     sentence: {
-      via: '经由', openProxy: '在代理页查看 {outbound}',
-      remaining: '所有剩余流量', noConditions: '没有条件',
-      any: '满足以下任一条件', all: '同时满足以下条件', or: 'OR',
-      continue: '继续匹配下一条', stop: '结束规则匹配',
+      via: '经由',
+      openProxy: '在代理页查看 {outbound}',
+      remaining: '所有剩余流量',
+      noConditions: '没有条件',
+      any: '满足以下任一条件',
+      all: '同时满足以下条件',
+      or: 'OR',
+      continue: '继续匹配下一条',
+      stop: '结束规则匹配',
       options: '选项 · {count}',
-      and: 'AND', not: 'NOT', is: '=', isAny: 'IN', matches: 'MATCH',
+      and: 'AND',
+      not: 'NOT',
+      is: '=',
+      isAny: 'IN',
+      matches: 'MATCH',
       configured: '已配置条件',
-      ruleSetCombination: '规则集内的条件可能合并到外层匹配组，组合关系取决于规则集内容。此处保留已配置的字段，不假定它们都是「且」关系。',
-      expand: '展开', collapse: '收起', conditions: '匹配条件', action: '执行动作',
+      ruleSetCombination:
+        '规则集内的条件可能合并到外层匹配组，组合关系取决于规则集内容。此处保留已配置的字段，不假定它们都是「且」关系。',
+      expand: '展开',
+      collapse: '收起',
+      conditions: '匹配条件',
+      action: '执行动作',
     },
     priority: {
       title: '匹配顺序 · 从上到下',
@@ -34,20 +47,26 @@ export default {
     },
     hints: {
       port: '\u53ea\u80fd\u586b\u5355\u4e2a\u7aef\u53e3\uff0c\u8303\u56f4\u8bf7\u7528\u201c\u7aef\u53e3\u8303\u56f4\u201d\u3002',
-      portRange: '\u5f62\u5982 8080:8090 \u2014\u2014 \u5192\u53f7\uff0c\u4e0d\u662f\u8fde\u5b57\u7b26\u3002',
+      portRange:
+        '\u5f62\u5982 8080:8090 \u2014\u2014 \u5192\u53f7\uff0c\u4e0d\u662f\u8fde\u5b57\u7b26\u3002',
       sniffer: '\u7559\u7a7a\u5219\u542f\u7528\u5168\u90e8\u63a2\u6d4b\u5668\u3002',
       sourceMacAddress: '仅对局域网客户端有效 —— 从本机邻居表读取。例如 00:11:22:33:44:55',
       coreGated: '已隐藏：当前安装的 sing-box 不支持（需要 1.14 及以上）：{fields}',
       sourceHostname: '仅对局域网客户端有效 —— 客户端通过 DHCP 上报的主机名。',
-      noDrop: '\u4ec5\u5728\u201cdefault\u201d\u65b9\u5f0f\u4e0b\u6709\u6548 \u2014\u2014 \u4e0e\u201cdrop\u201d\u540c\u65f6\u4f7f\u7528\u4f1a\u88ab sing-box \u62d2\u7edd\u3002',
-      hijackDns: 'Hijack DNS \u6ca1\u6709\u9009\u9879 \u2014\u2014 \u5b83\u5c06\u8fde\u63a5\u91cd\u5b9a\u5411\u5230 sing-box \u81ea\u5df1\u7684 DNS\u3002',
+      noDrop:
+        '\u4ec5\u5728\u201cdefault\u201d\u65b9\u5f0f\u4e0b\u6709\u6548 \u2014\u2014 \u4e0e\u201cdrop\u201d\u540c\u65f6\u4f7f\u7528\u4f1a\u88ab sing-box \u62d2\u7edd\u3002',
+      hijackDns:
+        'Hijack DNS \u6ca1\u6709\u9009\u9879 \u2014\u2014 \u5b83\u5c06\u8fde\u63a5\u91cd\u5b9a\u5411\u5230 sing-box \u81ea\u5df1\u7684 DNS\u3002',
     },
     errors: {
       outboundRequired: 'route \u52a8\u4f5c\u5fc5\u987b\u6307\u5b9a\u4e00\u4e2a\u51fa\u7ad9\u3002',
-      outboundUnknown: '\u4e0d\u5b58\u5728\u8be5\u6807\u7b7e\u7684\u51fa\u7ad9\u3002sing-box check \u4e0d\u4f1a\u53d1\u73b0\u3002',
-      routeOptionsEmpty: 'route-options \u52a8\u4f5c\u81f3\u5c11\u8981\u8bbe\u7f6e\u4e00\u9879 \u2014\u2014 sing-box \u4f1a\u62d2\u7edd\u7a7a\u52a8\u4f5c\u3002',
+      outboundUnknown:
+        '\u4e0d\u5b58\u5728\u8be5\u6807\u7b7e\u7684\u51fa\u7ad9\u3002sing-box check \u4e0d\u4f1a\u53d1\u73b0\u3002',
+      routeOptionsEmpty:
+        'route-options \u52a8\u4f5c\u81f3\u5c11\u8981\u8bbe\u7f6e\u4e00\u9879 \u2014\u2014 sing-box \u4f1a\u62d2\u7edd\u7a7a\u52a8\u4f5c\u3002',
       tlsFragmentExclusive: 'TLS Fragment \u4e0e TLS Record Fragment \u4e92\u65a5\u3002',
-      noDropWithDrop: '\u201c\u4e0d\u9759\u9ed8\u4e22\u5f03\u201d\u4e0d\u80fd\u4e0e\u201cdrop\u201d\u65b9\u5f0f\u540c\u65f6\u4f7f\u7528\u3002',
+      noDropWithDrop:
+        '\u201c\u4e0d\u9759\u9ed8\u4e22\u5f03\u201d\u4e0d\u80fd\u4e0e\u201cdrop\u201d\u65b9\u5f0f\u540c\u65f6\u4f7f\u7528\u3002',
     },
     fields: {
       // 下划线命名：schema 按 `route.rules.fields.<json key>` 查找标签。
@@ -159,7 +178,8 @@ export default {
       whenHeading: '当连接同时满足',
       whenHint: '以下全部条件',
       thenHeading: '则',
-      contextHint: '\u7528\u4e8e\u7f29\u5c0f\u4e0a\u65b9\u9009\u5b9a\u7684\u5339\u914d\u65b9\u5f0f\u3002\u89c4\u5219\u96c6\u65e0\u6cd5\u8868\u8fbe\u6d41\u91cf\u6765\u6e90\uff0c\u6240\u4ee5\u8fd9\u4e9b\u6761\u4ef6\u603b\u662f\u751f\u6548\u3002',
+      contextHint:
+        '\u7528\u4e8e\u7f29\u5c0f\u4e0a\u65b9\u9009\u5b9a\u7684\u5339\u914d\u65b9\u5f0f\u3002\u89c4\u5219\u96c6\u65e0\u6cd5\u8868\u8fbe\u6d41\u91cf\u6765\u6e90\uff0c\u6240\u4ee5\u8fd9\u4e9b\u6761\u4ef6\u603b\u662f\u751f\u6548\u3002',
       everything: '任意连接 —— 此规则没有任何条件',
       invertPrefix: '非',
       catchAll:
@@ -350,7 +370,8 @@ export default {
     },
     cascade: {
       title: '删除规则集并清理引用？',
-      summary: '规则集「{tag}」被 {routeCount} 条路由规则和 {dnsCount} 条 DNS 规则引用。删除后将更新其中 {stripCount} 条、移除 {deleteCount} 条。',
+      summary:
+        '规则集「{tag}」被 {routeCount} 条路由规则和 {dnsCount} 条 DNS 规则引用。删除后将更新其中 {stripCount} 条、移除 {deleteCount} 条。',
       // 用于删除气泡确认框：标签已单独展示为 chip，因此此处不再重复标签名。
       details:
         '被 {routeCount} 条路由规则和 {dnsCount} 条 DNS 规则引用。删除后将更新其中 {stripCount} 条、移除 {deleteCount} 条。',

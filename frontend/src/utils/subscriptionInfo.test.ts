@@ -13,10 +13,8 @@ describe('formatPlanExtras', () => {
   })
 
   test('replaces provider line breaks with ellipses', () => {
-    expect(
-      formatPlanExtras([
-        { key: 'Notice\nEN', value: 'Line one\r\nLine two' },
-      ]),
-    ).toBe('Notice … EN: Line one … Line two')
+    expect(formatPlanExtras([{ key: 'Notice\nEN', value: 'Line one\r\nLine two' }])).toBe(
+      'Notice … EN: Line one … Line two',
+    )
   })
 })

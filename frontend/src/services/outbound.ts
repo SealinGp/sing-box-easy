@@ -29,22 +29,29 @@ export class OutboundService {
   }
 
   async addOutbound(outbound: Outbound): Promise<BasicResponse<{ message: string; tag: string }>> {
-    const response = await this.api.post<BasicResponse<{ message: string; tag: string }>>('/outbounds', outbound)
+    const response = await this.api.post<BasicResponse<{ message: string; tag: string }>>(
+      '/outbounds',
+      outbound,
+    )
     return response.data
   }
 
-  async addOutboundsBatch(outbounds: Outbound[]): Promise<BasicResponse<{
-    total: number
-    added: number
-    skipped: number
-    results: Array<{ tag: string; added: boolean; reason?: string }>
-  }>> {
-    const response = await this.api.post<BasicResponse<{
+  async addOutboundsBatch(outbounds: Outbound[]): Promise<
+    BasicResponse<{
       total: number
       added: number
       skipped: number
       results: Array<{ tag: string; added: boolean; reason?: string }>
-    }>>('/outbounds/batch', { outbounds })
+    }>
+  > {
+    const response = await this.api.post<
+      BasicResponse<{
+        total: number
+        added: number
+        skipped: number
+        results: Array<{ tag: string; added: boolean; reason?: string }>
+      }>
+    >('/outbounds/batch', { outbounds })
     return response.data
   }
 
@@ -58,29 +65,47 @@ export class OutboundService {
     return response.data
   }
 
-  async updateOutbound(tag: string, outbound: Outbound): Promise<BasicResponse<{ message: string; tag: string }>> {
-    const response = await this.api.put<BasicResponse<{ message: string; tag: string }>>(`/outbounds/${tag}`, outbound)
+  async updateOutbound(
+    tag: string,
+    outbound: Outbound,
+  ): Promise<BasicResponse<{ message: string; tag: string }>> {
+    const response = await this.api.put<BasicResponse<{ message: string; tag: string }>>(
+      `/outbounds/${tag}`,
+      outbound,
+    )
     return response.data
   }
 
   async deleteOutbound(tag: string): Promise<BasicResponse<{ message: string; tag: string }>> {
-    const response = await this.api.delete<BasicResponse<{ message: string; tag: string }>>(`/outbounds/${tag}`)
+    const response = await this.api.delete<BasicResponse<{ message: string; tag: string }>>(
+      `/outbounds/${tag}`,
+    )
     return response.data
   }
 
-  async deleteOutboundsBatch(tags: string[]): Promise<BasicResponse<{
-    message: string
-    deleted_count: number
-  }>> {
-    const response = await this.api.delete<BasicResponse<{
+  async deleteOutboundsBatch(tags: string[]): Promise<
+    BasicResponse<{
       message: string
       deleted_count: number
-    }>>('/outbounds/batch', { tags })
+    }>
+  > {
+    const response = await this.api.delete<
+      BasicResponse<{
+        message: string
+        deleted_count: number
+      }>
+    >('/outbounds/batch', { tags })
     return response.data
   }
 
-  async updateOutboundMembers(tag: string, members: string[]): Promise<BasicResponse<{ message: string; tag: string }>> {
-    const response = await this.api.put<BasicResponse<{ message: string; tag: string }>>(`/outbounds/${tag}/members`, { members })
+  async updateOutboundMembers(
+    tag: string,
+    members: string[],
+  ): Promise<BasicResponse<{ message: string; tag: string }>> {
+    const response = await this.api.put<BasicResponse<{ message: string; tag: string }>>(
+      `/outbounds/${tag}/members`,
+      { members },
+    )
     return response.data
   }
 }

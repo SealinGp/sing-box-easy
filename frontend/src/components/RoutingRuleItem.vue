@@ -132,10 +132,11 @@ const outcomeFields = computed<DisplayField[]>(() =>
 
 const outcome = computed(() => routeRuleOutcome(record.value, t))
 const action = computed(() => actionOf(record.value))
-const compactOutcome = computed(() => action.value === 'hijack-dns'
-  ? t('route.rules.actions.hijackDns') : outcome.value)
+const compactOutcome = computed(() =>
+  action.value === 'hijack-dns' ? t('route.rules.actions.hijackDns') : outcome.value,
+)
 const continues = computed(() => ['sniff', 'resolve', 'route-options'].includes(action.value))
-const options = computed(() => outcomeFields.value.filter(field => field.key !== 'outbound'))
+const options = computed(() => outcomeFields.value.filter((field) => field.key !== 'outbound'))
 
 /*
  * A routing rule has no user-assigned name, so the delete confirmation would
@@ -181,9 +182,7 @@ const ruleSummary = computed(() => {
     if (!hasValue(rule[key])) continue
     const rendered = formatList(rule[key])
     const clipped =
-      rendered.length > MAX_MATCHER_CHARS
-        ? `${rendered.slice(0, MAX_MATCHER_CHARS)}…`
-        : rendered
+      rendered.length > MAX_MATCHER_CHARS ? `${rendered.slice(0, MAX_MATCHER_CHARS)}…` : rendered
     return `${position} · ${key}: ${clipped} → ${destination}`
   }
 
@@ -195,7 +194,13 @@ const ruleSummary = computed(() => {
 <template>
   <ListRow v-bind="rowAttrs">
     <template #leading>
-      <span class="inline-flex min-w-8 justify-center text-sm font-semibold tabular-nums text-gray-500 dark:text-gray-400" :aria-label="$t('route.rules.priority.position', { position: index + 1 })" :title="$t('route.rules.priority.position', { position: index + 1 })">{{ index + 1 }}</span>
+      <span
+        class="inline-flex min-w-8 justify-center text-sm font-semibold tabular-nums text-gray-500 dark:text-gray-400"
+        :aria-label="$t('route.rules.priority.position', { position: index + 1 })"
+        :title="$t('route.rules.priority.position', { position: index + 1 })"
+      >
+        {{ index + 1 }}
+      </span>
       <button
         v-if="reorderable"
         v-bind="handleAttrs"
@@ -206,53 +211,112 @@ const ruleSummary = computed(() => {
       </button>
     </template>
 
-    <div class="sentence-shell col-span-2 min-w-0">
-      <details class="rule-details" :open="expanded" @toggle="expanded = ($event.target as HTMLDetailsElement).open">
-        <summary class="rule-summary rounded-control focus-visible:outline-2 focus-visible:outline-primary-500">
-          <span class="condition-summary min-w-0 truncate text-sm" :aria-label="$t('route.rules.sentence.conditions')">
-            <RoutingRuleConditions :rule="record" compact />
+    <div class="sentence-shell @container col-span-2 min-w-0">
+      <details
+        class="rule-details"
+        :open="expanded"
+        @toggle="expanded = ($event.target as HTMLDetailsElement).open"
+      >
+        <summary
+          class="rule-summary grid grid-cols-[minmax(0,1fr)_12rem_3.5rem] items-center gap-4 min-h-7 cursor-pointer list-none [&::-webkit-details-marker]:hidden @max-[600px]:grid-cols-[minmax(0,1fr)_3.5rem] @max-[600px]:gap-x-3 @max-[600px]:gap-y-1.5 rounded-control focus-visible:outline-2 focus-visible:outline-primary-500"
+        >
+          <span
+            class="condition-summary @max-[600px]:col-start-1 min-w-0 truncate text-sm"
+            :aria-label="$t('route.rules.sentence.conditions')"
+          >
+            <RoutingRuleConditions
+              :rule="record"
+              compact
+            />
           </span>
-          <span class="outcome-summary flex min-w-0 items-center gap-2 text-sm font-medium text-text-primary" :aria-label="$t('route.rules.sentence.action')">
-            <ArrowRightIcon class="h-3.5 w-3.5 shrink-0 text-text-secondary" aria-hidden="true" />
+          <span
+            class="outcome-summary @max-[600px]:col-start-1 @max-[600px]:row-start-2 flex min-w-0 items-center gap-2 text-sm font-medium text-text-primary"
+            :aria-label="$t('route.rules.sentence.action')"
+          >
+            <ArrowRightIcon
+              class="h-3.5 w-3.5 shrink-0 text-text-secondary"
+              aria-hidden="true"
+            />
             <template v-if="action === 'route' && rule.outbound">
-              <RouterLink :to="focusLink(FOCUS_PAGES.proxies, rule.outbound)"
+              <RouterLink
+                :to="focusLink(FOCUS_PAGES.proxies, rule.outbound)"
                 :aria-label="$t('route.rules.sentence.openProxy', { outbound: rule.outbound })"
                 class="min-w-0 truncate rounded-control text-primary-600 underline decoration-primary-300 underline-offset-2 focus-visible:outline-2 focus-visible:outline-primary-500 dark:text-primary-400"
-                @click.stop>
+                @click.stop
+              >
                 {{ $t('route.rules.sentence.via') }} {{ rule.outbound }}
               </RouterLink>
             </template>
-            <span v-else class="truncate">{{ compactOutcome }}</span>
+            <span
+              v-else
+              class="truncate"
+            >
+              {{ compactOutcome }}
+            </span>
           </span>
-          <span class="expand-control flex items-center justify-end gap-1 text-[11px] text-text-secondary">
+          <span
+            class="expand-control @max-[600px]:col-start-2 @max-[600px]:row-[1/3] flex items-center justify-end gap-1 text-[11px] text-text-secondary"
+          >
             {{ $t(expanded ? 'route.rules.sentence.collapse' : 'route.rules.sentence.expand') }}
-            <ChevronDownIcon class="h-3.5 w-3.5 shrink-0" :class="{ 'rotate-180': expanded }" aria-hidden="true" />
+            <ChevronDownIcon
+              class="h-3.5 w-3.5 shrink-0"
+              :class="{ 'rotate-180': expanded }"
+              aria-hidden="true"
+            />
           </span>
         </summary>
         <div class="mt-2 space-y-3 border-t border-border py-3">
           <RoutingRuleConditions :rule="record" />
-          <div class="flex min-w-0 flex-wrap items-center gap-2 text-sm font-medium text-text-primary">
-            <ArrowRightIcon class="h-3.5 w-3.5 shrink-0 text-text-secondary" aria-hidden="true" />
-            <RouterLink v-if="action === 'route' && rule.outbound" :to="focusLink(FOCUS_PAGES.proxies, rule.outbound)"
-              class="break-all rounded-control text-primary-600 underline focus-visible:outline-2 focus-visible:outline-primary-500 dark:text-primary-400">
+          <div
+            class="flex min-w-0 flex-wrap items-center gap-2 text-sm font-medium text-text-primary"
+          >
+            <ArrowRightIcon
+              class="h-3.5 w-3.5 shrink-0 text-text-secondary"
+              aria-hidden="true"
+            />
+            <RouterLink
+              v-if="action === 'route' && rule.outbound"
+              :to="focusLink(FOCUS_PAGES.proxies, rule.outbound)"
+              class="break-all rounded-control text-primary-600 underline focus-visible:outline-2 focus-visible:outline-primary-500 dark:text-primary-400"
+            >
               {{ $t('route.rules.sentence.via') }} {{ rule.outbound }}
             </RouterLink>
-            <span v-else class="break-all">{{ outcome }}</span>
+            <span
+              v-else
+              class="break-all"
+            >
+              {{ outcome }}
+            </span>
           </div>
-          <div v-if="options.length" class="space-y-1 text-xs">
-            <p class="font-medium text-text-secondary">{{ $t('route.rules.sentence.options', { count: options.length }) }}</p>
+          <div
+            v-if="options.length"
+            class="space-y-1 text-xs"
+          >
+            <p class="font-medium text-text-secondary">
+              {{ $t('route.rules.sentence.options', { count: options.length }) }}
+            </p>
             <div class="space-y-1 break-all">
-              <ListField v-for="field in options" :key="field.key" :label="field.label" :value="field.value" />
+              <ListField
+                v-for="field in options"
+                :key="field.key"
+                :label="field.label"
+                :value="field.value"
+              />
             </div>
           </div>
-          <p class="text-[11px] text-text-secondary">{{ $t(continues ? 'route.rules.sentence.continue' : 'route.rules.sentence.stop') }}</p>
+          <p class="text-[11px] text-text-secondary">
+            {{ $t(continues ? 'route.rules.sentence.continue' : 'route.rules.sentence.stop') }}
+          </p>
         </div>
       </details>
     </div>
 
     <!-- Reorder mode hides edit/delete on purpose: both are index-addressed,
          and the indices are exactly what is in motion. -->
-    <template v-if="!reorderable" #actions>
+    <template
+      v-if="!reorderable"
+      #actions
+    >
       <IconButton
         action="edit"
         @click="handleEdit"
@@ -268,23 +332,3 @@ const ruleSummary = computed(() => {
     </template>
   </ListRow>
 </template>
-
-<style scoped>
-.sentence-shell { container-type: inline-size; }
-.rule-summary {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 12rem 3.5rem;
-  align-items: center;
-  gap: 1rem;
-  min-height: 1.75rem;
-  cursor: pointer;
-  list-style: none;
-}
-.rule-summary::-webkit-details-marker { display: none; }
-@container (max-width: 600px) {
-  .rule-summary { grid-template-columns: minmax(0, 1fr) 3.5rem; gap: .375rem .75rem; }
-  .condition-summary { grid-column: 1; }
-  .outcome-summary { grid-column: 1; grid-row: 2; }
-  .expand-control { grid-column: 2; grid-row: 1 / 3; }
-}
-</style>

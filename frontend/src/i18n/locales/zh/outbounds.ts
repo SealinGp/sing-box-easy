@@ -29,7 +29,8 @@ export default {
   },
   form: {
     managedByRulesTitle: '由节点规则管理',
-    managedByRules: '该出站由节点规则重新生成。在此保存的修改会在下次应用规则时被覆盖 —— 请改为编辑对应的过滤器或分组。',
+    managedByRules:
+      '该出站由节点规则重新生成。在此保存的修改会在下次应用规则时被覆盖 —— 请改为编辑对应的过滤器或分组。',
     openNodeRule: '在节点规则中打开「{name}」',
     defaultFirst: '第一个成员（默认）',
     noOptionsHint: '该出站类型没有可配置项，其行为是固定的。',
@@ -85,8 +86,10 @@ export default {
   },
   importModal: {
     title: '导入出站',
-    instructions: '粘贴原生出站 JSON（单个节点、数组或含 outbounds 的配置），或输入订阅 / 节点链接。多个链接请每行一个。',
-    inputPlaceholder: "示例：\nhttps://example.com/subscribe?token=xxx\nvmess://eyJhZGQiOiIxMC4xMC4xMC4xMCIsImFpZCI6IjAiLCJob3N0IjoiIiwiaWQiOiI...\nss://YWVzLTI1Ni1nY206cGFzc3dvcmQ={'@'}192.168.1.1:8388#MyNode\ntrojan://password{'@'}example.com:443?sni=example.com#TrojanNode",
+    instructions:
+      '粘贴原生出站 JSON（单个节点、数组或含 outbounds 的配置），或输入订阅 / 节点链接。多个链接请每行一个。',
+    inputPlaceholder:
+      "示例：\nhttps://example.com/subscribe?token=xxx\nvmess://eyJhZGQiOiIxMC4xMC4xMC4xMCIsImFpZCI6IjAiLCJob3N0IjoiIiwiaWQiOiI...\nss://YWVzLTI1Ni1nY206cGFzc3dvcmQ={'@'}192.168.1.1:8388#MyNode\ntrojan://password{'@'}example.com:443?sni=example.com#TrojanNode",
     parse: '解析',
     parsing: '正在解析...',
     parsedNodes: '已解析节点',

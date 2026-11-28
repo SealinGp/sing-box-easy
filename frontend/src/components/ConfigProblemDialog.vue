@@ -31,17 +31,35 @@ const goFix = async (to: string) => {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" modal :header="$t('configProblem.title')" class="w-full max-w-lg">
+  <Dialog
+    v-model:visible="visible"
+    modal
+    :header="$t('configProblem.title')"
+    class="w-full max-w-lg"
+  >
     <div class="space-y-4 text-sm">
-      <div class="flex gap-2.5 rounded-control border border-amber-300 bg-amber-50 px-3 py-2.5 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+      <div
+        class="flex gap-2.5 rounded-control border border-amber-300 bg-amber-50 px-3 py-2.5 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+      >
         <ExclamationTriangleIcon class="mt-0.5 h-4 w-4 shrink-0" />
         <p>{{ $t('configProblem.intro') }}</p>
       </div>
 
-      <section v-for="group in groups" :key="group.field" class="space-y-2">
+      <section
+        v-for="group in groups"
+        :key="group.field"
+        class="space-y-2"
+      >
         <div class="flex items-center justify-between gap-3">
-          <h4 class="font-semibold text-gray-900 dark:text-gray-100">{{ $t(`configProblem.fields.${group.field}`) }}</h4>
-          <Button size="sm" @click="goFix(group.to)">{{ $t(`configProblem.fix.${group.field}`) }}</Button>
+          <h4 class="font-semibold text-gray-900 dark:text-gray-100">
+            {{ $t(`configProblem.fields.${group.field}`) }}
+          </h4>
+          <Button
+            size="sm"
+            @click="goFix(group.to)"
+          >
+            {{ $t(`configProblem.fix.${group.field}`) }}
+          </Button>
         </div>
         <ul class="space-y-1.5">
           <li
@@ -61,7 +79,12 @@ const goFix = async (to: string) => {
     </div>
 
     <template #footer>
-      <Button variant="secondary" @click="dismiss">{{ $t('common.close') }}</Button>
+      <Button
+        variant="secondary"
+        @click="dismiss"
+      >
+        {{ $t('common.close') }}
+      </Button>
     </template>
   </Dialog>
 </template>

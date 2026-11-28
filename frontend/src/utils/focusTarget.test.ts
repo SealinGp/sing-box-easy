@@ -29,8 +29,13 @@ describe('focusFromQuery', () => {
 describe('splitRuleByRuleSets', () => {
   const known = new Set(['geosite-cn', 'geoip-cn', 'geosite-geolocation-!cn', 'geosite-google'])
   const linked = (rule: string) =>
-    splitRuleByRuleSets(rule, known).filter((part) => part.ruleSet).map((part) => part.ruleSet)
-  const rejoin = (rule: string) => splitRuleByRuleSets(rule, known).map((part) => part.text).join('')
+    splitRuleByRuleSets(rule, known)
+      .filter((part) => part.ruleSet)
+      .map((part) => part.ruleSet)
+  const rejoin = (rule: string) =>
+    splitRuleByRuleSets(rule, known)
+      .map((part) => part.text)
+      .join('')
 
   test('links each known set in a bracketed list', () => {
     // The shape sing-box 1.14 actually reports for a multi-set rule.
@@ -48,7 +53,9 @@ describe('splitRuleByRuleSets', () => {
   })
 
   test('keeps a tag with punctuation whole', () => {
-    expect(linked('rule_set=[geosite-geolocation-!cn] => route(x)')).toEqual(['geosite-geolocation-!cn'])
+    expect(linked('rule_set=[geosite-geolocation-!cn] => route(x)')).toEqual([
+      'geosite-geolocation-!cn',
+    ])
   })
 
   test('never drops or reorders a character of the rule', () => {
@@ -73,6 +80,9 @@ describe('splitRuleByRuleSets', () => {
   })
 
   test('handles two rule_set clauses', () => {
-    expect(linked('rule_set=[geosite-cn] rule_set=[geoip-cn] => route(x)')).toEqual(['geosite-cn', 'geoip-cn'])
+    expect(linked('rule_set=[geosite-cn] rule_set=[geoip-cn] => route(x)')).toEqual([
+      'geosite-cn',
+      'geoip-cn',
+    ])
   })
 })

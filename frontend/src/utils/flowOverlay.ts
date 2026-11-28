@@ -22,7 +22,12 @@
  * linear scale everything below the fastest edge looks stopped.
  */
 import { formatBytes } from './formatBytes'
-import type { TrafficExitFlow, TrafficFrame, TrafficRuleFlow, TrafficTotals } from '../types/trafficFlow'
+import type {
+  TrafficExitFlow,
+  TrafficFrame,
+  TrafficRuleFlow,
+  TrafficTotals,
+} from '../types/trafficFlow'
 
 /**
  * A rate for display. Rates are derived (bytes ÷ seconds) and so carry
@@ -212,7 +217,9 @@ export function buildFlowOverlay(frame: TrafficFrame, topN: number = TOP_N): Flo
   // the LIT flows only: the top 8 of a trickling router are still trickle, and
   // animating them would put the motion back that the floor just removed.
   const placeable = frame.rules.filter((flow) => ribbonKey(flow) !== null)
-  const ranked = placeable.filter((flow) => isLit(flow.down, flow.up)).sort((a, b) => b.down - a.down)
+  const ranked = placeable
+    .filter((flow) => isLit(flow.down, flow.up))
+    .sort((a, b) => b.down - a.down)
   const top = new Set(ranked.slice(0, topN).map(ribbonKey))
   // The anchors: a place for the first RANK_N, by the same ordering. A flow
   // with no download has nothing to be first AT, so it is never ranked.
@@ -247,7 +254,9 @@ export function buildFlowOverlay(frame: TrafficFrame, topN: number = TOP_N): Flo
 
   const exits = new Map<string, LiveExit>()
   const animatedExits = new Set(
-    frame.rules.filter((flow) => top.has(ribbonKey(flow)) && flow.down > 0).map((flow) => flow.exit),
+    frame.rules
+      .filter((flow) => top.has(ribbonKey(flow)) && flow.down > 0)
+      .map((flow) => flow.exit),
   )
   for (const exit of frame.exits) {
     exits.set(exit.tag, {

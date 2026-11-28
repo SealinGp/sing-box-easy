@@ -20,7 +20,10 @@ export class UserService {
   }
 
   async login(username: string, password: string): Promise<LoginResponse> {
-    const { data } = await this.api.post<BasicResponse<LoginResponse>>('/user/login', { username, password })
+    const { data } = await this.api.post<BasicResponse<LoginResponse>>('/user/login', {
+      username,
+      password,
+    })
     this.api.setToken(data.data.token)
     return data.data
   }
@@ -44,7 +47,10 @@ export class UserService {
   }
 
   async updatePreferences(preferences: UserPreferences): Promise<UserPreferences> {
-    const { data } = await this.api.put<BasicResponse<UserPreferences>>('/user/me/preferences', preferences)
+    const { data } = await this.api.put<BasicResponse<UserPreferences>>(
+      '/user/me/preferences',
+      preferences,
+    )
     return data.data
   }
 

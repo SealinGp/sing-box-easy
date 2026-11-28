@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import TooltipTarget from "./TooltipTarget.vue"
+import TooltipTarget from './TooltipTarget.vue'
 import type { RouteFlowDiagramProps } from '../types/routeFlowDiagram'
 import { useRouteFlowDiagram } from '../composables/useRouteFlowDiagram'
 const props = defineProps<RouteFlowDiagramProps>()
@@ -58,6 +58,7 @@ const {
 
 <template>
   <svg
+    class="[--ease-out:cubic-bezier(0.32,0.72,0,1)]"
     :viewBox="`0 0 ${layout.width} ${layout.height}`"
     :width="scaled?.width ?? layout.width"
     :height="scaled?.height ?? layout.height"
@@ -67,8 +68,14 @@ const {
     @mouseleave="focus = null"
   >
     <!-- Ribbons first, so every node paints over them. -->
-    <g fill="none" stroke-linecap="round">
-      <template v-for="ribbon in layout.ribbons" :key="ribbon.id">
+    <g
+      fill="none"
+      stroke-linecap="round"
+    >
+      <template
+        v-for="ribbon in layout.ribbons"
+        :key="ribbon.id"
+      >
         <!--
           Width and opacity are set as CSS properties, not attributes, so they
           transition: a ribbon that starts carrying traffic brightens and
@@ -78,7 +85,7 @@ const {
         <path
           :d="ribbon.d"
           :stroke-dasharray="ribbon.kind === 'final' ? '5 4' : undefined"
-          :style="{ strokeWidth: isRibbonLit(ribbon) ? 2.5 : liveRibbon(ribbon)?.width ?? 1.5 }"
+          :style="{ strokeWidth: isRibbonLit(ribbon) ? 2.5 : (liveRibbon(ribbon)?.width ?? 1.5) }"
           :class="[
             fadeSpeed,
             ribbonStroke(ribbon),
@@ -105,7 +112,12 @@ const {
           in and out (the <Transition> on the group) rather than popping when
           a ribbon enters or leaves the top N.
         -->
-        <Transition name="pulse">
+        <Transition
+          enter-active-class="transition-opacity! duration-200! ease-[var(--ease-out)]! motion-reduce:transition-none!"
+          leave-active-class="transition-opacity! duration-300! ease-[var(--ease-out)]! motion-reduce:transition-none!"
+          enter-from-class="opacity-0"
+          leave-to-class="opacity-0"
+        >
           <!-- Under hover the comet dims with its ribbon: a bright pulse on a dimmed ribbon is a second focus. -->
           <g
             v-if="liveRibbon(ribbon)?.animated"
@@ -116,7 +128,7 @@ const {
               pathLength="100"
               :stroke-width="liveRibbon(ribbon)?.width ?? 1.5"
               stroke-dasharray="18 100"
-              class="flow-tail"
+              class="flow-tail opacity-40 animate-[comet-tail_2s_linear_infinite] [stroke-linecap:round] motion-reduce:animate-none motion-reduce:[stroke-dasharray:none] motion-reduce:opacity-50"
               :class="pulseStroke(ribbon)"
               :style="{ animationDuration: `${liveRibbon(ribbon)?.durationSec ?? 2}s` }"
             />
@@ -125,7 +137,7 @@ const {
               pathLength="100"
               :stroke-width="(liveRibbon(ribbon)?.width ?? 1.5) + 1"
               stroke-dasharray="5 100"
-              class="flow-head"
+              class="flow-head animate-[comet-head_2s_linear_infinite] [stroke-linecap:round] motion-reduce:animate-none motion-reduce:[stroke-dasharray:none] motion-reduce:opacity-50"
               :class="pulseStroke(ribbon)"
               :style="{ animationDuration: `${liveRibbon(ribbon)?.durationSec ?? 2}s` }"
             />
@@ -135,13 +147,14 @@ const {
     </g>
 
     <!-- Left column: inbounds. -->
-    <TooltipTarget as="g" :text="(box.tag || box.type) + (liveInboundTitle(box))"
+    <TooltipTarget
+      as="g"
+      :text="(box.tag || box.type) + liveInboundTitle(box)"
       v-for="box in layout.inbounds"
       :key="`in-${box.tag}-${box.y}`"
       class="cursor-default"
       @mouseenter="focus = { kind: 'inbound', id: box.tag }"
     >
-
       <rect
         :x="box.x"
         :y="box.y"
@@ -150,7 +163,10 @@ const {
         rx="7"
         stroke-width="1"
         class="fill-[var(--control-bg)] stroke-border"
-        :class="[fadeSpeed, fade(focus?.kind === 'inbound' && focus.id === box.tag, isCarrying(liveInbound(box)))]"
+        :class="[
+          fadeSpeed,
+          fade(focus?.kind === 'inbound' && focus.id === box.tag, isCarrying(liveInbound(box))),
+        ]"
       />
       <text
         :x="box.x + NODE_PAD"
@@ -182,13 +198,14 @@ const {
     </TooltipTarget>
 
     <!-- Middle column: the rule ladder, in config order. -->
-    <TooltipTarget as="g" :text="(ruleTitle(box.rule)) + (liveRuleTitle(box.index))"
+    <TooltipTarget
+      as="g"
+      :text="ruleTitle(box.rule) + liveRuleTitle(box.index)"
       v-for="box in layout.rules"
       :key="`rule-${box.index}`"
       class="cursor-default"
       @mouseenter="focus = { kind: 'rule', id: box.index }"
     >
-
       <rect
         :x="box.x"
         :y="box.y"
@@ -197,7 +214,11 @@ const {
         rx="5"
         stroke-width="1"
         :stroke-dasharray="box.rule.terminal ? undefined : '4 3'"
-        :class="[fadeSpeed, ruleClass(box.rule), fade(focusedRules.has(box.index), ruleCarrying(box.index))]"
+        :class="[
+          fadeSpeed,
+          ruleClass(box.rule),
+          fade(focusedRules.has(box.index), ruleCarrying(box.index)),
+        ]"
       />
       <text
         :x="box.x + 8"
@@ -211,7 +232,11 @@ const {
         :x="box.x + RULE_INDEX_GUTTER"
         :y="box.y + 17"
         :font-size="FONT.rule"
-        :class="box.rule.reachable ? 'fill-gray-700 dark:fill-gray-200' : 'fill-gray-400 dark:fill-gray-600'"
+        :class="
+          box.rule.reachable
+            ? 'fill-gray-700 dark:fill-gray-200'
+            : 'fill-gray-400 dark:fill-gray-600'
+        "
       >
         {{ ruleLabel(box) }}
       </text>
@@ -253,7 +278,9 @@ const {
       back — a fold the operator cannot undo is a fold that hides the rule they
       were looking for.
     -->
-    <TooltipTarget as="g" :text="(bandTitle(band))"
+    <TooltipTarget
+      as="g"
+      :text="bandTitle(band)"
       v-for="band in layout.bands"
       :key="`band-${band.indices[0]}`"
       class="cursor-pointer"
@@ -264,7 +291,6 @@ const {
       @keydown.enter.prevent="emit('expand-band', band.indices)"
       @keydown.space.prevent="emit('expand-band', band.indices)"
     >
-
       <rect
         :x="band.x"
         :y="band.y"
@@ -295,8 +321,10 @@ const {
     </TooltipTarget>
 
     <!-- The fall-through: everything no rule claimed. -->
-    <TooltipTarget as="g" :text="($t(`routeFlow.fallthroughSource.${sourceKey}`))">
-
+    <TooltipTarget
+      as="g"
+      :text="$t(`routeFlow.fallthroughSource.${sourceKey}`)"
+    >
       <rect
         :x="layout.fallthrough.x"
         :y="layout.fallthrough.y"
@@ -330,13 +358,14 @@ const {
     </TooltipTarget>
 
     <!-- Right column: exits. Several rules may land on one. -->
-    <TooltipTarget as="g" :text="(exitTitle(box)) + (liveExitTitle(box.id))"
+    <TooltipTarget
+      as="g"
+      :text="exitTitle(box) + liveExitTitle(box.id)"
       v-for="box in layout.exits"
       :key="`exit-${box.id}`"
       class="cursor-default"
       @mouseenter="focus = { kind: 'exit', id: box.id }"
     >
-
       <rect
         :x="box.x"
         :y="box.y"
@@ -344,7 +373,12 @@ const {
         :height="box.height"
         rx="7"
         :stroke-width="exitCarrying(box.id) ? 2 : 1.5"
-        :class="[fadeSpeed, exitFill(box), exitStroke(box), fade(focusedExit === box.id, exitCarrying(box.id))]"
+        :class="[
+          fadeSpeed,
+          exitFill(box),
+          exitStroke(box),
+          fade(focusedExit === box.id, exitCarrying(box.id)),
+        ]"
       />
       <text
         :x="box.x + NODE_PAD"
@@ -394,12 +428,29 @@ const {
       >
         ↓{{ rate(liveExit(box.id)!.down) }}
       </text>
-      <foreignObject v-if="interactiveExits && box.exit.kind === 'outbound'" :x="box.x" :y="box.y" :width="box.width" :height="box.height">
-        <button xmlns="http://www.w3.org/1999/xhtml" type="button" class="h-full w-full rounded-lg border border-transparent bg-transparent text-right hover:border-primary-500 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary-500"
-          :aria-label="$t('connections.details.openProxyGroup', { name: box.exit.label })" :title="$t('connections.details.openProxyGroup', { name: box.exit.label })" aria-haspopup="dialog"
-          @click.stop="emit('inspect-exit', box.exit.id, $event.currentTarget as HTMLElement)">
+      <foreignObject
+        v-if="interactiveExits && box.exit.kind === 'outbound'"
+        :x="box.x"
+        :y="box.y"
+        :width="box.width"
+        :height="box.height"
+      >
+        <button
+          xmlns="http://www.w3.org/1999/xhtml"
+          type="button"
+          class="h-full w-full rounded-lg border border-transparent bg-transparent text-right hover:border-primary-500 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary-500"
+          :aria-label="$t('connections.details.openProxyGroup', { name: box.exit.label })"
+          :title="$t('connections.details.openProxyGroup', { name: box.exit.label })"
+          aria-haspopup="dialog"
+          @click.stop="emit('inspect-exit', box.exit.id, $event.currentTarget as HTMLElement)"
+        >
           <span class="sr-only">{{ box.exit.label }}</span>
-          <span aria-hidden="true" class="absolute bottom-0 right-1 text-[11px] text-primary-600 dark:text-primary-300">›</span>
+          <span
+            aria-hidden="true"
+            class="absolute bottom-0 right-1 text-[11px] text-primary-600 dark:text-primary-300"
+          >
+            ›
+          </span>
         </button>
       </foreignObject>
     </TooltipTarget>
@@ -410,8 +461,13 @@ const {
       two close flows swap places every second, and a change that frequent
       must not be one the eye is pulled to.
     -->
-    <TooltipTarget as="g" :text="($t('routeFlow.live.rank', { n: mark.rank }))" v-for="mark in rankMarks" :key="`rank-${mark.id}`" class="pointer-events-none">
-
+    <TooltipTarget
+      as="g"
+      :text="$t('routeFlow.live.rank', { n: mark.rank })"
+      v-for="mark in rankMarks"
+      :key="`rank-${mark.id}`"
+      class="pointer-events-none"
+    >
       <circle
         :cx="mark.x"
         :cy="mark.y"
@@ -432,5 +488,3 @@ const {
     </TooltipTarget>
   </svg>
 </template>
-
-<style scoped src="../style/route-flow-diagram.css"></style>

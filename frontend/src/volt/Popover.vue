@@ -23,9 +23,14 @@ const props = withDefaults(defineProps<Props>(), {
 })
 const emit = defineEmits<{ show: []; hide: [] }>()
 const workspaceActive = useWorkspaceActive()
-watch(workspaceActive, async active => {
-  if (!active) { returnFocus = false; removeListeners() }
-  else if (shown) { await nextTick(); onShow(true) }
+watch(workspaceActive, async (active) => {
+  if (!active) {
+    returnFocus = false
+    removeListeners()
+  } else if (shown) {
+    await nextTick()
+    onShow(true)
+  }
 })
 const attrs = useAttrs()
 const autoId = useId()
@@ -48,7 +53,9 @@ function ownsTarget(target: EventTarget | null): boolean {
   if (root?.contains(target) || trigger?.contains(target)) return true
   // Teleported nested popovers (including node history and its own panels)
   // remain part of the parent interaction even though they live under body.
-  let nested = (target instanceof Element ? target : target.parentElement)?.closest<HTMLElement>('[data-overlay-owner]')
+  let nested = (target instanceof Element ? target : target.parentElement)?.closest<HTMLElement>(
+    '[data-overlay-owner]',
+  )
   const visited = new Set<string>()
   while (nested?.dataset.overlayOwner) {
     const owner = nested.dataset.overlayOwner
@@ -57,8 +64,8 @@ function ownsTarget(target: EventTarget | null): boolean {
     visited.add(owner)
     nested = document.getElementById(owner)?.closest<HTMLElement>('[data-overlay-owner]')
   }
-  return [...(root?.querySelectorAll('[aria-controls]') ?? [])].some(control =>
-    (control.getAttribute('aria-controls') ?? '').split(/\s+/).some(controlledId => {
+  return [...(root?.querySelectorAll('[aria-controls]') ?? [])].some((control) =>
+    (control.getAttribute('aria-controls') ?? '').split(/\s+/).some((controlledId) => {
       const controlled = document.getElementById(controlledId)
       const overlay = controlled?.closest('[data-pc-section="overlay"]') ?? controlled
       return overlay?.contains(target)
@@ -72,9 +79,21 @@ function onPointerDown(event: PointerEvent) {
 function onOutsideClick(event: MouseEvent) {
   if (!workspaceActive.value) return
   // Confirmation dialogs belong to the current operation, not an outside dismissal.
-  if (props.interaction === 'form' && event.target instanceof Element && event.target.closest('[aria-modal="true"], .shared-confirmation')) return
+  if (
+    props.interaction === 'form' &&
+    event.target instanceof Element &&
+    event.target.closest('[aria-modal="true"], .shared-confirmation')
+  )
+    return
   // Workspace navigation suspends contextual forms instead of cancelling their drafts.
-  if (props.interaction === 'form' && event.target instanceof Element && event.target.closest('.workspace-tabs, .workspace-actions, .nav-destination, .nav-brand, .navigation-search')) return
+  if (
+    props.interaction === 'form' &&
+    event.target instanceof Element &&
+    event.target.closest(
+      '.workspace-tabs, .workspace-actions, .nav-destination, .nav-brand, .navigation-search',
+    )
+  )
+    return
   const inside = ownsTarget(event.target) || (event.detail > 0 && pointerStartedInside)
   pointerStartedInside = false
   if (!inside && props.dismissable !== false) hide()
@@ -102,12 +121,14 @@ onBeforeUnmount(() => cancelAnimationFrame(openingFrame))
 
 const theme = computed<PopoverPassThroughOptions>(() => ({
   root: {
-    class: twMerge('liquid-glass-float rounded-surface w-80 max-w-[calc(100vw-2rem)] max-h-[70dvh] overflow-y-auto', props.panelClass),
+    class: twMerge(
+      'liquid-glass-float rounded-surface w-80 max-w-[calc(100vw-2rem)] max-h-[70dvh] overflow-y-auto',
+      props.panelClass,
+    ),
     'aria-modal': 'false',
     'aria-hidden': workspaceActive.value ? undefined : 'true',
     inert: !workspaceActive.value,
     style: workspaceActive.value ? undefined : { display: 'none' },
-
   },
   content: twMerge('panel-form-body p-4', props.contentClass),
   transition: popoverMotion,
@@ -125,11 +146,15 @@ function hide() {
 }
 function onKeydown(event: KeyboardEvent) {
   if (event.key !== 'Escape') return
-  if (!props.closeOnEscape) { event.stopPropagation(); return }
+  if (!props.closeOnEscape) {
+    event.stopPropagation()
+    return
+  }
   // Select consumes Escape even when closed. Let an open picker dismiss its
   // own list first; otherwise Escape belongs to this contextual panel.
-  const hasOpenPicker = [...document.querySelectorAll('[role="listbox"]')]
-    .some(element => element.getClientRects().length > 0)
+  const hasOpenPicker = [...document.querySelectorAll('[role="listbox"]')].some(
+    (element) => element.getClientRects().length > 0,
+  )
   if (hasOpenPicker) return
   returnFocus = true
   event.preventDefault()
@@ -139,10 +164,12 @@ function onKeydown(event: KeyboardEvent) {
 function onShow(resuming = false) {
   // PrimeVue otherwise hides on anchor scroll or desktop resize, even when
   // dismissable=false. Keep drafts mounted and reposition with the anchor.
-  const overlay = panel.value as (InstanceType<typeof PrimePopover> & {
-    unbindScrollListener(): void
-    unbindResizeListener(): void
-  }) | null
+  const overlay = panel.value as
+    | (InstanceType<typeof PrimePopover> & {
+        unbindScrollListener(): void
+        unbindResizeListener(): void
+      })
+    | null
   overlay?.unbindScrollListener()
   overlay?.unbindResizeListener()
   alignWithinViewport()
@@ -152,9 +179,12 @@ function onShow(resuming = false) {
   const owner = trigger?.closest<HTMLElement>('[data-pc-name="popover"]')
   if (root && owner?.id) root.dataset.overlayOwner = owner.id
   else if (root) delete root.dataset.overlayOwner
-  const first = root?.querySelector<HTMLElement>('[autofocus]')
-    ?? root?.querySelector<HTMLElement>('input:not(:disabled):not([type="hidden"]), textarea:not(:disabled)')
-    ?? root?.querySelector<HTMLElement>('button:not(:disabled), a[href], [tabindex="0"]')
+  const first =
+    root?.querySelector<HTMLElement>('[autofocus]') ??
+    root?.querySelector<HTMLElement>(
+      'input:not(:disabled):not([type="hidden"]), textarea:not(:disabled)',
+    ) ??
+    root?.querySelector<HTMLElement>('button:not(:disabled), a[href], [tabindex="0"]')
   first?.focus({ preventScroll: true })
   returnFocus = true
   document.addEventListener('focusin', trackFocus, true)
@@ -207,16 +237,28 @@ function alignWithinViewport() {
   // Measure untransformed dimensions: entry animation scales the bounding rect.
   root.style.maxWidth = ''
   root.style.maxHeight = ''
-  const placement = popoverPlacement(anchor, { width: window.innerWidth, height: window.innerHeight }, {
-    width: root.offsetWidth, height: root.offsetHeight,
-  }, side)
+  const placement = popoverPlacement(
+    anchor,
+    { width: window.innerWidth, height: window.innerHeight },
+    {
+      width: root.offsetWidth,
+      height: root.offsetHeight,
+    },
+    side,
+  )
   side = placement.side
   root.style.maxWidth = `${Math.min(root.offsetWidth, placement.maxWidth)}px`
   root.style.maxHeight = `${placement.maxHeight}px`
   // Width constraints can wrap content and change height. Measure once more.
-  const final = popoverPlacement(anchor, { width: window.innerWidth, height: window.innerHeight }, {
-    width: root.offsetWidth, height: root.offsetHeight,
-  }, side)
+  const final = popoverPlacement(
+    anchor,
+    { width: window.innerWidth, height: window.innerHeight },
+    {
+      width: root.offsetWidth,
+      height: root.offsetHeight,
+    },
+    side,
+  )
   root.style.left = `${final.left + window.scrollX}px`
   root.style.top = `${final.top + window.scrollY}px`
   root.style.marginTop = '0'
@@ -226,8 +268,18 @@ defineExpose({ toggle, showAt, hide })
 </script>
 
 <template>
-  <PrimePopover ref="panel" :id="id" :dismissable="false" :close-on-escape="false" unstyled :pt="theme" :pt-options="{mergeProps: ptViewMerge}"
-    @show="onShow()" @hide="onHide" @keydown.capture="onKeydown">
+  <PrimePopover
+    ref="panel"
+    :id="id"
+    :dismissable="false"
+    :close-on-escape="false"
+    unstyled
+    :pt="theme"
+    :pt-options="{ mergeProps: ptViewMerge }"
+    @show="onShow()"
+    @hide="onHide"
+    @keydown.capture="onKeydown"
+  >
     <slot />
   </PrimePopover>
 </template>

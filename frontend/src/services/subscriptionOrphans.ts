@@ -18,5 +18,9 @@ export async function detectSubscriptionOrphans() {
   return (await apiService.get<BasicResponse<OrphanPlan>>('/subscription-orphans')).data.data
 }
 export async function cleanupSubscriptionOrphans(revision: string) {
-  return (await apiService.post<BasicResponse<OrphanCleanupResult>>('/subscription-orphans/cleanup', { revision })).data.data
+  return (
+    await apiService.post<BasicResponse<OrphanCleanupResult>>('/subscription-orphans/cleanup', {
+      revision,
+    })
+  ).data.data
 }

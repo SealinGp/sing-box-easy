@@ -54,7 +54,8 @@ export default {
 
   // Warnings surfaced above the diagram, where they are actionable.
   warnUnreachable: '{n} rule is never reached | {n} rules are never reached',
-  warnMissing: '{n} rule points at an outbound that does not exist | {n} rules point at outbounds that do not exist',
+  warnMissing:
+    '{n} rule points at an outbound that does not exist | {n} rules point at outbounds that do not exist',
 
   // The live overlay: real connections lighting the expected drawing.
   live: {
@@ -78,7 +79,8 @@ export default {
     noSources: 'No devices yet',
     filterHost: 'Host contains…',
     clearFilter: 'Clear',
-    unmatched: '{n} connection lit by outbound only — its rule is not in the running list (sing-box was reloaded) | {n} connections lit by outbound only — their rules are not in the running list (sing-box was reloaded)',
+    unmatched:
+      '{n} connection lit by outbound only — its rule is not in the running list (sing-box was reloaded) | {n} connections lit by outbound only — their rules are not in the running list (sing-box was reloaded)',
     via: 'via {tag}',
     legendMoving: 'Comet: top {n} by download',
     // The colour scale. Absolute — 1 MB/s is the same colour on a quiet router

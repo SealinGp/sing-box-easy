@@ -6,7 +6,9 @@ describe('overview arrangement sessions', () => {
   test('several moves save one order, and cancel restores the saved layout', async () => {
     const items = ref(['topology', 'status', 'dns'])
     const writes: number[][] = []
-    const reorder = useDragReorder(items, async order => { writes.push(order) })
+    const reorder = useDragReorder(items, async (order) => {
+      writes.push(order)
+    })
     reorder.syncKeys(items.value.length)
     reorder.start()
     reorder.nudge(2, -2)
@@ -32,7 +34,11 @@ describe('overview arrangement sessions', () => {
     const start = reorder.rowAttrs(0).onDragstart as (event: unknown) => void
     start({ dataTransfer: { setData() {} }, preventDefault() {} })
     const over = reorder.rowAttrs(2).onDragover as (event: unknown) => void
-    over({ clientY: 90, currentTarget: { getBoundingClientRect: () => ({ top: 0, height: 100 }) }, preventDefault() {} })
+    over({
+      clientY: 90,
+      currentTarget: { getBoundingClientRect: () => ({ top: 0, height: 100 }) },
+      preventDefault() {},
+    })
     expect(items.value).toEqual(['status', 'dns', 'topology'])
     reorder.cancel()
     expect(items.value).toEqual(['topology', 'status', 'dns'])
@@ -56,7 +62,7 @@ describe('overview arrangement sessions', () => {
 
     pointerDown({
       target: {
-        closest: (selector: string) => selector === '[data-reorder-control]' ? {} : null,
+        closest: (selector: string) => (selector === '[data-reorder-control]' ? {} : null),
       },
     })
     expect(reorder.rowAttrs(0).draggable).toBe(false)

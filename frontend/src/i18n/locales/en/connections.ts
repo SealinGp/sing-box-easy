@@ -1,32 +1,32 @@
 // Runtime connections page (Connections.vue): live connections of the running sing-box.
 export default {
   deviceName: {
-    "edit": "Name device",
-    "shared": "Shared across browsers · Leave blank to clear",
-    "save": "Save",
-    "cancel": "Cancel",
-    "saving": "Saving…",
-    "failed": "Could not save device name"
-},
+    edit: 'Name device',
+    shared: 'Shared across browsers · Leave blank to clear',
+    save: 'Save',
+    cancel: 'Cancel',
+    saving: 'Saving…',
+    failed: 'Could not save device name',
+  },
   flow: {
-    layout: "Layout",
-    list: "Dense list",
-    cards: "Cards",
-    density: "Card density",
-    dense: "Compact",
-    comfortable: "Comfortable",
+    layout: 'Layout',
+    list: 'Dense list',
+    cards: 'Cards',
+    density: 'Card density',
+    dense: 'Compact',
+    comfortable: 'Comfortable',
 
-    "view": "Connection view",
-    "groups": "By device",
-    "compact": "All connections",
-    "count": "{n} on this page",
-    "sort": "Sort by",
-    "ascending": "Ascending",
-    "descending": "Descending",
-    "previous": "Previous",
-    "next": "Next",
-    "page": "{page} / {pages} · {total} connections"
-},
+    view: 'Connection view',
+    groups: 'By device',
+    compact: 'All connections',
+    count: '{n} on this page',
+    sort: 'Sort by',
+    ascending: 'Ascending',
+    descending: 'Descending',
+    previous: 'Previous',
+    next: 'Next',
+    page: '{page} / {pages} · {total} connections',
+  },
   tabs: {
     label: 'Connection state',
     active: 'Active',
@@ -66,11 +66,13 @@ export default {
     refresh: 'Active connections refresh once a second.',
   },
   closeAll: 'Close all',
-  closeAllConfirm: 'Close all {n} active connections? Downloads and calls in progress will be cut off.',
+  closeAllConfirm:
+    'Close all {n} active connections? Downloads and calls in progress will be cut off.',
   closeOne: 'Close the connection to {host}',
   clearClosed: 'Clear history',
   closedBadge: 'Closed',
-  closedNote: 'Closed connections are the most recent {max} seen while this page was open; a reload clears them.',
+  closedNote:
+    'Closed connections are the most recent {max} seen while this page was open; a reload clears them.',
   connecting: 'Connecting…',
   stopped: 'sing-box is not running.',
   empty: {
@@ -84,7 +86,8 @@ export default {
   closeFailed: 'Could not close the connection',
   details: {
     openProxyGroup: 'Inspect and switch {name}',
-    switchScope: 'Switches the whole proxy group. Existing connections may keep their current route.',
+    switchScope:
+      'Switches the whole proxy group. Existing connections may keep their current route.',
     switchedTo: 'Switched to {name}',
     memberOf: 'Inspect or switch in these groups',
     groupUnavailable: 'This group is no longer in the running configuration.',

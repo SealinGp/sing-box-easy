@@ -57,10 +57,12 @@ export interface SocksOutboundOptions extends DialerOptions, ServerOptions {
   username?: string
   password?: string
   network?: string
-  udp_over_tcp?: boolean | {
-    enabled?: boolean
-    version?: number
-  }
+  udp_over_tcp?:
+    | boolean
+    | {
+        enabled?: boolean
+        version?: number
+      }
 }
 
 // HTTP Outbound
@@ -79,10 +81,12 @@ export interface ShadowsocksOutboundOptions extends DialerOptions, ServerOptions
   plugin?: string
   plugin_opts?: string
   network?: string
-  udp_over_tcp?: boolean | {
-    enabled?: boolean
-    version?: number
-  }
+  udp_over_tcp?:
+    | boolean
+    | {
+        enabled?: boolean
+        version?: number
+      }
   multiplex?: MultiplexOptions
 }
 
@@ -259,33 +263,38 @@ export interface OutboundTLSOptions {
 }
 
 // Union type for all outbound options
-export type Outbound = BaseOutbound & (
-  | DirectOutboundOptions
-  | BlockOutboundOptions
-  | DNSOutboundOptions
-  | SocksOutboundOptions
-  | HTTPOutboundOptions
-  | ShadowsocksOutboundOptions
-  | VMessOutboundOptions
-  | TrojanOutboundOptions
-  | WireGuardOutboundOptions
-  | HysteriaOutboundOptions
-  | Hysteria2OutboundOptions
-  | VLESSOutboundOptions
-  | TUICOutboundOptions
-  | ShadowTLSOutboundOptions
-  | TorOutboundOptions
-  | SSHOutboundOptions
-  | SelectorOutboundOptions
-  | URLTestOutboundOptions
-)
+export type Outbound = BaseOutbound &
+  (
+    | DirectOutboundOptions
+    | BlockOutboundOptions
+    | DNSOutboundOptions
+    | SocksOutboundOptions
+    | HTTPOutboundOptions
+    | ShadowsocksOutboundOptions
+    | VMessOutboundOptions
+    | TrojanOutboundOptions
+    | WireGuardOutboundOptions
+    | HysteriaOutboundOptions
+    | Hysteria2OutboundOptions
+    | VLESSOutboundOptions
+    | TUICOutboundOptions
+    | ShadowTLSOutboundOptions
+    | TorOutboundOptions
+    | SSHOutboundOptions
+    | SelectorOutboundOptions
+    | URLTestOutboundOptions
+  )
 
 // Type guards
-export function isDirectOutbound(outbound: Outbound): outbound is BaseOutbound & DirectOutboundOptions {
+export function isDirectOutbound(
+  outbound: Outbound,
+): outbound is BaseOutbound & DirectOutboundOptions {
   return outbound.type === 'direct'
 }
 
-export function isBlockOutbound(outbound: Outbound): outbound is BaseOutbound & BlockOutboundOptions {
+export function isBlockOutbound(
+  outbound: Outbound,
+): outbound is BaseOutbound & BlockOutboundOptions {
   return outbound.type === 'block'
 }
 
@@ -293,7 +302,9 @@ export function isDNSOutbound(outbound: Outbound): outbound is BaseOutbound & DN
   return outbound.type === 'dns'
 }
 
-export function isSocksOutbound(outbound: Outbound): outbound is BaseOutbound & SocksOutboundOptions {
+export function isSocksOutbound(
+  outbound: Outbound,
+): outbound is BaseOutbound & SocksOutboundOptions {
   return outbound.type === 'socks'
 }
 
@@ -301,31 +312,45 @@ export function isHTTPOutbound(outbound: Outbound): outbound is BaseOutbound & H
   return outbound.type === 'http'
 }
 
-export function isShadowsocksOutbound(outbound: Outbound): outbound is BaseOutbound & ShadowsocksOutboundOptions {
+export function isShadowsocksOutbound(
+  outbound: Outbound,
+): outbound is BaseOutbound & ShadowsocksOutboundOptions {
   return outbound.type === 'shadowsocks'
 }
 
-export function isVMessOutbound(outbound: Outbound): outbound is BaseOutbound & VMessOutboundOptions {
+export function isVMessOutbound(
+  outbound: Outbound,
+): outbound is BaseOutbound & VMessOutboundOptions {
   return outbound.type === 'vmess'
 }
 
-export function isTrojanOutbound(outbound: Outbound): outbound is BaseOutbound & TrojanOutboundOptions {
+export function isTrojanOutbound(
+  outbound: Outbound,
+): outbound is BaseOutbound & TrojanOutboundOptions {
   return outbound.type === 'trojan'
 }
 
-export function isWireGuardOutbound(outbound: Outbound): outbound is BaseOutbound & WireGuardOutboundOptions {
+export function isWireGuardOutbound(
+  outbound: Outbound,
+): outbound is BaseOutbound & WireGuardOutboundOptions {
   return outbound.type === 'wireguard'
 }
 
-export function isHysteriaOutbound(outbound: Outbound): outbound is BaseOutbound & HysteriaOutboundOptions {
+export function isHysteriaOutbound(
+  outbound: Outbound,
+): outbound is BaseOutbound & HysteriaOutboundOptions {
   return outbound.type === 'hysteria'
 }
 
-export function isHysteria2Outbound(outbound: Outbound): outbound is BaseOutbound & Hysteria2OutboundOptions {
+export function isHysteria2Outbound(
+  outbound: Outbound,
+): outbound is BaseOutbound & Hysteria2OutboundOptions {
   return outbound.type === 'hysteria2'
 }
 
-export function isVLESSOutbound(outbound: Outbound): outbound is BaseOutbound & VLESSOutboundOptions {
+export function isVLESSOutbound(
+  outbound: Outbound,
+): outbound is BaseOutbound & VLESSOutboundOptions {
   return outbound.type === 'vless'
 }
 
@@ -333,7 +358,9 @@ export function isTUICOutbound(outbound: Outbound): outbound is BaseOutbound & T
   return outbound.type === 'tuic'
 }
 
-export function isShadowTLSOutbound(outbound: Outbound): outbound is BaseOutbound & ShadowTLSOutboundOptions {
+export function isShadowTLSOutbound(
+  outbound: Outbound,
+): outbound is BaseOutbound & ShadowTLSOutboundOptions {
   return outbound.type === 'shadowtls'
 }
 
@@ -345,11 +372,15 @@ export function isSSHOutbound(outbound: Outbound): outbound is BaseOutbound & SS
   return outbound.type === 'ssh'
 }
 
-export function isSelectorOutbound(outbound: Outbound): outbound is BaseOutbound & SelectorOutboundOptions {
+export function isSelectorOutbound(
+  outbound: Outbound,
+): outbound is BaseOutbound & SelectorOutboundOptions {
   return outbound.type === 'selector'
 }
 
-export function isURLTestOutbound(outbound: Outbound): outbound is BaseOutbound & URLTestOutboundOptions {
+export function isURLTestOutbound(
+  outbound: Outbound,
+): outbound is BaseOutbound & URLTestOutboundOptions {
   return outbound.type === 'urltest'
 }
 

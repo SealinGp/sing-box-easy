@@ -7,7 +7,10 @@ const emit = defineEmits<{ dirty: [value: boolean] }>()
 // Each page sees its own route, including nested RouterViews and query links.
 // A hidden DNS editor must not react to the active Connections URL.
 const pageRoute = shallowReactive({ ...props.route })
-watch(() => props.route, route => Object.assign(pageRoute, route))
+watch(
+  () => props.route,
+  (route) => Object.assign(pageRoute, route),
+)
 provide(routeLocationKey, pageRoute)
 const dirty = reactive(new Map<symbol, boolean>())
 const inlineDirty = ref(false)
@@ -20,11 +23,24 @@ function markEdited(target?: Element | null) {
   }
 }
 provide(workspaceEditKey, markEdited)
-function edited(event: Event) { markEdited(event.target instanceof Element ? event.target : null) }
-watch(() => inlineDirty.value || [...dirty.values()].some(Boolean), value => emit('dirty', value), { flush: 'sync' })
+function edited(event: Event) {
+  markEdited(event.target instanceof Element ? event.target : null)
+}
+watch(
+  () => inlineDirty.value || [...dirty.values()].some(Boolean),
+  (value) => emit('dirty', value),
+  { flush: 'sync' },
+)
 </script>
 <template>
-  <section @input.capture="edited" @change.capture="edited" v-show="active" :inert="!active" class="workspace-pane" :class="{ 'workspace-pane-fill': pageRoute.path === '/dashboard/config' }">
+  <section
+    @input.capture="edited"
+    @change.capture="edited"
+    v-show="active"
+    :inert="!active"
+    class="workspace-pane"
+    :class="{ 'workspace-pane-fill': pageRoute.path === '/dashboard/config' }"
+  >
     <RouterView :route="pageRoute" />
   </section>
 </template>

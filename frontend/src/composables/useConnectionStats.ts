@@ -60,7 +60,8 @@ export function useConnectionStats(enabled: Ref<boolean>, fallbackError: () => s
         onClose: () => {
           if (controller !== current) return
           controller = null
-          if (enabled.value && workspaceActive.value) reconnectTimer = setTimeout(open, RECONNECT_DELAY_MS)
+          if (enabled.value && workspaceActive.value)
+            reconnectTimer = setTimeout(open, RECONNECT_DELAY_MS)
         },
       },
       current.signal,
@@ -68,19 +69,26 @@ export function useConnectionStats(enabled: Ref<boolean>, fallbackError: () => s
     )
   }
 
-  watch([enabled, workspaceActive], ([on, active]) => {
-    if (!active) { close(); return }
-    if (on) {
-      open()
-      return
-    }
-    close()
-    // A stopped sing-box has no speed. Keeping the last minute on screen would
-    // draw traffic through a process that is not running.
-    totals.value = null
-    history.value = []
-    error.value = ''
-  }, { immediate: true })
+  watch(
+    [enabled, workspaceActive],
+    ([on, active]) => {
+      if (!active) {
+        close()
+        return
+      }
+      if (on) {
+        open()
+        return
+      }
+      close()
+      // A stopped sing-box has no speed. Keeping the last minute on screen would
+      // draw traffic through a process that is not running.
+      totals.value = null
+      history.value = []
+      error.value = ''
+    },
+    { immediate: true },
+  )
 
   onBeforeUnmount(close)
 

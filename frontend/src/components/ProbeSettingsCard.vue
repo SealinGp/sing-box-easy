@@ -44,7 +44,9 @@ const LIMITS = {
  */
 const BYTES_PER_SAMPLE = 80
 
-const storedSize = computed(() => formatBytes(sampleCount.value * BYTES_PER_SAMPLE + nodeSampleCount.value * 96))
+const storedSize = computed(() =>
+  formatBytes(sampleCount.value * BYTES_PER_SAMPLE + nodeSampleCount.value * 96),
+)
 
 async function load() {
   loading.value = true
@@ -106,11 +108,17 @@ const inputClass =
       {{ $t('subProbe.settings.desc') }}
     </p>
 
-    <div v-if="loading" class="h-10 flex items-center">
+    <div
+      v-if="loading"
+      class="h-10 flex items-center"
+    >
       <div class="animate-spin rounded-pill h-5 w-5 border-b-2 border-primary-600"></div>
     </div>
 
-    <div v-else class="space-y-3">
+    <div
+      v-else
+      class="space-y-3"
+    >
       <div class="flex flex-wrap gap-3">
         <div>
           <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -164,9 +172,15 @@ const inputClass =
         </div>
 
         <div>
-          <div class="flex items-center gap-1"><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            {{ $t('subProbe.settings.maxPoints') }}
-          </label><FieldHelp :label="$t('subProbe.settings.maxPoints')" :text="$t('subProbe.settings.maxPointsHint')" /></div>
+          <div class="flex items-center gap-1">
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              {{ $t('subProbe.settings.maxPoints') }}
+            </label>
+            <FieldHelp
+              :label="$t('subProbe.settings.maxPoints')"
+              :text="$t('subProbe.settings.maxPointsHint')"
+            />
+          </div>
           <input
             v-model.number="maxPoints"
             type="number"
@@ -177,13 +191,17 @@ const inputClass =
         </div>
       </div>
 
-
-
       <!-- The disk question, answered with a measured number. -->
       <p class="text-sm text-gray-500 dark:text-gray-400">
         {{ $t('subProbe.settings.stored') }}:
         <span class="font-medium text-gray-700 dark:text-gray-300">
-          {{ $t('subProbe.settings.storedValue', { count: sampleCount, nodes: nodeSampleCount, size: storedSize }) }}
+          {{
+            $t('subProbe.settings.storedValue', {
+              count: sampleCount,
+              nodes: nodeSampleCount,
+              size: storedSize,
+            })
+          }}
         </span>
       </p>
 

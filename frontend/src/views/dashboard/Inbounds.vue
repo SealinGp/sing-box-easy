@@ -64,7 +64,7 @@ const inboundTypes = computed(() =>
 )
 
 const getInboundTypeLabel = (type: string) => {
-  return inboundTypes.value.find(it => it.value === type)?.label || type
+  return inboundTypes.value.find((it) => it.value === type)?.label || type
 }
 
 /**
@@ -91,7 +91,9 @@ const currentType = computed(() =>
     : undefined,
 )
 
-const getInboundBadgeVariant = (type: string): 'primary' | 'success' | 'warning' | 'info' | 'secondary' => {
+const getInboundBadgeVariant = (
+  type: string,
+): 'primary' | 'success' | 'warning' | 'info' | 'secondary' => {
   if (type === 'mixed' || type === 'http' || type === 'socks') return 'primary'
   if (type === 'tun') return 'success'
   return 'info'
@@ -107,7 +109,7 @@ const fetchInbounds = async () => {
       severity: 'error',
       summary: t('common.error'),
       detail: err.message || t('inbounds.toast.fetchFailed'),
-      life: 3000
+      life: 3000,
     })
   } finally {
     loading.value = false
@@ -142,7 +144,7 @@ const handleSave = async () => {
       severity: 'error',
       summary: t('inbounds.validation.title'),
       detail: t(validationError.key),
-      life: 3000
+      life: 3000,
     })
     return
   }
@@ -150,12 +152,15 @@ const handleSave = async () => {
   loading.value = true
   try {
     if (isEditMode.value) {
-      await inboundService.updateInbound(editingTag.value, currentInbound.value as unknown as Inbound)
+      await inboundService.updateInbound(
+        editingTag.value,
+        currentInbound.value as unknown as Inbound,
+      )
       toast.add({
         severity: 'success',
         summary: t('common.success'),
         detail: t('inbounds.toast.updatedOk'),
-        life: 3000
+        life: 3000,
       })
     } else {
       await inboundService.addInbound(currentInbound.value as unknown as Inbound)
@@ -163,7 +168,7 @@ const handleSave = async () => {
         severity: 'success',
         summary: t('common.success'),
         detail: t('inbounds.toast.addedOk'),
-        life: 3000
+        life: 3000,
       })
     }
     closeModal()
@@ -173,7 +178,7 @@ const handleSave = async () => {
       severity: 'error',
       summary: t('common.error'),
       detail: err.message || t('inbounds.toast.saveFailed'),
-      life: 3000
+      life: 3000,
     })
   } finally {
     loading.value = false
@@ -201,7 +206,7 @@ const handleDelete = async () => {
       severity: 'success',
       summary: t('common.success'),
       detail: t('inbounds.toast.deletedOk'),
-      life: 3000
+      life: 3000,
     })
     closeDeleteConfirm()
     await fetchInbounds()
@@ -210,7 +215,7 @@ const handleDelete = async () => {
       severity: 'error',
       summary: t('common.error'),
       detail: err.message || t('inbounds.toast.deleteFailed'),
-      life: 3000
+      life: 3000,
     })
   } finally {
     loading.value = false
@@ -247,18 +252,31 @@ onMounted(fetchInbounds)
   <div class="page-shell">
     <div class="flex flex-wrap justify-end items-center gap-2 mb-2">
       <DeploymentProfile @applied="fetchInbounds" />
-      <ModulePresets kind="inbounds" @applied="fetchInbounds" />
-      <Button @click="openAddModal" variant="primary">
+      <ModulePresets
+        kind="inbounds"
+        @applied="fetchInbounds"
+      />
+      <Button
+        @click="openAddModal"
+        variant="primary"
+      >
         <PlusIcon class="h-5 w-5 mr-2" />
         {{ $t('inbounds.add') }}
       </Button>
     </div>
 
     <div class="table-surface">
-      <Table :loading="loading && inbounds.length === 0" :empty="inbounds.length === 0">
+      <Table
+        :loading="loading && inbounds.length === 0"
+        :empty="inbounds.length === 0"
+      >
         <template #empty>
           <p class="text-gray-500 dark:text-gray-500 mb-3">{{ $t('inbounds.empty') }}</p>
-          <Button @click="openAddModal" variant="primary" size="sm">
+          <Button
+            @click="openAddModal"
+            variant="primary"
+            size="sm"
+          >
             <PlusIcon class="h-4 w-4 mr-1.5" />
             {{ $t('inbounds.addFirst') }}
           </Button>
@@ -273,7 +291,10 @@ onMounted(fetchInbounds)
           <th class="col-actions">{{ $t('inbounds.table.actions') }}</th>
         </template>
 
-        <tr v-for="inbound in inbounds" :key="inbound.tag">
+        <tr
+          v-for="inbound in inbounds"
+          :key="inbound.tag"
+        >
           <td class="font-medium text-gray-900 dark:text-gray-100">{{ inbound.tag }}</td>
           <td>
             <Badge :variant="getInboundBadgeVariant(inbound.type)">
@@ -281,16 +302,34 @@ onMounted(fetchInbounds)
             </Badge>
           </td>
           <td class="text-gray-900 dark:text-gray-100">{{ (inbound as any).listen || '-' }}</td>
-          <td class="text-gray-900 dark:text-gray-100">{{ (inbound as any).listen_port || '-' }}</td>
+          <td class="text-gray-900 dark:text-gray-100">
+            {{ (inbound as any).listen_port || '-' }}
+          </td>
           <td>
-            <StatusIndicator v-if="(inbound as any).sniff" variant="success">{{ $t('inbounds.sniff.enabled') }}</StatusIndicator>
-            <StatusIndicator v-else variant="secondary">{{ $t('inbounds.sniff.disabled') }}</StatusIndicator>
+            <StatusIndicator
+              v-if="(inbound as any).sniff"
+              variant="success"
+            >
+              {{ $t('inbounds.sniff.enabled') }}
+            </StatusIndicator>
+            <StatusIndicator
+              v-else
+              variant="secondary"
+            >
+              {{ $t('inbounds.sniff.disabled') }}
+            </StatusIndicator>
           </td>
           <td class="col-actions font-medium">
             <div class="flex items-center justify-end gap-1">
               <InboundClientExport :inbound="inbound" />
-              <IconButton action="edit" @click="openEditModal(inbound)" />
-              <IconButton action="delete" @click="openDeleteConfirm(inbound)" />
+              <IconButton
+                action="edit"
+                @click="openEditModal(inbound)"
+              />
+              <IconButton
+                action="delete"
+                @click="openDeleteConfirm(inbound)"
+              />
             </div>
           </td>
         </tr>
@@ -300,7 +339,11 @@ onMounted(fetchInbounds)
     <!-- Add/Edit Modal -->
     <ContextPanel
       :visible="showModal"
-      @update:visible="(v: boolean) => { if (!v) closeModal() }"
+      @update:visible="
+        (v: boolean) => {
+          if (!v) closeModal()
+        }
+      "
       :header="isEditMode ? $t('inbounds.modal.edit') : $t('inbounds.modal.add')"
       modal
       class="w-full max-w-lg"
@@ -314,7 +357,9 @@ onMounted(fetchInbounds)
           reinterpret every remaining field.
         -->
         <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ $t('inbounds.form.tag') }}</label>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            {{ $t('inbounds.form.tag') }}
+          </label>
           <Input
             v-model="(currentInbound as any).tag"
             :placeholder="$t('inbounds.form.tagPlaceholder')"
@@ -324,7 +369,9 @@ onMounted(fetchInbounds)
         </div>
 
         <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ $t('inbounds.form.type') }}</label>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            {{ $t('inbounds.form.type') }}
+          </label>
           <!-- 17 inbound types in the generated inventory — a list that long is
                scrolled, not read. -->
           <Select
@@ -358,8 +405,17 @@ onMounted(fetchInbounds)
       </div>
 
       <template #footer>
-        <Button @click="closeModal" variant="secondary">{{ $t('common.cancel') }}</Button>
-        <Button @click="handleSave" variant="primary" :disabled="loading">
+        <Button
+          @click="closeModal"
+          variant="secondary"
+        >
+          {{ $t('common.cancel') }}
+        </Button>
+        <Button
+          @click="handleSave"
+          variant="primary"
+          :disabled="loading"
+        >
           {{ isEditMode ? $t('common.update') : $t('common.add') }}
         </Button>
       </template>
@@ -368,7 +424,11 @@ onMounted(fetchInbounds)
     <!-- Delete Confirmation Modal -->
     <ContextPanel
       :visible="showDeleteConfirm"
-      @update:visible="(v: boolean) => { if (!v) closeDeleteConfirm() }"
+      @update:visible="
+        (v: boolean) => {
+          if (!v) closeDeleteConfirm()
+        }
+      "
       :header="$t('inbounds.del.title')"
       modal
       class="w-full max-w-md"
@@ -378,8 +438,17 @@ onMounted(fetchInbounds)
       </p>
 
       <template #footer>
-        <Button @click="closeDeleteConfirm" variant="secondary">{{ $t('common.cancel') }}</Button>
-        <IconButton action="delete" @click="handleDelete" :disabled="loading" />
+        <Button
+          @click="closeDeleteConfirm"
+          variant="secondary"
+        >
+          {{ $t('common.cancel') }}
+        </Button>
+        <IconButton
+          action="delete"
+          @click="handleDelete"
+          :disabled="loading"
+        />
       </template>
     </ContextPanel>
   </div>

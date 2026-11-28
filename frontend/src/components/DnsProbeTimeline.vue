@@ -249,10 +249,19 @@ const markerClass = (confidence: Confidence) => {
 </script>
 
 <template>
-  <Timeline :value="steps" data-key="key">
+  <Timeline
+    :value="steps"
+    data-key="key"
+  >
     <template #marker="{ item }">
-      <span class="flex h-6 w-6 items-center justify-center rounded-pill" :class="markerClass(item.confidence)">
-        <component :is="item.icon" class="h-3.5 w-3.5" />
+      <span
+        class="flex h-6 w-6 items-center justify-center rounded-pill"
+        :class="markerClass(item.confidence)"
+      >
+        <component
+          :is="item.icon"
+          class="h-3.5 w-3.5"
+        />
       </span>
     </template>
 
@@ -271,11 +280,17 @@ const markerClass = (confidence: Confidence) => {
         </code>
       </div>
 
-      <p v-if="item.detail" class="mt-0.5 text-sm font-mono text-gray-700 dark:text-gray-300 break-all">
+      <p
+        v-if="item.detail"
+        class="mt-0.5 text-sm font-mono text-gray-700 dark:text-gray-300 break-all"
+      >
         {{ item.detail }}
       </p>
 
-      <ul v-if="item.records?.length" class="mt-1 space-y-0.5">
+      <ul
+        v-if="item.records?.length"
+        class="mt-1 space-y-0.5"
+      >
         <li
           v-for="(record, index) in item.records"
           :key="index"

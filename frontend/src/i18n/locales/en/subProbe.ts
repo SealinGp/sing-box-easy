@@ -32,7 +32,8 @@ export default {
     probeNow: 'Probe now',
     target: 'Tested against',
     nodes: 'Latest run, per node',
-    nodesUnavailable: 'No run recorded since the panel started. Probe now, or wait for the next sweep.',
+    nodesUnavailable:
+      'No run recorded since the panel started. Probe now, or wait for the next sweep.',
     untestable: 'Not testable',
     unreachable: 'Unreachable',
   },
@@ -40,7 +41,7 @@ export default {
   form: {
     enabled: 'Measure quality',
     enabledHint:
-      'Periodically URL-tests this subscription\'s nodes to track availability and latency.',
+      "Periodically URL-tests this subscription's nodes to track availability and latency.",
     url: 'Latency test URL',
     urlHint:
       'Must be https — sing-box ignores http:// targets and silently tests its own default instead. Leave empty for https://www.gstatic.com/generate_204.',
@@ -60,12 +61,13 @@ export default {
     stored: 'Currently stored',
     storedValue: '{count} subscription aggregates + {nodes} node observations (~{size})',
     requiresClashApi:
-      'Probing uses sing-box\'s own URL test, so it needs experimental.clash_api.external_controller set and sing-box running.',
+      "Probing uses sing-box's own URL test, so it needs experimental.clash_api.external_controller set and sing-box running.",
     save: 'Save',
   },
 
   validation: {
-    urlScheme: 'Must be an https:// URL — sing-box ignores http:// targets and tests its own default instead.',
+    urlScheme:
+      'Must be an https:// URL — sing-box ignores http:// targets and tests its own default instead.',
     urlInvalid: 'Enter a valid URL',
   },
 

@@ -14,23 +14,37 @@ test('stationary drag scrolls the main container, reverses, and cleans up on dro
   const listeners = new Map<string, (event: any) => void>()
   let tick: FrameRequestCallback | undefined
   const view = {
-    innerHeight: 800, innerWidth: 1200,
+    innerHeight: 800,
+    innerWidth: 1200,
     getComputedStyle: () => ({ overflowY: 'auto' }),
-    requestAnimationFrame: (callback: FrameRequestCallback) => { tick = callback; return 1 },
-    cancelAnimationFrame: () => { tick = undefined },
+    requestAnimationFrame: (callback: FrameRequestCallback) => {
+      tick = callback
+      return 1
+    },
+    cancelAnimationFrame: () => {
+      tick = undefined
+    },
     addEventListener: (name: string, fn: (event: any) => void) => listeners.set(name, fn),
     removeEventListener: (name: string) => listeners.delete(name),
   }
   const main = {
-    parentElement: null, scrollTop: 300,
+    parentElement: null,
+    scrollTop: 300,
     getBoundingClientRect: () => ({ top: 60, bottom: 900, left: 200, right: 1200 }),
-    scrollBy({ top }: { top: number }) { this.scrollTop += top },
+    scrollBy({ top }: { top: number }) {
+      this.scrollTop += top
+    },
   }
   const doc = {
-    defaultView: view, scrollingElement: null,
-    addEventListener: view.addEventListener, removeEventListener: view.removeEventListener,
+    defaultView: view,
+    scrollingElement: null,
+    addEventListener: view.addEventListener,
+    removeEventListener: view.removeEventListener,
   }
-  const stop = startDragAutoScroll({ ownerDocument: doc, parentElement: main } as unknown as HTMLElement)
+  const stop = startDragAutoScroll({
+    ownerDocument: doc,
+    parentElement: main,
+  } as unknown as HTMLElement)
   listeners.get('dragover')!({ clientX: 600, clientY: 795 })
   tick!(0)
   const first = main.scrollTop

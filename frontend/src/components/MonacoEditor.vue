@@ -64,7 +64,11 @@ const baseOptions = (): monaco.editor.IStandaloneEditorConstructionOptions => ({
 onMounted(() => {
   // Create the shared model explicitly (instead of passing `value:`) so we can
   // attach it to multiple editors.
-  model = monaco.editor.createModel(props.modelValue, props.language, props.modelUri ? monaco.Uri.parse(props.modelUri) : undefined)
+  model = monaco.editor.createModel(
+    props.modelValue,
+    props.language,
+    props.modelUri ? monaco.Uri.parse(props.modelUri) : undefined,
+  )
 
   if (primaryContainer.value) {
     primaryEditor = monaco.editor.create(primaryContainer.value, {
@@ -141,36 +145,52 @@ const onMouseUp = () => {
 }
 
 // ---- Reactive props -----------------------------------------------------
-watch(() => props.split, (val) => {
-  if (val) {
-    createSecondaryEditor()
-  } else {
-    disposeSecondaryEditor()
-  }
-  // Primary pane width changes either way; relayout after the DOM settles.
-  nextTick(relayout)
-})
+watch(
+  () => props.split,
+  (val) => {
+    if (val) {
+      createSecondaryEditor()
+    } else {
+      disposeSecondaryEditor()
+    }
+    // Primary pane width changes either way; relayout after the DOM settles.
+    nextTick(relayout)
+  },
+)
 
-watch(() => props.modelValue, (newValue) => {
-  if (model && model.getValue() !== newValue) {
-    model.setValue(newValue)
-  }
-})
+watch(
+  () => props.modelValue,
+  (newValue) => {
+    if (model && model.getValue() !== newValue) {
+      model.setValue(newValue)
+    }
+  },
+)
 
-watch(() => props.theme, (newTheme) => {
-  monaco.editor.setTheme(newTheme)
-})
+watch(
+  () => props.theme,
+  (newTheme) => {
+    monaco.editor.setTheme(newTheme)
+  },
+)
 
-watch(() => props.options, (newOptions) => {
-  primaryEditor?.updateOptions(newOptions)
-  secondaryEditor?.updateOptions(newOptions)
-}, { deep: true })
+watch(
+  () => props.options,
+  (newOptions) => {
+    primaryEditor?.updateOptions(newOptions)
+    secondaryEditor?.updateOptions(newOptions)
+  },
+  { deep: true },
+)
 
-watch(() => props.language, (lang) => {
-  if (model && lang) {
-    monaco.editor.setModelLanguage(model, lang)
-  }
-})
+watch(
+  () => props.language,
+  (lang) => {
+    if (model && lang) {
+      monaco.editor.setModelLanguage(model, lang)
+    }
+  },
+)
 
 onBeforeUnmount(() => {
   onMouseUp()
@@ -181,7 +201,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="wrapper" class="flex w-full h-full" :style="{ minHeight: `${minHeight}px` }">
+  <div
+    ref="wrapper"
+    class="flex w-full h-full"
+    :style="{ minHeight: `${minHeight}px` }"
+  >
     <div
       ref="primaryContainer"
       class="h-full min-h-0 min-w-0 shrink-0"

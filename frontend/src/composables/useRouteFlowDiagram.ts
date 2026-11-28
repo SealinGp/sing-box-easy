@@ -93,7 +93,11 @@ export function useRouteFlowDiagram(props: RouteFlowDiagramProps) {
    * in over half a second is what makes "this ribbon just lit up" readable
    * instead of a flicker between two frames.
    */
-  const fadeSpeed = computed(() => (dimmed.value ? 'fade-hover' : 'fade-live'))
+  const fadeSpeed = computed(() =>
+    dimmed.value
+      ? 'fade-hover transition-[opacity,stroke-width,stroke,fill] duration-150 ease-[var(--ease-out)] motion-reduce:transition-none'
+      : 'fade-live transition-[opacity,stroke-width,stroke,fill] duration-300 ease-[var(--ease-out)] [&.is-lit]:duration-200 motion-reduce:transition-none',
+  )
 
   /* ── Live overlay ─────────────────────────────────────────────────────────── */
 
@@ -115,7 +119,8 @@ export function useRouteFlowDiagram(props: RouteFlowDiagramProps) {
    */
   const isCarrying = (edge: LiveEdge | undefined): boolean => edge?.lit === true
 
-  const ruleCarrying = (index: number): boolean => isCarrying(props.live?.ribbons.get(`rule:${index}`))
+  const ruleCarrying = (index: number): boolean =>
+    isCarrying(props.live?.ribbons.get(`rule:${index}`))
 
   /**
    * An exit is busy on its OWN total, not on any one rule's.
@@ -129,7 +134,8 @@ export function useRouteFlowDiagram(props: RouteFlowDiagramProps) {
     return flow !== undefined && isLit(flow.down, flow.up)
   }
 
-  const rate = (bytesPerSec: number): string => t('routeFlow.live.rate', { rate: formatRate(bytesPerSec) })
+  const rate = (bytesPerSec: number): string =>
+    t('routeFlow.live.rate', { rate: formatRate(bytesPerSec) })
 
   /**
    * Opacity for an element under the two dimming regimes.
@@ -150,8 +156,10 @@ export function useRouteFlowDiagram(props: RouteFlowDiagramProps) {
 
   const isRibbonLit = (ribbon: Ribbon): boolean => {
     if (!dimmed.value) return false
-    if (ribbon.kind === 'inbound') return focus.value?.kind === 'inbound' && focus.value.id === ribbon.inboundTag
-    if (ribbon.kind === 'final') return focusedExit.value === ribbon.exitId && focus.value?.kind === 'exit'
+    if (ribbon.kind === 'inbound')
+      return focus.value?.kind === 'inbound' && focus.value.id === ribbon.inboundTag
+    if (ribbon.kind === 'final')
+      return focusedExit.value === ribbon.exitId && focus.value?.kind === 'exit'
     return ribbon.ruleIndex !== undefined && focusedRules.value.has(ribbon.ruleIndex)
   }
 
@@ -200,7 +208,15 @@ export function useRouteFlowDiagram(props: RouteFlowDiagramProps) {
     return rows.flatMap(({ key, box }) => {
       const edge = props.live?.ribbons.get(key)
       if (edge?.rank == null) return []
-      return [{ id: key, x: box.x + box.width + RANK_R + 2, y: box.y + box.height / 2, rank: edge.rank, heat: edge.heat }]
+      return [
+        {
+          id: key,
+          x: box.x + box.width + RANK_R + 2,
+          y: box.y + box.height / 2,
+          rank: edge.rank,
+          heat: edge.heat,
+        },
+      ]
     })
   })
 
@@ -342,7 +358,11 @@ export function useRouteFlowDiagram(props: RouteFlowDiagramProps) {
 
   const sourceKey = computed(() => {
     const source = props.topology.fallthrough.source
-    return source === 'first_outbound' ? 'firstOutbound' : source === 'implicit_direct' ? 'implicitDirect' : 'final'
+    return source === 'first_outbound'
+      ? 'firstOutbound'
+      : source === 'implicit_direct'
+        ? 'implicitDirect'
+        : 'final'
   })
 
   const connectionsLabel = (n: number) => t('routeFlow.live.connections', { n }, n)
@@ -351,9 +371,13 @@ export function useRouteFlowDiagram(props: RouteFlowDiagramProps) {
   const liveRuleTitle = (index: number): string => {
     const flow = liveRule(index)
     if (!flow) return ''
-    const lines = [`↓ ${rate(flow.down)} · ↑ ${rate(flow.up)} · ${connectionsLabel(flow.connections)}`]
+    const lines = [
+      `↓ ${rate(flow.down)} · ↑ ${rate(flow.up)} · ${connectionsLabel(flow.connections)}`,
+    ]
     if (flow.hosts.length > 0) {
-      lines.push(`${t('routeFlow.live.hosts')}: ${flow.hosts.map((h) => `${h.host} (${rate(h.down)})`).join(', ')}`)
+      lines.push(
+        `${t('routeFlow.live.hosts')}: ${flow.hosts.map((h) => `${h.host} (${rate(h.down)})`).join(', ')}`,
+      )
     }
     return `\n${lines.join('\n')}`
   }
@@ -361,9 +385,13 @@ export function useRouteFlowDiagram(props: RouteFlowDiagramProps) {
   const liveExitTitle = (tag: string): string => {
     const flow = liveExit(tag)
     if (!flow) return ''
-    const lines = [`↓ ${rate(flow.down)} · ↑ ${rate(flow.up)} · ${connectionsLabel(flow.connections)}`]
+    const lines = [
+      `↓ ${rate(flow.down)} · ↑ ${rate(flow.up)} · ${connectionsLabel(flow.connections)}`,
+    ]
     for (const via of flow.via) {
-      lines.push(`${t('routeFlow.live.via', { tag: via.tag })}: ${rate(via.down)} · ${via.connections}`)
+      lines.push(
+        `${t('routeFlow.live.via', { tag: via.tag })}: ${rate(via.down)} · ${via.connections}`,
+      )
     }
     return `\n${lines.join('\n')}`
   }

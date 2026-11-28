@@ -1,6 +1,13 @@
 import { describe, expect, test } from 'bun:test'
 import {
-  MIN_RATE_CEILING, countCeiling, pushSample, rateCeiling, sampleIndexAt, sampleX, seriesPath, valueY,
+  MIN_RATE_CEILING,
+  countCeiling,
+  pushSample,
+  rateCeiling,
+  sampleIndexAt,
+  sampleX,
+  seriesPath,
+  valueY,
   type TrafficSample,
 } from './trafficChart'
 

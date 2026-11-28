@@ -60,7 +60,8 @@ export interface Diagnostics {
  * are short, but a kernel string or user agent is not bounded by us.
  */
 const FIELD_MAX = 300
-const clip = (value: string) => (value.length > FIELD_MAX ? `${value.slice(0, FIELD_MAX - 1)}…` : value)
+const clip = (value: string) =>
+  value.length > FIELD_MAX ? `${value.slice(0, FIELD_MAX - 1)}…` : value
 const clean = (value: string | undefined) => clip((value ?? '').replace(/\s+/g, ' ').trim())
 
 /**
@@ -77,18 +78,23 @@ export function environmentLines(diagnostics: Diagnostics): string[] {
   const distribution = clean(diagnostics.distribution)
   const family = clean(diagnostics.systemType)
   const knownFamily = family && family !== 'unknown' ? family : ''
-  push('System', distribution && knownFamily ? `${distribution} (${knownFamily})` : distribution || knownFamily)
+  push(
+    'System',
+    distribution && knownFamily ? `${distribution} (${knownFamily})` : distribution || knownFamily,
+  )
 
   const os = clean(diagnostics.os)
   const arch = clean(diagnostics.arch)
   const target = [os, arch].filter(Boolean).join('/')
-  const cores = diagnostics.cpuCores && diagnostics.cpuCores > 0 ? `${diagnostics.cpuCores} cores` : ''
+  const cores =
+    diagnostics.cpuCores && diagnostics.cpuCores > 0 ? `${diagnostics.cpuCores} cores` : ''
   push('Platform', [target, cores].filter(Boolean).join(', '))
 
   push('Kernel', clean(diagnostics.kernel))
   push('Service manager', clean(diagnostics.serviceBackend))
   push('Install method', clean(diagnostics.installMethod))
-  if (diagnostics.authEnabled !== undefined) push('Login required', diagnostics.authEnabled ? 'yes' : 'no')
+  if (diagnostics.authEnabled !== undefined)
+    push('Login required', diagnostics.authEnabled ? 'yes' : 'no')
   return lines
 }
 

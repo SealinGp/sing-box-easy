@@ -38,7 +38,11 @@ const issues = computed(() => groupRuleSetIssues(props.sets))
       {{ $t('ruleSet.unavailable') }}
     </p>
 
-    <div v-for="issue in issues" :key="issue.key" class="space-y-1">
+    <div
+      v-for="issue in issues"
+      :key="issue.key"
+      class="space-y-1"
+    >
       <p class="text-xs text-amber-700 dark:text-amber-300">
         {{ $t(`ruleSet.reason.${issue.reason}`) }}
       </p>

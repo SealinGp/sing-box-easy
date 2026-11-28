@@ -246,7 +246,9 @@ describe('validateDNSRuleAction', () => {
     expect(validateDNSRuleAction({ action: 'respond' })).toBe(
       'dns.rules.form.errors.matchResponseRequired',
     )
-    expect(validateDNSRuleAction({ action: 'respond', match_response: 'router_result' })).toBeUndefined()
+    expect(
+      validateDNSRuleAction({ action: 'respond', match_response: 'router_result' }),
+    ).toBeUndefined()
   })
 
   // "empty DNS route option action" — the struct's own UnmarshalJSON rejects an
@@ -255,7 +257,9 @@ describe('validateDNSRuleAction', () => {
     expect(validateDNSRuleAction({ action: 'route-options' })).toBe(
       'dns.rules.form.errors.routeOptionsEmpty',
     )
-    expect(validateDNSRuleAction({ action: 'route-options', strategy: 'ipv4_only' })).toBeUndefined()
+    expect(
+      validateDNSRuleAction({ action: 'route-options', strategy: 'ipv4_only' }),
+    ).toBeUndefined()
     // false counts as empty — an unticked switch is the absence of a setting.
     expect(validateDNSRuleAction({ action: 'route-options', disable_cache: false })).toBe(
       'dns.rules.form.errors.routeOptionsEmpty',

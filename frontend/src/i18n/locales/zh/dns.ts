@@ -55,7 +55,8 @@ export default {
       pathPlaceholder: '/dns-query',
       detour: '出站 (detour)',
       detourDirect: '直连（不走代理）',
-      detourHelp: '让该 DNS 服务器的查询通过指定出站发出。若该服务器必须在没有代理时也能工作，请保持直连——尤其是 route.default_domain_resolver 指向的那一个，它负责解析代理节点自身的域名。',
+      detourHelp:
+        '让该 DNS 服务器的查询通过指定出站发出。若该服务器必须在没有代理时也能工作，请保持直连——尤其是 route.default_domain_resolver 指向的那一个，它负责解析代理节点自身的域名。',
       pathHelp: 'DoH 查询的 URL 路径',
       interface: '网卡',
       interfacePlaceholder: '例如 eth0',
@@ -291,8 +292,7 @@ export default {
     parallel: {
       add: '并行解析',
       title: '并行解析规则组',
-      desc:
-        '将同一次查询同时发往多个 DNS 服务器，并采用最先成功返回的结果。sing-box 用「每个服务器一条 evaluate + 每条 evaluate 对应一条竞速 respond」来表达这一模式；这里自动生成，因为两半必须成对且有序才能工作。',
+      desc: '将同一次查询同时发往多个 DNS 服务器，并采用最先成功返回的结果。sing-box 用「每个服务器一条 evaluate + 每条 evaluate 对应一条竞速 respond」来表达这一模式；这里自动生成，因为两半必须成对且有序才能工作。',
       whenHeading: '匹配哪些查询',
       whenHint: '留空表示对所有查询竞速 —— 适合作为兜底。',
       serversHeading: '参与竞速的服务器',

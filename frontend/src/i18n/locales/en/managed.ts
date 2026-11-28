@@ -9,17 +9,15 @@ export default {
   ruleSetSearch: 'Search or paste multiple rule sets',
   ruleSetSkipped: 'Skipped unmatched rule sets: {tags}',
   priorityLabel: 'Rule priority',
- missing_dependency: 'A referenced DNS server, outbound or rule set is missing',
+  missing_dependency: 'A referenced DNS server, outbound or rule set is missing',
   detachGroup: 'Stop managing group and its policies · keep all rules',
   accept: 'Accept compatible DNS changes',
   description:
     'Manage reusable DNS settings and linked traffic rules. Review configuration changes before saving.',
   refresh: 'Refresh',
   preview: 'Preview changes',
-  groupMetadata:
-    'An unused group only stores settings; it adds no config rules.',
-  saved:
-    'Saved. Restart sing-box from Settings when ready to activate configuration changes.',
+  groupMetadata: 'An unused group only stores settings; it adds no config rules.',
+  saved: 'Saved. Restart sing-box from Settings when ready to activate configuration changes.',
   noGroups: 'No managed DNS groups yet. Create one to reuse across policies.',
   usedBy: 'Used by {n} traffic policies',
   missingServers: 'Missing DNS servers: {names}',

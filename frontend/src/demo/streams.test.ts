@@ -5,7 +5,9 @@ import { ipProviders } from '../utils/browserNetwork'
 
 test('overview streams provide initial traffic history and close on abort', async () => {
   const controller = new AbortController()
-  const response = await demoFetch('/api/v1/runtime/connections/stream?rows=0', { signal: controller.signal })
+  const response = await demoFetch('/api/v1/runtime/connections/stream?rows=0', {
+    signal: controller.signal,
+  })
   controller.abort()
   const text = await response.text()
   expect(text.match(/event: frame/g)?.length).toBe(60)
@@ -19,7 +21,8 @@ test('overview streams provide initial traffic history and close on abort', asyn
 
 test('mock flow and totals agree and browser measurements stay synthetic', async () => {
   const at = 1700000000000
-  const traffic = trafficFrame(at), connections = connectionFrame(at)
+  const traffic = trafficFrame(at),
+    connections = connectionFrame(at)
   expect(traffic.totals.down).toBe(connections.totals.down_rate)
   expect(traffic.exits[0]!.tag).toBe('自动选择')
   const signal = new AbortController().signal

@@ -1,15 +1,15 @@
 // 出站节点规则页面文案。
 export default {
   form: {
-    basics: "基本设置",
-    name: "过滤器名称",
-    outboundType: "出站类型",
-    priority: "优先级",
-    priorityHint: "优先级数值越大，越先执行。",
-    healthCheck: "健康检查",
-    testUrl: "测试 URL",
-    interval: "测试间隔",
-    tolerance: "容差（毫秒）",
+    basics: '基本设置',
+    name: '过滤器名称',
+    outboundType: '出站类型',
+    priority: '优先级',
+    priorityHint: '优先级数值越大，越先执行。',
+    healthCheck: '健康检查',
+    testUrl: '测试 URL',
+    interval: '测试间隔',
+    tolerance: '容差（毫秒）',
   },
   title: '出站节点规则',
   subtitle: '将订阅节点自动归类到「过滤器」(按关键词匹配的集合)与「分组」(过滤器的集合)。',
@@ -74,8 +74,7 @@ export default {
     emojiTitle: 'emoji — 旗帜表情',
     emojiDesc:
       '精确匹配某个旗帜表情。例如 🇭🇰 命中任何包含该旗帜的名称。当节点名称只带旗帜表情时适用。',
-    multi:
-      '一个节点可以同时归入多个过滤器;未命中任何过滤器的节点会落入「兜底」。',
+    multi: '一个节点可以同时归入多个过滤器;未命中任何过滤器的节点会落入「兜底」。',
     codesTitle: '当前支持的地区代码',
     codesHint: '将鼠标悬停在代码上可查看它展开的所有写法。',
   },

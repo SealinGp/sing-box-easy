@@ -65,7 +65,17 @@ type MatcherKey = RouteRuleMatcherFieldKey<'default'>
  * sniffer name — but these are the ones a rule realistically matches on, and the
  * field stays free-text via `chips` so an unlisted one is still reachable.
  */
-const PROTOCOLS = ['http', 'tls', 'quic', 'dns', 'stun', 'bittorrent', 'dtls', 'ssh', 'rdp'] as const
+const PROTOCOLS = [
+  'http',
+  'tls',
+  'quic',
+  'dns',
+  'stun',
+  'bittorrent',
+  'dtls',
+  'ssh',
+  'rdp',
+] as const
 
 /** Clash API modes. `clash_mode` matches against the mode selected there. */
 const CLASH_MODES = ['Global', 'Rule', 'Direct'] as const
@@ -221,9 +231,7 @@ export function resolveMatcherFields(group: MatcherGroup): ResolvedField[] {
 }
 
 /** Every matcher key, for the "does this rule match anything at all" check. */
-export const ALL_MATCHER_KEYS = Object.keys(
-  ROUTE_RULE_MATCHER_INVENTORY.default,
-) as MatcherKey[]
+export const ALL_MATCHER_KEYS = Object.keys(ROUTE_RULE_MATCHER_INVENTORY.default) as MatcherKey[]
 
 /**
  * Content matcher keys — the ones that are an alternative to a rule set, and so

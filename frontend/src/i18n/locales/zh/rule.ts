@@ -13,7 +13,8 @@ export default {
     when: '当',
     everything: '任意请求 —— 此规则没有任何条件',
     invertPrefix: '非',
-    catchAll: '此规则匹配所有请求并在此终止，它下面的规则永远不会执行。请添加条件，或把它移到列表末尾。',
+    catchAll:
+      '此规则匹配所有请求并在此终止，它下面的规则永远不会执行。请添加条件，或把它移到列表末尾。',
     continues: '（继续匹配下一条规则）',
     then: { label: '则' },
   },

@@ -18,7 +18,9 @@ export class ServiceControlService {
   async getServiceLogs(lines = 300, cursor = ''): Promise<BasicResponse<ServiceLogs>> {
     const params = new URLSearchParams({ lines: String(lines) })
     if (cursor) params.set('cursor', cursor)
-    const response = await this.api.get<BasicResponse<ServiceLogs>>(`/service/logs?${params.toString()}`)
+    const response = await this.api.get<BasicResponse<ServiceLogs>>(
+      `/service/logs?${params.toString()}`,
+    )
     return response.data
   }
 
@@ -31,9 +33,7 @@ export class ServiceControlService {
    * cursor already means to it.
    */
   async getAppLogs(lines = 300): Promise<BasicResponse<ServiceLogs>> {
-    const response = await this.api.get<BasicResponse<ServiceLogs>>(
-      `/system/logs?lines=${lines}`,
-    )
+    const response = await this.api.get<BasicResponse<ServiceLogs>>(`/system/logs?lines=${lines}`)
     return response.data
   }
 
@@ -52,17 +52,17 @@ export class ServiceControlService {
     return response.data
   }
 
-
-
-
-
-
-
-  async installSingBox(version?: string, beta?: boolean): Promise<BasicResponse<{ task_id: string; message: string }>> {
-    const response = await this.api.post<BasicResponse<{ task_id: string; message: string }>>('/install', {
-      version,
-      beta,
-    })
+  async installSingBox(
+    version?: string,
+    beta?: boolean,
+  ): Promise<BasicResponse<{ task_id: string; message: string }>> {
+    const response = await this.api.post<BasicResponse<{ task_id: string; message: string }>>(
+      '/install',
+      {
+        version,
+        beta,
+      },
+    )
     return response.data
   }
 
@@ -71,16 +71,27 @@ export class ServiceControlService {
     return response.data
   }
 
-  async getInstallStatus(): Promise<BasicResponse<{ installed: boolean; version: string; message: string }>> {
-    const response = await this.api.get<BasicResponse<{ installed: boolean; version: string; message: string }>>('/install/status')
+  async getInstallStatus(): Promise<
+    BasicResponse<{ installed: boolean; version: string; message: string }>
+  > {
+    const response =
+      await this.api.get<BasicResponse<{ installed: boolean; version: string; message: string }>>(
+        '/install/status',
+      )
     return response.data
   }
 
-  async updateSingBox(version?: string, beta?: boolean): Promise<BasicResponse<{ task_id: string; message: string }>> {
-    const response = await this.api.post<BasicResponse<{ task_id: string; message: string }>>('/update', {
-      version,
-      beta,
-    })
+  async updateSingBox(
+    version?: string,
+    beta?: boolean,
+  ): Promise<BasicResponse<{ task_id: string; message: string }>> {
+    const response = await this.api.post<BasicResponse<{ task_id: string; message: string }>>(
+      '/update',
+      {
+        version,
+        beta,
+      },
+    )
     return response.data
   }
 }

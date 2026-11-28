@@ -6,12 +6,26 @@ describe('inline persistence', () => {
     const state = useInlineSave()
     let reject!: (error: Error) => void
     let calls = 0
-    const pending = state.persist(() => {
-      calls++
-      return new Promise((_, fail) => { reject = fail })
-    }, 'saved', 'failed')
+    const pending = state.persist(
+      () => {
+        calls++
+        return new Promise((_, fail) => {
+          reject = fail
+        })
+      },
+      'saved',
+      'failed',
+    )
     expect(state.saving.value).toBe(true)
-    expect(await state.persist(async () => { calls++ }, 'saved', 'failed')).toBe(false)
+    expect(
+      await state.persist(
+        async () => {
+          calls++
+        },
+        'saved',
+        'failed',
+      ),
+    ).toBe(false)
     expect(calls).toBe(1)
     reject(new Error('network unavailable'))
     expect(await pending).toBe(false)

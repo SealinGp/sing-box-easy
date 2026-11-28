@@ -33,9 +33,7 @@ export function detectLocale(): Locale {
   } catch {
     // localStorage may be unavailable (private mode / SSR) — ignore.
   }
-  const fromNav = normalizeLocale(
-    typeof navigator !== 'undefined' ? navigator.language : null,
-  )
+  const fromNav = normalizeLocale(typeof navigator !== 'undefined' ? navigator.language : null)
   return fromNav ?? DEFAULT_LOCALE
 }
 

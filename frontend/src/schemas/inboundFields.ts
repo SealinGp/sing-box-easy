@@ -57,7 +57,12 @@ const BY_TYPE: { [T in InboundTypeName]: Partial<Record<InboundFieldKey<T>, Fiel
       placeholder: '172.19.0.1/30',
     },
     auto_route: { tier: 'typical', order: 20, default: true },
-    stack: { tier: 'typical', order: 30, control: 'select', options: ['mixed', 'system', 'gvisor'] },
+    stack: {
+      tier: 'typical',
+      order: 30,
+      control: 'select',
+      options: ['mixed', 'system', 'gvisor'],
+    },
     strict_route: { tier: 'typical', order: 40 },
     interface_name: { tier: 'advanced', order: 50, placeholder: 'tun0' },
     mtu: { tier: 'advanced', order: 60, placeholder: '9000' },

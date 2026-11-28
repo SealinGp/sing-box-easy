@@ -1,10 +1,35 @@
 import { describe, expect, test } from 'bun:test'
-import { columnCount, dealIntoColumns, displayName, latencyTier, sortMembers, stripFitsOneLine, tierShares, visibleGroups, withGroupDelays, withNodeDelay } from './proxyGroups'
+import {
+  columnCount,
+  dealIntoColumns,
+  displayName,
+  latencyTier,
+  sortMembers,
+  stripFitsOneLine,
+  tierShares,
+  visibleGroups,
+  withGroupDelays,
+  withNodeDelay,
+} from './proxyGroups'
 import type { RuntimeGroup, RuntimeMember } from '../types/runtime'
 
-const member = (name: string, delay: number, group = false): RuntimeMember => ({ name, delay, group, type: 'VLESS' })
-const group = (name: string, members: RuntimeMember[], now = members[0]?.name ?? ''): RuntimeGroup => ({
-  name, type: 'URLTest', now, delay: 0, switchable: false, members,
+const member = (name: string, delay: number, group = false): RuntimeMember => ({
+  name,
+  delay,
+  group,
+  type: 'VLESS',
+})
+const group = (
+  name: string,
+  members: RuntimeMember[],
+  now = members[0]?.name ?? '',
+): RuntimeGroup => ({
+  name,
+  type: 'URLTest',
+  now,
+  delay: 0,
+  switchable: false,
+  members,
 })
 
 describe('latencyTier', () => {
@@ -24,7 +49,9 @@ describe('latencyTier', () => {
 
 describe('displayName', () => {
   test('strips the fingerprint and subscription id from a subscription tag', () => {
-    expect(displayName('🇭🇰香港高速01|BGP|CMCU a1b2c3d4 | sub_0123456789abcdef0123456789abcdef')).toBe('🇭🇰香港高速01|BGP|CMCU')
+    expect(
+      displayName('🇭🇰香港高速01|BGP|CMCU a1b2c3d4 | sub_0123456789abcdef0123456789abcdef'),
+    ).toBe('🇭🇰香港高速01|BGP|CMCU')
     expect(displayName('新加坡 01 0f1e2d3c | sub_demo')).toBe('新加坡 01')
   })
   test('leaves hand-named outbounds alone, including ones containing a pipe', () => {
@@ -54,7 +81,10 @@ describe('sortMembers', () => {
 
 describe('visibleGroups', () => {
   const groups = [
-    group('自动选择', [member('香港 01 aaaaaaaa | sub_1', 40), member('日本 01 bbbbbbbb | sub_1', 80)]),
+    group('自动选择', [
+      member('香港 01 aaaaaaaa | sub_1', 40),
+      member('日本 01 bbbbbbbb | sub_1', 80),
+    ]),
     group('US', [member('美国 01 cccccccc | sub_2', 160)]),
   ]
   test('an empty query keeps everything', () => {
@@ -84,7 +114,10 @@ describe('withGroupDelays', () => {
     expect(before.members[0]!.delay).toBe(10)
   })
   test('a nested group member keeps its resolved delay', () => {
-    const before = { ...group('sel', [member('inner', 90, true), member('a', 10)], 'inner'), delay: 90 }
+    const before = {
+      ...group('sel', [member('inner', 90, true), member('a', 10)], 'inner'),
+      delay: 90,
+    }
     const after = withGroupDelays(before, { a: 15 })
     expect(after.members[0]!.delay).toBe(90)
     expect(after.delay).toBe(90)
@@ -138,7 +171,13 @@ describe('stripFitsOneLine', () => {
 
 describe('tierShares', () => {
   test('counts per tier, best first, with empty tiers left out', () => {
-    const members = [member('a', 100), member('b', 900), member('c', 0), member('d', 120), member('e', 0)]
+    const members = [
+      member('a', 100),
+      member('b', 900),
+      member('c', 0),
+      member('d', 120),
+      member('e', 0),
+    ]
     expect(tierShares(members)).toEqual([
       { tier: 'good', count: 2 },
       { tier: 'poor', count: 1 },
@@ -163,7 +202,11 @@ describe('columnCount', () => {
 
 describe('dealIntoColumns', () => {
   test('deals left to right so config order reads across the top', () => {
-    expect(dealIntoColumns([1, 2, 3, 4, 5, 6, 7], 3)).toEqual([[1, 4, 7], [2, 5], [3, 6]])
+    expect(dealIntoColumns([1, 2, 3, 4, 5, 6, 7], 3)).toEqual([
+      [1, 4, 7],
+      [2, 5],
+      [3, 6],
+    ])
   })
   test('one column keeps the order, and a bad count still yields one column', () => {
     expect(dealIntoColumns([1, 2, 3], 1)).toEqual([[1, 2, 3]])

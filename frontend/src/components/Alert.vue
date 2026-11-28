@@ -60,9 +60,17 @@ const iconColorClass = computed(() => {
 
 <template>
   <div :class="classes">
-    <component :is="icon" :class="['h-5 w-5 flex-shrink-0', iconColorClass]" />
+    <component
+      :is="icon"
+      :class="['h-5 w-5 flex-shrink-0', iconColorClass]"
+    />
     <div class="ml-3 flex-1">
-      <h3 v-if="title" class="text-sm font-medium mb-1">{{ title }}</h3>
+      <h3
+        v-if="title"
+        class="text-sm font-medium mb-1"
+      >
+        {{ title }}
+      </h3>
       <div class="text-sm">
         <slot />
       </div>

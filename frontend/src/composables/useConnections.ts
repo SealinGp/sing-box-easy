@@ -85,26 +85,40 @@ export function useConnections(enabled: Ref<boolean>, fallbackError: () => strin
           if (controller !== current) return
           connecting.value = false
           controller = null
-          if (enabled.value && workspaceActive.value) reconnectTimer = setTimeout(open, RECONNECT_DELAY_MS)
+          if (enabled.value && workspaceActive.value)
+            reconnectTimer = setTimeout(open, RECONNECT_DELAY_MS)
         },
       },
       current.signal,
     )
   }
 
-  watch([enabled, workspaceActive], ([on, active]) => {
-    if (!active) { close(); return }
-    if (on) {
-      open()
-      return
-    }
-    close()
-    // sing-box stopped: every connection it held is gone. They are filed as
-    // closed rather than dropped, since "what was open when it went down" is
-    // exactly what someone opens this page to find out.
-    if (previous.length > 0) apply([], Date.now(), { ...(totals.value ?? emptyTotals()), connections: 0, down_rate: 0, up_rate: 0 })
-    error.value = ''
-  }, { immediate: true })
+  watch(
+    [enabled, workspaceActive],
+    ([on, active]) => {
+      if (!active) {
+        close()
+        return
+      }
+      if (on) {
+        open()
+        return
+      }
+      close()
+      // sing-box stopped: every connection it held is gone. They are filed as
+      // closed rather than dropped, since "what was open when it went down" is
+      // exactly what someone opens this page to find out.
+      if (previous.length > 0)
+        apply([], Date.now(), {
+          ...(totals.value ?? emptyTotals()),
+          connections: 0,
+          down_rate: 0,
+          up_rate: 0,
+        })
+      error.value = ''
+    },
+    { immediate: true },
+  )
 
   onBeforeUnmount(close)
 

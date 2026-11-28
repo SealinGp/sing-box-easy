@@ -39,7 +39,9 @@ export class ApiService {
     this.client.interceptors.request.use(
       (config) => {
         const token = localStorage.getItem('sb_token')
-        console.log(`[api.ts Request] URL: ${config.url}, Token exists: ${!!token}, Token value: ${token ? token.slice(0, 10) + '...' : 'none'}`)
+        console.log(
+          `[api.ts Request] URL: ${config.url}, Token exists: ${!!token}, Token value: ${token ? token.slice(0, 10) + '...' : 'none'}`,
+        )
         if (token) {
           config.headers = config.headers || {}
           config.headers['Authorization'] = `Bearer ${token}`
@@ -50,7 +52,7 @@ export class ApiService {
       (error) => {
         console.error('[api.ts Request Error]', error)
         return Promise.reject(error)
-      }
+      },
     )
 
     // Throw ApiError on business-level failures so call sites only need
@@ -58,7 +60,9 @@ export class ApiService {
     this.client.interceptors.response.use(
       (response) => {
         const body = response.data
-        console.log(`[api.ts Response Success] URL: ${response.config.url}, Code: ${body?.code}, Msg: ${body?.msg}`)
+        console.log(
+          `[api.ts Response Success] URL: ${response.config.url}, Code: ${body?.code}, Msg: ${body?.msg}`,
+        )
 
         if (isBasicResponse(body) && body.code !== Code.Success) {
           console.warn(`[api.ts Response Business Error] Code: ${body.code}, Msg: ${body.msg}`)
@@ -68,12 +72,15 @@ export class ApiService {
 
             this.clearToken()
             if (!window.location.pathname.endsWith('/login')) {
-
-              console.warn(`[api.ts Response Business Error] Redirecting from ${window.location.pathname} to /login`)
+              console.warn(
+                `[api.ts Response Business Error] Redirecting from ${window.location.pathname} to /login`,
+              )
 
               window.location.href = '/login'
             } else {
-              console.warn('[api.ts Response Business Error] Already on login page, skipping redirect.')
+              console.warn(
+                '[api.ts Response Business Error] Already on login page, skipping redirect.',
+              )
             }
           }
           // Broken outbound references open the app-wide dialog, which can take
@@ -86,30 +93,47 @@ export class ApiService {
       },
       (error: AxiosError) => {
         const body = error.response?.data
-        console.error(`[api.ts Response Network/HTTP Error] URL: ${error.config?.url}, Status: ${error.response?.status}`, error)
+        console.error(
+          `[api.ts Response Network/HTTP Error] URL: ${error.config?.url}, Status: ${error.response?.status}`,
+          error,
+        )
         if (isBasicResponse(body)) {
-          console.warn(`[api.ts Response Network/HTTP Error BasicResponse] Code: ${body.code}, Msg: ${body.msg}`)
+          console.warn(
+            `[api.ts Response Network/HTTP Error BasicResponse] Code: ${body.code}, Msg: ${body.msg}`,
+          )
           if (body.code === Code.Unauthorized) {
-            console.warn('[api.ts Response Network/HTTP Error BasicResponse] Unauthorized. Clearing token.')
+            console.warn(
+              '[api.ts Response Network/HTTP Error BasicResponse] Unauthorized. Clearing token.',
+            )
             this.clearToken()
             if (!window.location.pathname.endsWith('/login')) {
-              console.warn(`[api.ts Response Network/HTTP Error BasicResponse] Redirecting from ${window.location.pathname} to /login`)
+              console.warn(
+                `[api.ts Response Network/HTTP Error BasicResponse] Redirecting from ${window.location.pathname} to /login`,
+              )
               window.location.href = '/login'
             } else {
-              console.warn('[api.ts Response Network/HTTP Error BasicResponse] Already on login page, skipping redirect.')
+              console.warn(
+                '[api.ts Response Network/HTTP Error BasicResponse] Already on login page, skipping redirect.',
+              )
             }
           }
           if (body.code === Code.ConfigError) reportConfigProblem(body.data, body.msg || '')
           return Promise.reject(new ApiError(body.code, body.msg || error.message, body.data))
         }
         if (error.response?.status === 401) {
-          console.warn('[api.ts Response Network/HTTP Error 401] Unauthorized status. Clearing token.')
+          console.warn(
+            '[api.ts Response Network/HTTP Error 401] Unauthorized status. Clearing token.',
+          )
           this.clearToken()
           if (!window.location.pathname.endsWith('/login')) {
-            console.warn(`[api.ts Response Network/HTTP Error 401] Redirecting from ${window.location.pathname} to /login`)
+            console.warn(
+              `[api.ts Response Network/HTTP Error 401] Redirecting from ${window.location.pathname} to /login`,
+            )
             window.location.href = '/login'
           } else {
-            console.warn('[api.ts Response Network/HTTP Error 401] Already on login page, skipping redirect.')
+            console.warn(
+              '[api.ts Response Network/HTTP Error 401] Already on login page, skipping redirect.',
+            )
           }
         }
         return Promise.reject(error)
@@ -141,7 +165,11 @@ export class ApiService {
     return this.client.post<T>(url, data, config)
   }
 
-  put<T>(url: string, data?: unknown, config?: { headers?: Record<string, string> }): Promise<{ data: T }> {
+  put<T>(
+    url: string,
+    data?: unknown,
+    config?: { headers?: Record<string, string> },
+  ): Promise<{ data: T }> {
     return this.client.put<T>(url, data, config)
   }
 
@@ -151,4 +179,3 @@ export class ApiService {
 }
 
 export const apiService = new ApiService()
-

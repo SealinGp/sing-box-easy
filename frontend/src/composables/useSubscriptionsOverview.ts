@@ -340,9 +340,7 @@ export function useSubscriptionsOverview() {
     plan.daysUntilExpiry !== null && plan.daysUntilExpiry <= 7
 
   const expiryTitle = (plan: PlanSummary) =>
-    plan.expiresLabel
-      ? `${t('overview.subscriptions.expires')}: ${plan.expiresLabel}`
-      : ''
+    plan.expiresLabel ? `${t('overview.subscriptions.expires')}: ${plan.expiresLabel}` : ''
 
   /**
    * Colour for a row's status line. Neutral while in flight — an update that has
@@ -362,5 +360,24 @@ export function useSubscriptionsOverview() {
 
   // Formats the count in the viewer's locale (e.g. Arabic-Indic digits).
   const formatCount = (value: number) => value.toLocaleString(locale.value)
-  return { subscriptions, loading, refreshing, updating, failed, loaded, rows, SUBSCRIPTIONS_ROUTE, loadProbe, updateOne, updateAll, healthDotClass, healthLabel, expiryLabel, expiryIsUrgent, expiryTitle, statusToneClass, formatCount }
+  return {
+    subscriptions,
+    loading,
+    refreshing,
+    updating,
+    failed,
+    loaded,
+    rows,
+    SUBSCRIPTIONS_ROUTE,
+    loadProbe,
+    updateOne,
+    updateAll,
+    healthDotClass,
+    healthLabel,
+    expiryLabel,
+    expiryIsUrgent,
+    expiryTitle,
+    statusToneClass,
+    formatCount,
+  }
 }

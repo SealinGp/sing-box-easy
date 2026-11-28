@@ -97,36 +97,71 @@ const missingObservation = computed(
     "
   >
     <div class="flex flex-wrap items-center gap-2">
-      <component :is="tone.icon" class="h-4 w-4 flex-shrink-0" :class="tone.text" />
+      <component
+        :is="tone.icon"
+        class="h-4 w-4 flex-shrink-0"
+        :class="tone.text"
+      />
       <span class="text-xs font-semibold w-12 text-gray-700 dark:text-gray-300">
         {{ $t(`dualStack.family.${family.family}`) }}
       </span>
 
       <!-- Claimed: what sing-box resolved. -->
-      <span v-if="family.tested" class="font-mono text-xs text-gray-700 dark:text-gray-300 break-all">
+      <span
+        v-if="family.tested"
+        class="font-mono text-xs text-gray-700 dark:text-gray-300 break-all"
+      >
         {{ family.tested }}
       </span>
-      <span v-else class="text-xs italic text-gray-400">—</span>
-      <span v-if="extraAddresses" class="text-[10px] text-gray-400">+{{ extraAddresses }}</span>
+      <span
+        v-else
+        class="text-xs italic text-gray-400"
+      >
+        —
+      </span>
+      <span
+        v-if="extraAddresses"
+        class="text-[10px] text-gray-400"
+      >
+        +{{ extraAddresses }}
+      </span>
 
-      <span class="text-[10px] px-1.5 py-0.5 rounded-pill" :class="tone.chip">
+      <span
+        class="text-[10px] px-1.5 py-0.5 rounded-pill"
+        :class="tone.chip"
+      >
         {{ $t(`dualStack.status.${family.status}`) }}
       </span>
-      <span v-if="family.dial?.status === 'reachable'" class="text-[10px] text-gray-400">
+      <span
+        v-if="family.dial?.status === 'reachable'"
+        class="text-[10px] text-gray-400"
+      >
         {{ family.dial.elapsed_ms }} ms
       </span>
 
       <!-- Predicted → observed. -->
       <template v-if="predicted || observed">
         <span class="ml-auto flex items-center gap-1.5 text-xs">
-          <span v-if="predicted" class="text-gray-500 dark:text-gray-400">
+          <span
+            v-if="predicted"
+            class="text-gray-500 dark:text-gray-400"
+          >
             {{ predicted }}
           </span>
-          <ArrowRightIcon v-if="predicted && observed" class="h-3 w-3 text-gray-400" />
-          <span v-if="observed" class="font-semibold text-gray-800 dark:text-gray-200">
+          <ArrowRightIcon
+            v-if="predicted && observed"
+            class="h-3 w-3 text-gray-400"
+          />
+          <span
+            v-if="observed"
+            class="font-semibold text-gray-800 dark:text-gray-200"
+          >
             {{ observed }}
           </span>
-          <span class="text-[10px] px-1.5 py-0.5 rounded-pill" :class="agreementClass">
+          <span
+            class="text-[10px] px-1.5 py-0.5 rounded-pill"
+            :class="agreementClass"
+          >
             {{ $t(`dualStack.agreement.${family.agreement}`) }}
           </span>
         </span>
@@ -134,7 +169,10 @@ const missingObservation = computed(
     </div>
 
     <!-- The loud case, spelled out rather than left to the two tags above. -->
-    <p v-if="disagrees" class="mt-1 text-xs text-red-700 dark:text-red-300">
+    <p
+      v-if="disagrees"
+      class="mt-1 text-xs text-red-700 dark:text-red-300"
+    >
       {{ $t('dualStack.differHelp', { predicted, observed }) }}
     </p>
 
@@ -153,11 +191,17 @@ const missingObservation = computed(
       {{ $t('dualStack.inexact') }}
     </p>
 
-    <p v-if="family.status === 'no_address'" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+    <p
+      v-if="family.status === 'no_address'"
+      class="mt-1 text-xs text-gray-500 dark:text-gray-400"
+    >
       {{ $t('dualStack.statusHelp.no_address') }}
     </p>
 
-    <p v-if="family.dns_error" class="mt-1 text-xs text-amber-700 dark:text-amber-300">
+    <p
+      v-if="family.dns_error"
+      class="mt-1 text-xs text-amber-700 dark:text-amber-300"
+    >
       {{ family.dns_error }}
     </p>
     <!--
@@ -173,7 +217,10 @@ const missingObservation = computed(
     >
       {{ family.dial.error }}
     </p>
-    <p v-if="missingObservation" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+    <p
+      v-if="missingObservation"
+      class="mt-1 text-xs text-gray-500 dark:text-gray-400"
+    >
       {{ $t('dualStack.noObservation') }}
     </p>
 
@@ -182,9 +229,16 @@ const missingObservation = computed(
       nothing about which node carried the bytes, which is usually the thing
       being asked.
     -->
-    <p v-if="family.observed?.via" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-      {{ $t('dualStack.via') }} <span class="font-mono">{{ family.observed.via }}</span>
-      <span v-if="family.observed.rule" class="ml-2 font-mono text-[10px] text-gray-400 break-all">
+    <p
+      v-if="family.observed?.via"
+      class="mt-1 text-xs text-gray-500 dark:text-gray-400"
+    >
+      {{ $t('dualStack.via') }}
+      <span class="font-mono">{{ family.observed.via }}</span>
+      <span
+        v-if="family.observed.rule"
+        class="ml-2 font-mono text-[10px] text-gray-400 break-all"
+      >
         {{ family.observed.rule }}
       </span>
     </p>

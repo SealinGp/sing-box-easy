@@ -30,11 +30,16 @@ export function startDragAutoScroll(source: HTMLElement): () => void {
     lastTime = time
     if (pointer) {
       for (const el of parents) {
-        const box = el === root
-          ? { top: 0, bottom: view!.innerHeight, left: 0, right: view!.innerWidth }
-          : el.getBoundingClientRect()
+        const box =
+          el === root
+            ? { top: 0, bottom: view!.innerHeight, left: 0, right: view!.innerWidth }
+            : el.getBoundingClientRect()
         if (pointer.x < box.left || pointer.x > box.right) continue
-        const speed = dragScrollSpeed(pointer.y, Math.max(0, box.top), Math.min(view!.innerHeight, box.bottom))
+        const speed = dragScrollSpeed(
+          pointer.y,
+          Math.max(0, box.top),
+          Math.min(view!.innerHeight, box.bottom),
+        )
         if (!speed) continue
         const before = el.scrollTop
         // Explicit instant scrolling also works when the app enables smooth scrolling.

@@ -17,8 +17,9 @@ const logConfig = ref<LogConfig>(defaults())
 const loading = ref(false)
 const loadError = ref('')
 const { saving, saveError, savedMessage, persist, clearSaveFeedback } = useInlineSave()
-const logLevelOptions = ['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'panic']
-  .map(level => ({ value: level, label: level.toUpperCase() }))
+const logLevelOptions = ['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'panic'].map(
+  (level) => ({ value: level, label: level.toUpperCase() }),
+)
 watch(logConfig, clearSaveFeedback, { deep: true })
 
 async function loadLog() {
@@ -29,11 +30,17 @@ async function loadLog() {
     logConfig.value = response.data || defaults()
   } catch (error) {
     loadError.value = error instanceof Error ? error.message : t('log.toast.loadFailed')
-  } finally { loading.value = false }
+  } finally {
+    loading.value = false
+  }
 }
 async function saveLog() {
   if (loading.value || loadError.value) return
-  await persist(() => logService.updateLog({ ...logConfig.value }), t('log.toast.savedOk'), t('log.toast.saveFailed'))
+  await persist(
+    () => logService.updateLog({ ...logConfig.value }),
+    t('log.toast.savedOk'),
+    t('log.toast.saveFailed'),
+  )
 }
 onMounted(loadLog)
 </script>
@@ -45,41 +52,114 @@ onMounted(loadLog)
       <p class="mt-2 text-sm text-text-secondary">{{ $t('log.subtitle') }}</p>
     </div>
     <div class="bg-bg-secondary p-4 rounded-surface shadow-surface">
-      <p v-if="loading" role="status" class="py-8 text-center text-text-secondary">{{ $t('log.loading') }}</p>
-      <div v-else-if="loadError" class="space-y-3">
-        <p role="alert" class="text-sm text-danger">{{ loadError }}</p>
-        <Button variant="secondary" @click="loadLog">{{ $t('common.refresh') }}</Button>
+      <p
+        v-if="loading"
+        role="status"
+        class="py-8 text-center text-text-secondary"
+      >
+        {{ $t('log.loading') }}
+      </p>
+      <div
+        v-else-if="loadError"
+        class="space-y-3"
+      >
+        <p
+          role="alert"
+          class="text-sm text-danger"
+        >
+          {{ loadError }}
+        </p>
+        <Button
+          variant="secondary"
+          @click="loadLog"
+        >
+          {{ $t('common.refresh') }}
+        </Button>
       </div>
-      <fieldset v-else :disabled="saving" class="min-w-0 space-y-4">
+      <fieldset
+        v-else
+        :disabled="saving"
+        class="min-w-0 space-y-4"
+      >
         <div class="flex items-center gap-2">
           <label class="flex items-center gap-2 text-sm font-medium">
-            <input v-model="logConfig.disabled" type="checkbox" class="h-4 w-4 accent-primary" />
+            <input
+              v-model="logConfig.disabled"
+              type="checkbox"
+              class="h-4 w-4 accent-primary"
+            />
             {{ $t('log.disabled.label') }}
           </label>
-          <FieldHelp :label="$t('log.disabled.label')" :text="$t('log.disabled.help')" />
+          <FieldHelp
+            :label="$t('log.disabled.label')"
+            :text="$t('log.disabled.help')"
+          />
         </div>
-        <Reveal :open="!logConfig.disabled"><div class="space-y-4 pt-1">
-          <div>
-            <div class="mb-1 flex items-center gap-1">
-              <label for="log-level" class="text-sm font-medium">{{ $t('log.level.label') }}</label>
-              <FieldHelp :label="$t('log.level.label')" :text="$t('log.level.help')" />
+        <Reveal :open="!logConfig.disabled">
+          <div class="space-y-4 pt-1">
+            <div>
+              <div class="mb-1 flex items-center gap-1">
+                <label
+                  for="log-level"
+                  class="text-sm font-medium"
+                >
+                  {{ $t('log.level.label') }}
+                </label>
+                <FieldHelp
+                  :label="$t('log.level.label')"
+                  :text="$t('log.level.help')"
+                />
+              </div>
+              <Select
+                input-id="log-level"
+                :aria-label="$t('log.level.label')"
+                :disabled="saving"
+                class="w-full"
+                v-model="logConfig.level"
+                :options="logLevelOptions"
+                optionLabel="label"
+                optionValue="value"
+              />
             </div>
-            <Select input-id="log-level" :aria-label="$t('log.level.label')" :disabled="saving" class="w-full" v-model="logConfig.level"
-              :options="logLevelOptions" optionLabel="label" optionValue="value" />
+            <Input
+              v-model="logConfig.output"
+              :label="$t('log.output.label')"
+              :hint="$t('log.output.help')"
+              placeholder="/var/log/sing-box.log"
+            />
+            <div class="flex items-center gap-2">
+              <label class="flex items-center gap-2 text-sm font-medium">
+                <input
+                  v-model="logConfig.timestamp"
+                  type="checkbox"
+                  class="h-4 w-4 accent-primary"
+                />
+                {{ $t('log.timestamp.label') }}
+              </label>
+              <FieldHelp
+                :label="$t('log.timestamp.label')"
+                :text="$t('log.timestamp.help')"
+              />
+            </div>
           </div>
-          <Input v-model="logConfig.output" :label="$t('log.output.label')" :hint="$t('log.output.help')" placeholder="/var/log/sing-box.log" />
-          <div class="flex items-center gap-2">
-            <label class="flex items-center gap-2 text-sm font-medium">
-              <input v-model="logConfig.timestamp" type="checkbox" class="h-4 w-4 accent-primary" />
-              {{ $t('log.timestamp.label') }}
-            </label>
-            <FieldHelp :label="$t('log.timestamp.label')" :text="$t('log.timestamp.help')" />
-          </div>
-        </div></Reveal>
+        </Reveal>
         <div class="flex flex-wrap items-center gap-3 border-t border-border pt-4">
-          <Button variant="secondary" @click="logConfig = defaults()">{{ $t('log.resetDefaults') }}</Button>
-          <SaveFeedback :error="saveError" :message="savedMessage" />
-          <Button :loading="saving" @click="saveLog">{{ $t('log.saveConfig') }}</Button>
+          <Button
+            variant="secondary"
+            @click="logConfig = defaults()"
+          >
+            {{ $t('log.resetDefaults') }}
+          </Button>
+          <SaveFeedback
+            :error="saveError"
+            :message="savedMessage"
+          />
+          <Button
+            :loading="saving"
+            @click="saveLog"
+          >
+            {{ $t('log.saveConfig') }}
+          </Button>
         </div>
       </fieldset>
     </div>

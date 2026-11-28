@@ -5,7 +5,8 @@ import { readQueryTypes, writeQueryTypes } from './dnsQueryType'
 export type DNSRuleDraft = Record<string, any>
 const conditions = ['rule_set', 'domain', 'domain_suffix', 'domain_keyword', 'geosite']
 const records = ['answer', 'ns', 'extra']
-const list = (value: unknown): unknown[] => value == null ? [] : Array.isArray(value) ? value : [value]
+const list = (value: unknown): unknown[] =>
+  value == null ? [] : Array.isArray(value) ? value : [value]
 
 /** Detach every nested value from the live configuration before editing. */
 export function readDNSRuleDraft(rule: DNSRuleDraft): DNSRuleDraft {
@@ -32,6 +33,12 @@ export function writeDNSRuleDraft(draft: DNSRuleDraft): DNSRuleDraft {
 }
 
 export function invalidDNSConditionGroup(rule: DNSRuleDraft, child = false): boolean {
-  if (rule.type !== 'logical') return child && !dnsConditionKeys(rule).some(key => isFieldFilled(rule[key]))
-  return !['and', 'or'].includes(rule.mode) || !Array.isArray(rule.rules) || !rule.rules.length || rule.rules.some((nested: DNSRuleDraft) => invalidDNSConditionGroup(nested, true))
+  if (rule.type !== 'logical')
+    return child && !dnsConditionKeys(rule).some((key) => isFieldFilled(rule[key]))
+  return (
+    !['and', 'or'].includes(rule.mode) ||
+    !Array.isArray(rule.rules) ||
+    !rule.rules.length ||
+    rule.rules.some((nested: DNSRuleDraft) => invalidDNSConditionGroup(nested, true))
+  )
 }

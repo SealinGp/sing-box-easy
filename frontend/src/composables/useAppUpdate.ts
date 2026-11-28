@@ -1,6 +1,12 @@
 import { computed, readonly, ref } from 'vue'
 import { versionService } from '../services'
-import type { IpkPlan, ReleaseInfo, SelfUpdateInfo, UpdateTask, VersionStatus } from '../types/version'
+import type {
+  IpkPlan,
+  ReleaseInfo,
+  SelfUpdateInfo,
+  UpdateTask,
+  VersionStatus,
+} from '../types/version'
 import { packageInstallFailureText, packageInstallVerdict } from '../utils/packageInstall'
 
 /**
@@ -84,7 +90,14 @@ export function useAppUpdate() {
    * so the UI behaves as before until the backend says otherwise.
    */
   const selfUpdate = computed<SelfUpdateInfo>(
-    () => status.value?.self_update ?? { method: 'tarball', automatic: true, architecture: '', feed_provides: false, feed_known: false },
+    () =>
+      status.value?.self_update ?? {
+        method: 'tarball',
+        automatic: true,
+        architecture: '',
+        feed_provides: false,
+        feed_known: false,
+      },
   )
 
   /** True when opkg owns this install, so updates go through a package. */
@@ -242,7 +255,8 @@ export function useAppUpdate() {
         if (next.status === 'completed') {
           phase.value = next.plan ? 'prepared' : 'failed'
           if (!next.plan) {
-            errorMessage.value = 'The package finished downloading but no install command was returned.'
+            errorMessage.value =
+              'The package finished downloading but no install command was returned.'
             return
           }
           // An unverified package is never installed unattended — stop on the

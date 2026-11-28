@@ -51,7 +51,10 @@ export function useRuntimeProxies(enabled: Ref<boolean>, fallbackError: () => st
     }
   }
 
-  const replaceGroup = (name: string, update: (group: RuntimeProxies['groups'][number]) => RuntimeProxies['groups'][number]) => {
+  const replaceGroup = (
+    name: string,
+    update: (group: RuntimeProxies['groups'][number]) => RuntimeProxies['groups'][number],
+  ) => {
     if (!view.value) return
     view.value = {
       ...view.value,
@@ -101,7 +104,8 @@ export function useRuntimeProxies(enabled: Ref<boolean>, fallbackError: () => st
     testingNodes.value = new Set([...testingNodes.value, name])
     try {
       const { data } = await runtimeService.testNode(name)
-      if (view.value) view.value = { ...view.value, groups: withNodeDelay(view.value.groups, name, data.delay) }
+      if (view.value)
+        view.value = { ...view.value, groups: withNodeDelay(view.value.groups, name, data.delay) }
     } finally {
       testingNodes.value = new Set([...testingNodes.value].filter((node) => node !== name))
     }
@@ -137,25 +141,53 @@ export function useRuntimeProxies(enabled: Ref<boolean>, fallbackError: () => st
     timer = setInterval(() => {
       // A background tab learns nothing from a refresh, and a test in flight
       // must not have its results overwritten by a stale list.
-      if (document.hidden || testing.value.size > 0 || testingNodes.value.size > 0 || switching.value) return
+      if (
+        document.hidden ||
+        testing.value.size > 0 ||
+        testingNodes.value.size > 0 ||
+        switching.value
+      )
+        return
       void load(true)
     }, REFRESH_MS)
   }
 
-  watch([enabled, workspaceActive], ([on, active]) => {
-    if (!active) { stop(); generation++; loading.value = false; return }
-    if (on) {
-      start()
-    } else {
-      stop()
-      generation++
-      view.value = null
-      error.value = ''
-      loading.value = false
-    }
-  }, { immediate: true })
+  watch(
+    [enabled, workspaceActive],
+    ([on, active]) => {
+      if (!active) {
+        stop()
+        generation++
+        loading.value = false
+        return
+      }
+      if (on) {
+        start()
+      } else {
+        stop()
+        generation++
+        view.value = null
+        error.value = ''
+        loading.value = false
+      }
+    },
+    { immediate: true },
+  )
 
   onBeforeUnmount(stop)
 
-  return { view, loading, error, testing, testingNodes, testingAll, switching, load, select, testGroup, testNode, testAll }
+  return {
+    view,
+    loading,
+    error,
+    testing,
+    testingNodes,
+    testingAll,
+    switching,
+    load,
+    select,
+    testGroup,
+    testNode,
+    testAll,
+  }
 }

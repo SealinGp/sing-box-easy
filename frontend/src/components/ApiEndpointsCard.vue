@@ -23,11 +23,7 @@ import {
   isLinkBlockedBySecret,
   resolveControllerEndpoint,
 } from '../utils/clashDashboardUrl'
-import {
-  ArrowTopRightOnSquareIcon,
-  Cog6ToothIcon,
-  LockClosedIcon,
-} from '@heroicons/vue/24/outline'
+import { ArrowTopRightOnSquareIcon, Cog6ToothIcon, LockClosedIcon } from '@heroicons/vue/24/outline'
 
 const CLASH_ROUTE = '/dashboard/experimental/clash-api'
 const V2RAY_ROUTE = '/dashboard/experimental/v2ray-api'
@@ -96,15 +92,23 @@ onMounted(load)
       </RouterLink>
     </div>
 
-    <div v-if="loading" class="flex items-center justify-center py-6">
+    <div
+      v-if="loading"
+      class="flex items-center justify-center py-6"
+    >
       <div class="animate-spin rounded-pill h-6 w-6 border-b-2 border-primary-600"></div>
     </div>
 
-    <div v-else class="space-y-4">
+    <div
+      v-else
+      class="space-y-4"
+    >
       <!-- ── Clash API ─────────────────────────────────────────────────── -->
       <section class="space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
+          <span
+            class="text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500"
+          >
             {{ $t('overview.apis.clash') }}
           </span>
           <span
@@ -121,7 +125,10 @@ onMounted(load)
           <p class="font-mono text-sm text-gray-900 dark:text-gray-100 break-all">
             {{ controllerLabel }}
           </p>
-          <p v-if="defaultMode" class="text-xs text-gray-500 dark:text-gray-400">
+          <p
+            v-if="defaultMode"
+            class="text-xs text-gray-500 dark:text-gray-400"
+          >
             {{ $t('overview.apis.mode', { mode: defaultMode }) }}
           </p>
 
@@ -134,7 +141,9 @@ onMounted(load)
             class="inline-flex w-full items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-control bg-primary-600 text-white hover:bg-primary-700 transition-colors"
           >
             <ArrowTopRightOnSquareIcon class="h-4 w-4" />
-            {{ hasDashboard ? $t('overview.apis.openDashboard') : $t('overview.apis.openController') }}
+            {{
+              hasDashboard ? $t('overview.apis.openDashboard') : $t('overview.apis.openController')
+            }}
           </a>
 
           <!--
@@ -142,14 +151,23 @@ onMounted(load)
             dashboard: sing-box wants an Authorization header that a navigation
             cannot send, so any URL here would land on 401.
           -->
-          <p v-else-if="blockedBySecret" class="text-xs text-amber-600 dark:text-amber-400">
+          <p
+            v-else-if="blockedBySecret"
+            class="text-xs text-amber-600 dark:text-amber-400"
+          >
             {{ $t('experimental.clash.secretBlocksDirectLink') }}
           </p>
         </template>
 
-        <p v-else class="text-xs text-gray-500 dark:text-gray-400">
+        <p
+          v-else
+          class="text-xs text-gray-500 dark:text-gray-400"
+        >
           {{ $t('overview.apis.clashUnset') }}
-          <RouterLink :to="CLASH_ROUTE" class="text-primary-600 dark:text-primary-400 hover:underline">
+          <RouterLink
+            :to="CLASH_ROUTE"
+            class="text-primary-600 dark:text-primary-400 hover:underline"
+          >
             {{ $t('overview.apis.configure') }}
           </RouterLink>
         </p>
@@ -158,28 +176,42 @@ onMounted(load)
       <!-- ── V2Ray API ─────────────────────────────────────────────────── -->
       <section class="space-y-1 border-t border-gray-200 dark:border-gray-700 pt-3">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
+          <span
+            class="text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500"
+          >
             {{ $t('overview.apis.v2ray') }}
           </span>
           <span
             v-if="v2rayListen"
             class="text-[11px]"
-            :class="v2rayStats ? 'text-green-600 dark:text-green-400' : 'text-gray-400 dark:text-gray-500'"
+            :class="
+              v2rayStats ? 'text-green-600 dark:text-green-400' : 'text-gray-400 dark:text-gray-500'
+            "
           >
             {{ v2rayStats ? $t('overview.apis.statsOn') : $t('overview.apis.statsOff') }}
           </span>
         </div>
 
         <template v-if="v2rayListen">
-          <p class="font-mono text-sm text-gray-900 dark:text-gray-100 break-all">{{ v2rayListen }}</p>
+          <p class="font-mono text-sm text-gray-900 dark:text-gray-100 break-all">
+            {{ v2rayListen }}
+          </p>
           <!-- No link on purpose: the V2Ray API is gRPC, so a browser cannot
                open it the way it opens the Clash dashboard. -->
-          <p class="text-xs text-gray-500 dark:text-gray-400">{{ $t('overview.apis.v2rayHint') }}</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400">
+            {{ $t('overview.apis.v2rayHint') }}
+          </p>
         </template>
 
-        <p v-else class="text-xs text-gray-500 dark:text-gray-400">
+        <p
+          v-else
+          class="text-xs text-gray-500 dark:text-gray-400"
+        >
           {{ $t('overview.apis.v2rayUnset') }}
-          <RouterLink :to="V2RAY_ROUTE" class="text-primary-600 dark:text-primary-400 hover:underline">
+          <RouterLink
+            :to="V2RAY_ROUTE"
+            class="text-primary-600 dark:text-primary-400 hover:underline"
+          >
             {{ $t('overview.apis.configure') }}
           </RouterLink>
         </p>

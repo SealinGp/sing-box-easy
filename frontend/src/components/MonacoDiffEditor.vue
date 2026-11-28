@@ -55,12 +55,12 @@ watch(
   () => {
     disposeModels()
     buildModels()
-  }
+  },
 )
 
 watch(
   () => props.theme,
-  (t) => monaco.editor.setTheme(t)
+  (t) => monaco.editor.setTheme(t),
 )
 
 onBeforeUnmount(() => {
@@ -70,5 +70,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="container" class="w-full h-full min-h-[300px]"></div>
+  <div
+    ref="container"
+    class="w-full h-full min-h-[300px]"
+  ></div>
 </template>

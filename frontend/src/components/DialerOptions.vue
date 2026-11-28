@@ -7,7 +7,6 @@ import { Select } from '../volt'
 import { useOutboundsStore } from '../stores/outbounds'
 import { storeToRefs } from 'pinia'
 
-
 interface Props {
   modelValue: any
   showAdvanced?: boolean
@@ -15,7 +14,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  showAdvanced: false
+  showAdvanced: false,
 })
 
 const emit = defineEmits<{
@@ -47,10 +46,10 @@ const { outbounds } = storeToRefs(outboundsStore)
 // Generate detour options from outbounds (excluding current if editing)
 const detourOptions = computed(() => {
   return outbounds.value
-    .filter(ob => ob.tag !== props.currentTag) // Exclude current outbound to prevent self-reference
-    .map(ob => ({
+    .filter((ob) => ob.tag !== props.currentTag) // Exclude current outbound to prevent self-reference
+    .map((ob) => ({
       label: `${ob.tag} (${ob.type})`,
-      value: ob.tag
+      value: ob.tag,
     }))
 })
 
@@ -58,74 +57,74 @@ const detourOptions = computed(() => {
 const updateField = (field: keyof DialerOptions, value: any) => {
   emit('update:modelValue', {
     ...props.modelValue,
-    [field]: value || undefined
+    [field]: value || undefined,
   })
 }
 
 // Computed properties for individual fields
 const detour = computed({
   get: () => props.modelValue?.detour || '',
-  set: (val) => updateField('detour', val)
+  set: (val) => updateField('detour', val),
 })
 
 const bindInterface = computed({
   get: () => props.modelValue?.bind_interface || '',
-  set: (val) => updateField('bind_interface', val)
+  set: (val) => updateField('bind_interface', val),
 })
 
 const inet4BindAddress = computed({
   get: () => props.modelValue?.inet4_bind_address || '',
-  set: (val) => updateField('inet4_bind_address', val)
+  set: (val) => updateField('inet4_bind_address', val),
 })
 
 const inet6BindAddress = computed({
   get: () => props.modelValue?.inet6_bind_address || '',
-  set: (val) => updateField('inet6_bind_address', val)
+  set: (val) => updateField('inet6_bind_address', val),
 })
 
 const protectPath = computed({
   get: () => props.modelValue?.protect_path || '',
-  set: (val) => updateField('protect_path', val)
+  set: (val) => updateField('protect_path', val),
 })
 
 const routingMark = computed({
   get: () => props.modelValue?.routing_mark || '',
-  set: (val) => updateField('routing_mark', val ? parseInt(val) : undefined)
+  set: (val) => updateField('routing_mark', val ? parseInt(val) : undefined),
 })
 
 const reuseAddr = computed({
   get: () => props.modelValue?.reuse_addr || false,
-  set: (val) => updateField('reuse_addr', val)
+  set: (val) => updateField('reuse_addr', val),
 })
 
 const connectTimeout = computed({
   get: () => props.modelValue?.connect_timeout || '',
-  set: (val) => updateField('connect_timeout', val)
+  set: (val) => updateField('connect_timeout', val),
 })
 
 const tcpFastOpen = computed({
   get: () => props.modelValue?.tcp_fast_open || false,
-  set: (val) => updateField('tcp_fast_open', val)
+  set: (val) => updateField('tcp_fast_open', val),
 })
 
 const tcpMultiPath = computed({
   get: () => props.modelValue?.tcp_multi_path || false,
-  set: (val) => updateField('tcp_multi_path', val)
+  set: (val) => updateField('tcp_multi_path', val),
 })
 
 const udpFragment = computed({
   get: () => props.modelValue?.udp_fragment,
-  set: (val) => updateField('udp_fragment', val === '' ? undefined : val)
+  set: (val) => updateField('udp_fragment', val === '' ? undefined : val),
 })
 
 const domainStrategy = computed({
   get: () => props.modelValue?.domain_strategy || '',
-  set: (val) => updateField('domain_strategy', val)
+  set: (val) => updateField('domain_strategy', val),
 })
 
 const fallbackDelay = computed({
   get: () => props.modelValue?.fallback_delay || '',
-  set: (val) => updateField('fallback_delay', val)
+  set: (val) => updateField('fallback_delay', val),
 })
 </script>
 
@@ -135,7 +134,9 @@ const fallbackDelay = computed({
     <div class="border-t border-gray-200 dark:border-gray-700 pt-4">
       <h4 class="text-sm font-medium text-gray-900 dark:text-gray-100 mb-3">
         {{ $t('dialer.title') }}
-        <span class="text-xs text-gray-500 dark:text-gray-400 ml-2">{{ $t('dialer.optional') }}</span>
+        <span class="text-xs text-gray-500 dark:text-gray-400 ml-2">
+          {{ $t('dialer.optional') }}
+        </span>
       </h4>
     </div>
 
@@ -146,7 +147,10 @@ const fallbackDelay = computed({
           {{ $t('dialer.detour.label') }}
           <span class="text-xs text-gray-500 ml-1">{{ $t('dialer.detour.hint') }}</span>
         </label>
-        <Select class="w-full" optionLabel="label" optionValue="value"
+        <Select
+          class="w-full"
+          optionLabel="label"
+          optionValue="value"
           v-if="detourOptions.length > 0"
           v-model="detour"
           :options="detourOptions"
@@ -156,7 +160,10 @@ const fallbackDelay = computed({
           :filterPlaceholder="$t('dialer.detour.searchPlaceholder')"
           :emptyFilterMessage="$t('dialer.detour.noOptions')"
         />
-        <div v-else class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-control bg-gray-50 dark:bg-gray-800">
+        <div
+          v-else
+          class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-control bg-gray-50 dark:bg-gray-800"
+        >
           <p class="text-sm text-gray-500 dark:text-gray-400">{{ $t('dialer.detour.none') }}</p>
         </div>
         <p class="mt-1 text-xs text-gray-500">{{ $t('dialer.detour.help') }}</p>
@@ -221,8 +228,13 @@ const fallbackDelay = computed({
     </div>
 
     <!-- Advanced Options (Collapsible) -->
-    <details v-if="showAdvanced" class="border-t border-gray-200 dark:border-gray-700 pt-4">
-      <summary class="cursor-pointer text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100">
+    <details
+      v-if="showAdvanced"
+      class="border-t border-gray-200 dark:border-gray-700 pt-4"
+    >
+      <summary
+        class="cursor-pointer text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100"
+      >
         {{ $t('dialer.advanced') }}
       </summary>
 

@@ -11,13 +11,16 @@ export class DashboardService {
   async downloadDashboard(
     targetDir?: string,
     downloadURL?: string,
-    proxy?: string
+    proxy?: string,
   ): Promise<BasicResponse<{ task_id: string; message: string }>> {
-    const response = await this.api.post<BasicResponse<{ task_id: string; message: string }>>('/dashboard/download', {
-      target_dir: targetDir,
-      download_url: downloadURL,
-      proxy: proxy,
-    })
+    const response = await this.api.post<BasicResponse<{ task_id: string; message: string }>>(
+      '/dashboard/download',
+      {
+        target_dir: targetDir,
+        download_url: downloadURL,
+        proxy: proxy,
+      },
+    )
     return response.data
   }
 
@@ -27,14 +30,15 @@ export class DashboardService {
   }
 
   async getDashboardStatus(): Promise<BasicResponse<{ installed: boolean; path: string }>> {
-    const response = await this.api.get<BasicResponse<{ installed: boolean; path: string }>>('/dashboard/status')
+    const response =
+      await this.api.get<BasicResponse<{ installed: boolean; path: string }>>('/dashboard/status')
     return response.data
   }
 
   async uploadDashboard(
     file: File,
     targetDir?: string,
-    folderName?: string
+    folderName?: string,
   ): Promise<BasicResponse<{ task_id: string; message: string }>> {
     const formData = new FormData()
     formData.append('file', file)
@@ -53,7 +57,7 @@ export class DashboardService {
           'Content-Type': 'multipart/form-data',
         },
         timeout: 60000,
-      }
+      },
     )
     return response.data
   }

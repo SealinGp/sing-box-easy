@@ -9,7 +9,8 @@ export class TemplateService {
   }
 
   async getDefaultRuleSets(): Promise<BasicResponse<{ rule_sets: RuleSet[] }>> {
-    const response = await this.api.get<BasicResponse<{ rule_sets: RuleSet[] }>>('/templates/rule-sets')
+    const response =
+      await this.api.get<BasicResponse<{ rule_sets: RuleSet[] }>>('/templates/rule-sets')
     return response.data
   }
 }

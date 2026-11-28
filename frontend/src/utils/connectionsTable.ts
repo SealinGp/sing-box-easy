@@ -13,22 +13,61 @@
 import type { ConnectionRow } from '../types/runtime'
 
 export type ColumnKey =
-  | 'source' | 'sourcePort' | 'host' | 'destinationIp' | 'network' | 'inbound'
-  | 'rule' | 'chain' | 'downRate' | 'upRate' | 'download' | 'upload' | 'duration' | 'start'
+  | 'source'
+  | 'sourcePort'
+  | 'host'
+  | 'destinationIp'
+  | 'network'
+  | 'inbound'
+  | 'rule'
+  | 'chain'
+  | 'downRate'
+  | 'upRate'
+  | 'download'
+  | 'upload'
+  | 'duration'
+  | 'start'
 
 /** Every column, in the order the settings dialog offers them. */
 export const ALL_COLUMNS: readonly ColumnKey[] = [
-  'source', 'sourcePort', 'host', 'destinationIp', 'network', 'inbound',
-  'rule', 'chain', 'downRate', 'upRate', 'download', 'upload', 'duration', 'start',
+  'source',
+  'sourcePort',
+  'host',
+  'destinationIp',
+  'network',
+  'inbound',
+  'rule',
+  'chain',
+  'downRate',
+  'upRate',
+  'download',
+  'upload',
+  'duration',
+  'start',
 ]
 
 export const DEFAULT_COLUMNS: readonly ColumnKey[] = [
-  'source', 'host', 'network', 'rule', 'chain', 'downRate', 'upRate', 'download', 'upload', 'duration',
+  'source',
+  'host',
+  'network',
+  'rule',
+  'chain',
+  'downRate',
+  'upRate',
+  'download',
+  'upload',
+  'duration',
 ]
 
 /** Numeric columns are right-aligned and sort descending first. */
 export const NUMERIC_COLUMNS: ReadonlySet<ColumnKey> = new Set([
-  'sourcePort', 'downRate', 'upRate', 'download', 'upload', 'duration', 'start',
+  'sourcePort',
+  'downRate',
+  'upRate',
+  'download',
+  'upload',
+  'duration',
+  'start',
 ])
 
 /** Bounded so a busy router's history cannot grow without limit in a tab left open. */
@@ -93,7 +132,11 @@ export function normalizeSettings(raw: unknown): TableSettings {
 }
 
 /** Moves `key` one step left (-1) or right (+1). Returns a new array. */
-export function moveColumn(columns: readonly ColumnKey[], key: ColumnKey, step: -1 | 1): ColumnKey[] {
+export function moveColumn(
+  columns: readonly ColumnKey[],
+  key: ColumnKey,
+  step: -1 | 1,
+): ColumnKey[] {
   const from = columns.indexOf(key)
   const to = from + step
   if (from < 0 || to < 0 || to >= columns.length) return [...columns]
@@ -106,7 +149,11 @@ export function moveColumn(columns: readonly ColumnKey[], key: ColumnKey, step: 
 }
 
 /** Moves `key` to where `target` currently sits (drag and drop). Returns a new array. */
-export function placeColumn(columns: readonly ColumnKey[], key: ColumnKey, target: ColumnKey): ColumnKey[] {
+export function placeColumn(
+  columns: readonly ColumnKey[],
+  key: ColumnKey,
+  target: ColumnKey,
+): ColumnKey[] {
   if (key === target || !columns.includes(key) || !columns.includes(target)) return [...columns]
   const targetIndex = columns.indexOf(target)
   const without = columns.filter((column) => column !== key)
@@ -135,7 +182,10 @@ export function trackFrame(
 
   return {
     active: frame.map((row) => ({ ...row, closed: false, closedAt: 0 })),
-    closed: justClosed.length > 0 ? [...justClosed, ...previousClosed].slice(0, CLOSED_LIMIT) : [...previousClosed],
+    closed:
+      justClosed.length > 0
+        ? [...justClosed, ...previousClosed].slice(0, CLOSED_LIMIT)
+        : [...previousClosed],
   }
 }
 
@@ -146,7 +196,7 @@ export function exitOf(row: ConnectionRow): string {
 
 /** The node actually dialled, when it differs from the exit. */
 export function leafOf(row: ConnectionRow): string {
-  return row.chains.length > 1 ? row.chains[row.chains.length - 1] ?? '' : ''
+  return row.chains.length > 1 ? (row.chains[row.chains.length - 1] ?? '') : ''
 }
 
 /** What the host column shows: the sniffed/requested name, else the address. */
@@ -161,22 +211,41 @@ export function durationOf(row: TrackedConnection, now: number): number {
   return Math.max(0, Math.floor((end - row.start) / 1000))
 }
 
-export function sortValue(row: TrackedConnection, key: ColumnKey, labels: Record<string, string>, now: number): number | string {
+export function sortValue(
+  row: TrackedConnection,
+  key: ColumnKey,
+  labels: Record<string, string>,
+  now: number,
+): number | string {
   switch (key) {
-    case 'source': return labels[row.source_ip] || row.source_ip
-    case 'sourcePort': return Number(row.source_port) || 0
-    case 'host': return hostOf(row)
-    case 'destinationIp': return row.destination_ip
-    case 'network': return row.network
-    case 'inbound': return row.inbound
-    case 'rule': return row.rule
-    case 'chain': return exitOf(row)
-    case 'downRate': return row.down_rate
-    case 'upRate': return row.up_rate
-    case 'download': return row.download
-    case 'upload': return row.upload
-    case 'duration': return durationOf(row, now)
-    case 'start': return row.start
+    case 'source':
+      return labels[row.source_ip] || row.source_ip
+    case 'sourcePort':
+      return Number(row.source_port) || 0
+    case 'host':
+      return hostOf(row)
+    case 'destinationIp':
+      return row.destination_ip
+    case 'network':
+      return row.network
+    case 'inbound':
+      return row.inbound
+    case 'rule':
+      return row.rule
+    case 'chain':
+      return exitOf(row)
+    case 'downRate':
+      return row.down_rate
+    case 'upRate':
+      return row.up_rate
+    case 'download':
+      return row.download
+    case 'upload':
+      return row.upload
+    case 'duration':
+      return durationOf(row, now)
+    case 'start':
+      return row.start
   }
 }
 
@@ -209,7 +278,11 @@ export interface ViewOptions {
 }
 
 /** The rows a tab draws from, before search and sort. */
-export function poolFor(tab: ConnectionTab, active: readonly TrackedConnection[], closed: readonly TrackedConnection[]): TrackedConnection[] {
+export function poolFor(
+  tab: ConnectionTab,
+  active: readonly TrackedConnection[],
+  closed: readonly TrackedConnection[],
+): TrackedConnection[] {
   if (tab === 'active') return [...active]
   if (tab === 'closed') return [...closed]
   return [...active, ...closed]
@@ -224,17 +297,26 @@ export function viewRows(
   const rows = poolFor(options.tab, active, closed).filter((row) => {
     if (options.source && row.source_ip !== options.source) return false
     if (!matches) return true
-    return matches([
-      row.source_ip, options.labels[row.source_ip] ?? '', row.host, row.destination_ip,
-      row.rule, row.chains.join(' '), row.network, row.inbound,
-    ].join(' '))
+    return matches(
+      [
+        row.source_ip,
+        options.labels[row.source_ip] ?? '',
+        row.host,
+        row.destination_ip,
+        row.rule,
+        row.chains.join(' '),
+        row.network,
+        row.inbound,
+      ].join(' '),
+    )
   })
 
   const direction = options.ascending ? 1 : -1
   return rows.sort((a, b) => {
     const x = sortValue(a, options.sortKey, options.labels, options.now)
     const y = sortValue(b, options.sortKey, options.labels, options.now)
-    const order = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y))
+    const order =
+      typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y))
     // The id breaks ties so equal rows do not swap places every second.
     return order !== 0 ? order * direction : a.id.localeCompare(b.id)
   })
@@ -247,7 +329,10 @@ export interface SourceOption {
 }
 
 /** Devices holding connections in `rows`, ordered by address. */
-export function sourceOptions(rows: readonly ConnectionRow[], labels: Record<string, string>): SourceOption[] {
+export function sourceOptions(
+  rows: readonly ConnectionRow[],
+  labels: Record<string, string>,
+): SourceOption[] {
   const counts = new Map<string, number>()
   for (const row of rows) counts.set(row.source_ip, (counts.get(row.source_ip) ?? 0) + 1)
   return [...counts.entries()]
@@ -259,6 +344,7 @@ export function sourceOptions(rows: readonly ConnectionRow[], labels: Record<str
 export function formatDuration(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return '—'
   if (seconds < 60) return `${seconds}s`
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, '0')}s`
+  if (seconds < 3600)
+    return `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, '0')}s`
   return `${Math.floor(seconds / 3600)}h ${String(Math.floor((seconds % 3600) / 60)).padStart(2, '0')}m`
 }

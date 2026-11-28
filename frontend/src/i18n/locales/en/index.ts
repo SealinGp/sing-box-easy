@@ -46,7 +46,7 @@ export default {
   deploymentProfile,
   orphanSubscriptions,
   localRules,
- managed,
+  managed,
   lab,
   common,
   workspace,

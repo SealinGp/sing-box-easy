@@ -9,7 +9,11 @@ import { useDNSStore } from '../stores/dns'
 import { useRouteStore } from '../stores/route'
 import { storeToRefs } from 'pinia'
 import { findOrphanRespondRules } from '../utils/parallelResolve'
-import { readDNSRuleDraft, writeDNSRuleDraft, invalidDNSConditionGroup } from '../utils/dnsRuleDraft'
+import {
+  readDNSRuleDraft,
+  writeDNSRuleDraft,
+  invalidDNSConditionGroup,
+} from '../utils/dnsRuleDraft'
 import {
   actionOf,
   applyActionDefaults,
@@ -99,8 +103,6 @@ export function useDNSRules() {
     currentRule.value = applyActionDefaults(pruned, action)
   }
 
-
-
   // Delete confirmation
   const showDeleteConfirm = ref(false)
   const deletingIndex = ref(-1)
@@ -118,7 +120,7 @@ export function useDNSRules() {
         severity: 'error',
         summary: t('common.error'),
         detail: err.message || t('dns.rules.toast.fetchFailed'),
-        life: 3000
+        life: 3000,
       })
     } finally {
       loading.value = false
@@ -160,13 +162,13 @@ export function useDNSRules() {
   const ruleSetOptions = computed(() => {
     const options: { value: string; label: string }[] = []
     if (ruleSets.value) {
-      ruleSets.value.forEach(ruleSet => {
+      ruleSets.value.forEach((ruleSet) => {
         if (ruleSet.tag) {
           const type = (ruleSet as any).type || 'local'
           const format = (ruleSet as any).format || 'source'
           options.push({
             value: ruleSet.tag,
-            label: t('dns.rules.ruleSetLabel', { tag: ruleSet.tag, type, format })
+            label: t('dns.rules.ruleSetLabel', { tag: ruleSet.tag, type, format }),
           })
         }
       })
@@ -235,12 +237,16 @@ export function useDNSRules() {
     // — unlike the switch and the EDITED_FIELDS allowlist it worked with — keeps
     // every key no action owns: all the match conditions, and `type`/`mode`/`rules`
     // on a logical rule.
-    const processedRule = writeDNSRuleDraft(pruneForeignFields(currentRule.value, currentAction.value))
+    const processedRule = writeDNSRuleDraft(
+      pruneForeignFields(currentRule.value, currentAction.value),
+    )
 
     // Three constraints sing-box only enforces while decoding, which `sing-box
     // check` reports as an opaque upstream string. Caught here so the operator
     // sees which field is wrong. See validateDNSRuleAction for each one's source.
-    const invalid = invalidDNSConditionGroup(processedRule) ? 'dns.rules.logical.empty' : validateDNSRuleAction(processedRule)
+    const invalid = invalidDNSConditionGroup(processedRule)
+      ? 'dns.rules.logical.empty'
+      : validateDNSRuleAction(processedRule)
     if (invalid) {
       toast.add({
         severity: 'error',
@@ -260,7 +266,7 @@ export function useDNSRules() {
           severity: 'success',
           summary: t('common.success'),
           detail: t('dns.rules.toast.updatedOk'),
-          life: 3000
+          life: 3000,
         })
       } else {
         await dnsService.addDNSRule(processedRule)
@@ -268,7 +274,7 @@ export function useDNSRules() {
           severity: 'success',
           summary: t('common.success'),
           detail: t('dns.rules.toast.addedOk'),
-          life: 3000
+          life: 3000,
         })
       }
       await fetchDNSRules()
@@ -278,7 +284,7 @@ export function useDNSRules() {
         severity: 'error',
         summary: t('common.error'),
         detail: err.message || t('dns.rules.toast.saveFailed'),
-        life: 3000
+        life: 3000,
       })
     } finally {
       loading.value = false
@@ -305,7 +311,7 @@ export function useDNSRules() {
         severity: 'success',
         summary: t('common.success'),
         detail: t('dns.rules.toast.deletedOk'),
-        life: 3000
+        life: 3000,
       })
       await fetchDNSRules()
       closeDeleteConfirm()
@@ -314,7 +320,7 @@ export function useDNSRules() {
         severity: 'error',
         summary: t('common.error'),
         detail: err.message || t('dns.rules.toast.deleteFailed'),
-        life: 3000
+        life: 3000,
       })
     } finally {
       loading.value = false
@@ -380,7 +386,9 @@ export function useDNSRules() {
    * "dns rule[31]: undefined evaluate tag: …" naming an index that has moved
    * since. The marker appears on the row the moment a drag separates a group.
    */
-  const orphanRespondIndices = computed(() => new Set(findOrphanRespondRules(dnsRules.value as any)))
+  const orphanRespondIndices = computed(
+    () => new Set(findOrphanRespondRules(dnsRules.value as any)),
+  )
 
   /* ── Reorder ────────────────────────────────────────────────────────────────
    *
@@ -426,9 +434,34 @@ export function useDNSRules() {
     dnsStore.fetchDNSServers() // Fetch shared DNS servers
   })
 
-  return { loading, dnsRules, showRuleModal, conditionsKey, isEditMode, currentRule, currentAction,
-   actionFields, conditionKeys, flowOutcome, flowContinues, changeAction, actionTypes, ruleSetOptions,
-   openAddRuleModal, openEditRuleModal, closeRuleModal, handleSaveRule, showDeleteConfirm,
-   deletingIndex, openDeleteConfirm, closeDeleteConfirm, handleDeleteRule, showParallelModal,
-   canBuildParallelGroup, handleCreateParallelGroup, orphanRespondIndices, reorder }
+  return {
+    loading,
+    dnsRules,
+    showRuleModal,
+    conditionsKey,
+    isEditMode,
+    currentRule,
+    currentAction,
+    actionFields,
+    conditionKeys,
+    flowOutcome,
+    flowContinues,
+    changeAction,
+    actionTypes,
+    ruleSetOptions,
+    openAddRuleModal,
+    openEditRuleModal,
+    closeRuleModal,
+    handleSaveRule,
+    showDeleteConfirm,
+    deletingIndex,
+    openDeleteConfirm,
+    closeDeleteConfirm,
+    handleDeleteRule,
+    showParallelModal,
+    canBuildParallelGroup,
+    handleCreateParallelGroup,
+    orphanRespondIndices,
+    reorder,
+  }
 }

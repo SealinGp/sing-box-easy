@@ -32,7 +32,8 @@ const historyError = ref('')
 const nodesError = ref('')
 const probeError = ref('')
 const probeMessage = ref('')
-const errorText = (err: unknown, fallback: string) => err instanceof Error ? err.message : fallback
+const errorText = (err: unknown, fallback: string) =>
+  err instanceof Error ? err.message : fallback
 
 const visible = computed({
   get: () => props.modelValue,
@@ -125,10 +126,10 @@ async function probeNow() {
   try {
     const { data } = await subProbeService.run(subscription.id)
     probeMessage.value = t('subProbe.notify.probed', {
-        reachable: data.sample.reachable,
-        total: data.sample.total,
-        latency: data.sample.reachable > 0 ? formatLatency(data.sample.avg_ms) : '—',
-      })
+      reachable: data.sample.reachable,
+      total: data.sample.total,
+      latency: data.sample.reachable > 0 ? formatLatency(data.sample.avg_ms) : '—',
+    })
     await Promise.all([loadHistory(), loadNodes()])
   } catch (err) {
     probeError.value = errorText(err, t('subProbe.notify.probeFailed'))
@@ -177,7 +178,10 @@ const probeTarget = computed(
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-baseline gap-3">
           <template v-if="latest">
-            <span class="text-2xl font-bold" :class="latestClass">
+            <span
+              class="text-2xl font-bold"
+              :class="latestClass"
+            >
               {{ formatAvailability(latest) }}
             </span>
             <SegmentedProgress
@@ -190,11 +194,18 @@ const probeTarget = computed(
               "
             />
             <span class="text-sm text-gray-500 dark:text-gray-400">
-              {{ latest.reachable }}/{{ latest.total }} · {{ latest.reachable > 0 ? formatLatency(latest.avg_ms) : '—' }}
+              {{ latest.reachable }}/{{ latest.total }} ·
+              {{ latest.reachable > 0 ? formatLatency(latest.avg_ms) : '—' }}
             </span>
           </template>
-          <Skeleton v-else-if="loadingHistory || loadingNodes" class="h-8 w-40" />
-          <span v-else class="text-sm text-gray-400 dark:text-gray-500">
+          <Skeleton
+            v-else-if="loadingHistory || loadingNodes"
+            class="h-8 w-40"
+          />
+          <span
+            v-else
+            class="text-sm text-gray-400 dark:text-gray-500"
+          >
             {{ $t('subProbe.dialog.noData') }}
           </span>
         </div>
@@ -222,17 +233,47 @@ const probeTarget = computed(
             </button>
           </div>
 
-          <Button variant="secondary" size="sm" :loading="probing" :disabled="probing" @click="probeNow">
-            <BoltIcon v-if="!probing" class="h-4 w-4" />
+          <Button
+            variant="secondary"
+            size="sm"
+            :loading="probing"
+            :disabled="probing"
+            @click="probeNow"
+          >
+            <BoltIcon
+              v-if="!probing"
+              class="h-4 w-4"
+            />
             {{ $t('subProbe.dialog.probeNow') }}
           </Button>
         </div>
       </div>
 
-      <p v-if="probeError" role="alert" class="text-sm text-red-600">{{ probeError }}</p>
-      <p v-if="probeMessage" role="status" class="text-sm text-text-secondary">{{ probeMessage }}</p>
-      <p v-if="historyError" role="alert" class="text-sm text-red-600">{{ historyError }}</p>
-      <ProbeTrendChart :points="points" :loading="loadingHistory" />
+      <p
+        v-if="probeError"
+        role="alert"
+        class="text-sm text-red-600"
+      >
+        {{ probeError }}
+      </p>
+      <p
+        v-if="probeMessage"
+        role="status"
+        class="text-sm text-text-secondary"
+      >
+        {{ probeMessage }}
+      </p>
+      <p
+        v-if="historyError"
+        role="alert"
+        class="text-sm text-red-600"
+      >
+        {{ historyError }}
+      </p>
+      <ProbeTrendChart
+        :points="points"
+        :loading="loadingHistory"
+      />
 
       <!-- What is actually being measured, so the numbers can be interpreted. -->
       <p class="text-xs text-gray-400 dark:text-gray-500">
@@ -242,10 +283,15 @@ const probeTarget = computed(
 
       <!-- Latest run, per node -->
       <details class="group rounded-control border border-border p-3">
-        <summary class="cursor-pointer text-sm font-semibold">{{ $t('subProbe.dialog.nodes') }}</summary>
+        <summary class="cursor-pointer text-sm font-semibold">
+          {{ $t('subProbe.dialog.nodes') }}
+        </summary>
         <div class="mt-3 mb-2 flex items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2">
-            <span v-if="nodesAtLabel" class="text-xs text-gray-400 dark:text-gray-500">
+            <span
+              v-if="nodesAtLabel"
+              class="text-xs text-gray-400 dark:text-gray-500"
+            >
               {{ nodesAtLabel }}
             </span>
             <button
@@ -256,7 +302,10 @@ const probeTarget = computed(
               :disabled="loadingNodes"
               @click="loadNodes"
             >
-              <ArrowPathIcon class="h-4 w-4" :class="{ 'animate-spin': loadingNodes }" />
+              <ArrowPathIcon
+                class="h-4 w-4"
+                :class="{ 'animate-spin': loadingNodes }"
+              />
             </button>
           </div>
         </div>
@@ -266,15 +315,40 @@ const probeTarget = computed(
           absent until the first sweep after a restart. Saying so beats an
           empty table, which reads as "all nodes fine".
         -->
-        <p v-if="nodesError" role="alert" class="mb-2 text-sm text-red-600">{{ nodesError }}</p>
-        <p v-if="!nodesAvailable && !loadingNodes" class="text-xs text-gray-400 dark:text-gray-500">
+        <p
+          v-if="nodesError"
+          role="alert"
+          class="mb-2 text-sm text-red-600"
+        >
+          {{ nodesError }}
+        </p>
+        <p
+          v-if="!nodesAvailable && !loadingNodes"
+          class="text-xs text-gray-400 dark:text-gray-500"
+        >
           {{ $t('subProbe.dialog.nodesUnavailable') }}
         </p>
 
-        <div v-else-if="loadingNodes && !nodes.length" class="space-y-3 rounded-control border border-border p-3" role="status" :aria-label="$t('common.loading')">
-          <div v-for="row in 5" :key="row" class="flex items-center gap-3"><Skeleton class="h-3 w-3" /><Skeleton class="h-3 flex-1" /><Skeleton class="h-3 w-16" /></div>
+        <div
+          v-else-if="loadingNodes && !nodes.length"
+          class="space-y-3 rounded-control border border-border p-3"
+          role="status"
+          :aria-label="$t('common.loading')"
+        >
+          <div
+            v-for="row in 5"
+            :key="row"
+            class="flex items-center gap-3"
+          >
+            <Skeleton class="h-3 w-3" />
+            <Skeleton class="h-3 flex-1" />
+            <Skeleton class="h-3 w-16" />
+          </div>
         </div>
-        <div v-else class="max-h-64 overflow-y-auto rounded-control border border-gray-100 dark:border-gray-700">
+        <div
+          v-else
+          class="max-h-64 overflow-y-auto rounded-control border border-gray-100 dark:border-gray-700"
+        >
           <ProbeNodeResults :nodes="nodes" />
         </div>
       </details>

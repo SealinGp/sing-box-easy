@@ -8,84 +8,157 @@
   --motion-panel: 220ms;
   --motion-page: 260ms;
   --motion-view: 140ms;
-  --motion-enter: cubic-bezier(.22, .8, .3, 1);
+  --motion-enter: cubic-bezier(0.22, 0.8, 0.3, 1);
   /* Time reverse of (.22, .8, .3, 1). */
-  --motion-exit: cubic-bezier(.7, 0, .78, .2);
-  --motion-continuous: cubic-bezier(.4, 0, .2, 1);
+  --motion-exit: cubic-bezier(0.7, 0, 0.78, 0.2);
+  --motion-continuous: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.ui-popover-enter-active, .ui-dialog-enter-active,
-.ui-page-enter-active, .ui-row-enter-active, .ui-field-enter-active {
-  transition: opacity var(--motion-panel) var(--motion-enter),
+.ui-popover-enter-active,
+.ui-dialog-enter-active,
+.ui-page-enter-active,
+.ui-row-enter-active,
+.ui-field-enter-active {
+  transition:
+    opacity var(--motion-panel) var(--motion-enter),
     transform var(--motion-panel) var(--motion-enter);
 }
-.ui-popover-leave-active, .ui-dialog-leave-active,
-.ui-page-leave-active, .ui-row-leave-active, .ui-field-leave-active {
-  transition: opacity var(--motion-exit-duration) var(--motion-exit),
+.ui-popover-leave-active,
+.ui-dialog-leave-active,
+.ui-page-leave-active,
+.ui-row-leave-active,
+.ui-field-leave-active {
+  transition:
+    opacity var(--motion-exit-duration) var(--motion-exit),
     transform var(--motion-exit-duration) var(--motion-exit);
   pointer-events: none;
 }
-.ui-popover-enter-from, .ui-popover-leave-to {
+.ui-popover-enter-from,
+.ui-popover-leave-to {
   opacity: 0;
   transform: translateY(-6px);
 }
-.ui-popover-enter-to, .ui-popover-leave-from,
-.ui-dialog-enter-to, .ui-dialog-leave-from,
-.ui-page-enter-to, .ui-page-leave-from,
-.ui-row-enter-to, .ui-row-leave-from {
+.ui-popover-enter-to,
+.ui-popover-leave-from,
+.ui-dialog-enter-to,
+.ui-dialog-leave-from,
+.ui-page-enter-to,
+.ui-page-leave-from,
+.ui-row-enter-to,
+.ui-row-leave-from {
   opacity: 1;
   transform: none;
 }
-.ui-dialog-enter-from, .ui-dialog-leave-to {
+.ui-dialog-enter-from,
+.ui-dialog-leave-to {
   opacity: 0;
-  transform: translateY(8px) scale(.98);
+  transform: translateY(8px) scale(0.98);
 }
-.ui-page-enter-active, .ui-page-leave-active {
+.ui-page-enter-active,
+.ui-page-leave-active {
   transition-duration: var(--motion-page);
 }
-.ui-page-stack { display: grid; min-width: 0; align-items: start; }
-.ui-page-view { grid-area: 1 / 1; min-width: 0; }
-.ui-page-stack.ui-page-fill { height: 100%; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
-.ui-page-fill > .ui-page-view { height: 100%; min-height: 0; }
+.ui-page-stack {
+  display: grid;
+  min-width: 0;
+  align-items: start;
+}
+.ui-page-view {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.ui-page-stack.ui-page-fill {
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+}
+.ui-page-fill > .ui-page-view {
+  height: 100%;
+  min-height: 0;
+}
 /* Navigation responds immediately; no full-page slide or blank fade midpoint.
  * Keep panel/disclosure motion separate from replacing an entire route. */
-.ui-route-enter-active { transition: opacity var(--motion-view) var(--motion-enter); }
-.ui-route-enter-from { opacity: .65; }
-.ui-route-enter-to { opacity: 1; }
-.ui-page-enter-from, .ui-page-leave-to,
-.ui-row-enter-from, .ui-row-leave-to {
+.ui-route-enter-active {
+  transition: opacity var(--motion-view) var(--motion-enter);
+}
+.ui-route-enter-from {
+  opacity: 0.65;
+}
+.ui-route-enter-to {
+  opacity: 1;
+}
+.ui-page-enter-from,
+.ui-page-leave-to,
+.ui-row-enter-from,
+.ui-row-leave-to {
   opacity: 0;
   transform: translateY(6px);
 }
-.ui-field-enter-from, .ui-field-leave-to {
+.ui-field-enter-from,
+.ui-field-leave-to {
   opacity: 0;
   transform: translateY(-2px);
 }
-.ui-field-leave-active { position: absolute; }
-.ui-control-content { transition: opacity var(--motion-feedback) var(--motion-continuous); }
-.ui-icon-swap { display: inline-grid; place-items: center; }
-.ui-icon-swap > * { grid-area: 1 / 1; }
-.ui-icon-enter-active, .ui-icon-leave-active {
-  transition: opacity var(--motion-feedback) var(--motion-continuous),
+.ui-field-leave-active {
+  position: absolute;
+}
+.ui-control-content {
+  transition: opacity var(--motion-feedback) var(--motion-continuous);
+}
+.ui-icon-swap {
+  display: inline-grid;
+  place-items: center;
+}
+.ui-icon-swap > * {
+  grid-area: 1 / 1;
+}
+.ui-icon-enter-active,
+.ui-icon-leave-active {
+  transition:
+    opacity var(--motion-feedback) var(--motion-continuous),
     transform var(--motion-feedback) var(--motion-continuous);
 }
-.ui-icon-enter-from, .ui-icon-leave-to { opacity: 0; transform: scale(.85); }
-.ui-icon-leave-active { pointer-events: none; }
-.ui-table-body { position: relative; }
-.ui-row-move { transition: transform var(--motion-panel) var(--motion-continuous); }
-tr.ui-row-leave-active { display: table; table-layout: fixed; }
+.ui-icon-enter-from,
+.ui-icon-leave-to {
+  opacity: 0;
+  transform: scale(0.85);
+}
+.ui-icon-leave-active {
+  pointer-events: none;
+}
+.ui-table-body {
+  position: relative;
+}
+.ui-row-move {
+  transition: transform var(--motion-panel) var(--motion-continuous);
+}
+tr.ui-row-leave-active {
+  display: table;
+  table-layout: fixed;
+}
 
 .ui-control {
-  transition: transform var(--motion-feedback) var(--motion-continuous),
+  transition:
+    transform var(--motion-feedback) var(--motion-continuous),
     background-color var(--motion-feedback) var(--motion-continuous),
     border-color var(--motion-feedback) var(--motion-continuous),
     box-shadow var(--motion-feedback) var(--motion-continuous),
     color var(--motion-feedback) var(--motion-continuous);
 }
-.ui-control:active:not(:disabled) { transform: scale(.985); }
-.ui-control-content { display: inline-flex; align-items: center; justify-content: center; gap: inherit; }
-.ui-field input, .ui-field textarea {
-  transition: border-color var(--motion-feedback) var(--motion-continuous),
+.ui-control:active:not(:disabled) {
+  transform: scale(0.985);
+}
+.ui-control-content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
+}
+.ui-field input,
+.ui-field textarea {
+  transition:
+    border-color var(--motion-feedback) var(--motion-continuous),
     box-shadow var(--motion-feedback) var(--motion-continuous),
     background-color var(--motion-feedback) var(--motion-continuous);
 }
@@ -98,11 +171,21 @@ tr.ui-row-leave-active { display: table; table-layout: fixed; }
   grid-template-rows: 0fr;
   opacity: 0;
   visibility: hidden;
-  transition: visibility 0s linear var(--motion-panel), grid-template-rows var(--motion-panel) var(--motion-continuous),
+  transition:
+    visibility 0s linear var(--motion-panel),
+    grid-template-rows var(--motion-panel) var(--motion-continuous),
     opacity var(--motion-panel) var(--motion-continuous);
 }
-.ui-disclosure.is-open { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition-delay: 0s; }
-.ui-disclosure > div { min-height: 0; overflow: hidden; }
+.ui-disclosure.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.ui-disclosure > div {
+  min-height: 0;
+  overflow: hidden;
+}
 
 @layer components {
   .ui-skeleton {
@@ -116,33 +199,94 @@ tr.ui-row-leave-active { display: table; table-layout: fixed; }
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-text-secondary) 12%, transparent), transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--color-text-secondary) 12%, transparent),
+    transparent
+  );
   transform: translateX(-100%);
   animation: skeleton-sweep 1.6s linear infinite;
 }
-@keyframes skeleton-sweep { to { transform: translateX(100%); } }
+@keyframes skeleton-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .ui-skeleton::after { animation: none; display: none; }
-  .ui-popover-enter-active, .ui-popover-leave-active,
-  .ui-dialog-enter-active, .ui-dialog-leave-active,
-  .ui-page-enter-active, .ui-page-leave-active,
+  .ui-skeleton::after {
+    animation: none;
+    display: none;
+  }
+  .ui-popover-enter-active,
+  .ui-popover-leave-active,
+  .ui-dialog-enter-active,
+  .ui-dialog-leave-active,
+  .ui-page-enter-active,
+  .ui-page-leave-active,
   .ui-route-enter-active,
-  .ui-row-enter-active, .ui-row-leave-active, .ui-row-move,
-  .ui-field-enter-active, .ui-field-leave-active, .ui-control,
-  .ui-field input, .ui-field textarea, .ui-disclosure {
+  .ui-row-enter-active,
+  .ui-row-leave-active,
+  .ui-row-move,
+  .ui-field-enter-active,
+  .ui-field-leave-active,
+  .ui-control,
+  .ui-field input,
+  .ui-field textarea,
+  .ui-disclosure {
     transition: none !important;
     transform: none !important;
   }
-  .ui-route-enter-from { opacity: 1; }
+  .ui-route-enter-from {
+    opacity: 1;
+  }
 }
 
 /* Cover utility and third-party transitions too, including ping and SVG flow.
  * No delayed visibility or smooth scrolling remains in reduced-motion mode. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* The quota band advances without moving the filled width itself. */
+@keyframes quota-flow {
+  from {
+    transform: translateX(-32px);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* SVG comet tails and heads traverse a normalized 100-unit path. */
+@keyframes comet-tail {
+  from {
+    stroke-dashoffset: 18;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+@keyframes comet-head {
+  0% {
+    stroke-dashoffset: 5;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  84% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -113;
+    opacity: 0;
   }
 }

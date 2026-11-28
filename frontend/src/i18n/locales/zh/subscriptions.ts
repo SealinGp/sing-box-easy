@@ -41,7 +41,8 @@ export default {
     namePlaceholder: '输入订阅名称',
     url: '订阅链接',
     officialUrl: '官网地址',
-    officialUrlHint: '机场自己的站点——充值、续费、公告。下次更新时若订阅中带有该信息会自动填入；手动填写后更新不会覆盖。',
+    officialUrlHint:
+      '机场自己的站点——充值、续费、公告。下次更新时若订阅中带有该信息会自动填入；手动填写后更新不会覆盖。',
     autoUpdate: '自动更新',
     updateInterval: '更新间隔',
     updateIntervalHint: '1h、24h、7d、2w（周）',
@@ -52,7 +53,8 @@ export default {
     fetchModeHint:
       '受限网络下：“纯净 DNS”通过 DoH（AliDNS）解析域名，避开 DNS 污染；“通过代理”使用下方代理拉取（失败时回退直连）。',
     proxyUrl: '代理地址',
-    proxyUrlHint: '如 socks5://127.0.0.1:7893 或 http://127.0.0.1:7890（sing-box 的 socks/http 入站）。',
+    proxyUrlHint:
+      '如 socks5://127.0.0.1:7893 或 http://127.0.0.1:7890（sing-box 的 socks/http 入站）。',
   },
   del: {
     confirmHeading: '删除订阅？',

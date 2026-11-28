@@ -17,13 +17,16 @@ import { qualityStepColors } from '../utils/qualitySteps'
 import SegmentedProgress from './SegmentedProgress.vue'
 import SubscriptionQualityDialog from './SubscriptionQualityDialog.vue'
 
-const props = withDefaults(defineProps<{
-  point?: ProbePoint
-  subscription: Subscription
-  size?: 'small' | 'default' | 'list'
-}>(), {
-  size: 'default',
-})
+const props = withDefaults(
+  defineProps<{
+    point?: ProbePoint
+    subscription: Subscription
+    size?: 'small' | 'default' | 'list'
+  }>(),
+  {
+    size: 'default',
+  },
+)
 const emit = defineEmits<{ refresh: []; 'update:detailVisible': [visible: boolean] }>()
 
 const showQuality = ref(false)
@@ -70,7 +73,10 @@ const stepColors = computed(() =>
     class="-m-1 cursor-pointer rounded-control p-1 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
     :class="
       size !== 'default'
-        ? ['flex items-center gap-1 text-xs text-gray-500 hover:bg-primary-50 hover:text-primary-700 dark:text-gray-400 dark:hover:bg-primary-950/30 dark:hover:text-primary-400', size === 'list' ? 'w-full min-w-0' : 'flex-wrap']
+        ? [
+            'flex items-center gap-1 text-xs text-gray-500 hover:bg-primary-50 hover:text-primary-700 dark:text-gray-400 dark:hover:bg-primary-950/30 dark:hover:text-primary-400',
+            size === 'list' ? 'w-full min-w-0' : 'flex-wrap',
+          ]
         : 'flex flex-col items-start gap-0.5 hover:bg-gray-50 dark:hover:bg-gray-700/40'
     "
     :title="$t('subProbe.openDetail', { name: subscription.name })"
@@ -88,18 +94,24 @@ const stepColors = computed(() =>
         :aria-label="$t('subProbe.nodesTested', { reachable: point.reachable, total: point.total })"
       />
       <span :class="size === 'list' ? 'truncate' : ''">
-        <span class="font-medium" :class="toneClass">
+        <span
+          class="font-medium"
+          :class="toneClass"
+        >
           {{ formatAvailability(point) }}
         </span>
         <span class="text-gray-400 dark:text-gray-500">
           ({{ point.reachable }}/{{ point.total }})
         </span>
-        <span v-if="point.reachable > 0"> · {{ latency }} </span>
+        <span v-if="point.reachable > 0">· {{ latency }}</span>
       </span>
     </template>
 
     <template v-else>
-      <span class="text-sm font-semibold" :class="toneClass">
+      <span
+        class="text-sm font-semibold"
+        :class="toneClass"
+      >
         {{ formatAvailability(point) }}
       </span>
       <SegmentedProgress

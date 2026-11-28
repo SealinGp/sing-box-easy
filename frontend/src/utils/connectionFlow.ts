@@ -10,7 +10,10 @@ export function endpoint(address: string, port: string): string {
 }
 /** Preserve input order, including the held order while details are inspected. */
 export function groupConnections(rows: readonly TrackedConnection[]) {
-  const groups = new Map<string, { ip: string; rows: TrackedConnection[]; down: number; up: number }>()
+  const groups = new Map<
+    string,
+    { ip: string; rows: TrackedConnection[]; down: number; up: number }
+  >()
   for (const row of rows) {
     let group = groups.get(row.source_ip)
     if (!group) {

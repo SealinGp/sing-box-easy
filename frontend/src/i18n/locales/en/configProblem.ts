@@ -1,7 +1,8 @@
 // Config pre-check dialog (ConfigProblemDialog.vue): a setting names an outbound that is missing or empty.
 export default {
   title: 'Configuration problem',
-  intro: 'The settings below point at an outbound that cannot be used. sing-box\'s check command does not detect this, but sing-box fails to start because of it, so the panel has blocked this action.',
+  intro:
+    "The settings below point at an outbound that cannot be used. sing-box's check command does not detect this, but sing-box fails to start because of it, so the panel has blocked this action.",
   unchanged: 'The configuration currently in use has not been changed.',
   fields: {
     'route.final': 'Default outbound (route.final)',

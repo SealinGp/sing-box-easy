@@ -88,7 +88,10 @@ const stateLabel = (state: LadderState) => t(`rule.ladder.state.${state}`)
   <div class="space-y-1.5">
     <!-- The walk is a replay of a settled result, so it says so and offers the
          way out. Both are one line; neither is worth a dialog. -->
-    <div v-if="rungs.length" class="flex items-center justify-between gap-2">
+    <div
+      v-if="rungs.length"
+      class="flex items-center justify-between gap-2"
+    >
       <p class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
         {{ $t('rule.ladder.title') }}
       </p>
@@ -115,7 +118,10 @@ const stateLabel = (state: LadderState) => t(`rule.ladder.state.${state}`)
       v-for="rung in rungs"
       :key="rung.index"
       class="rounded-control border px-3 py-2 transition-colors duration-200"
-      :class="[frameClass(rung), rung.deciding && sequencer.isRevealed(rung.index) ? 'ring-2 ring-emerald-500/40' : '']"
+      :class="[
+        frameClass(rung),
+        rung.deciding && sequencer.isRevealed(rung.index) ? 'ring-2 ring-emerald-500/40' : '',
+      ]"
     >
       <div class="flex items-start gap-2">
         <!-- The lamp. Fixed width so the ladder reads as a column of indicators
@@ -137,7 +143,10 @@ const stateLabel = (state: LadderState) => t(`rule.ladder.state.${state}`)
             &rarr; {{ rung.outcome }}
             <!-- A matched rule that does not decide is the single most confusing
                  thing in the ladder, so it is stated rather than inferred. -->
-            <span v-if="rung.continues && sequencer.isRevealed(rung.index)" class="italic">
+            <span
+              v-if="rung.continues && sequencer.isRevealed(rung.index)"
+              class="italic"
+            >
               · {{ $t('rule.ladder.continues') }}
             </span>
           </p>
@@ -147,22 +156,34 @@ const stateLabel = (state: LadderState) => t(`rule.ladder.state.${state}`)
           >
             {{ $t('rule.ladder.couldNotEvaluate', { fields: rung.unevaluated.join(', ') }) }}
           </p>
-          <slot name="extra" :rung="rung" />
+          <slot
+            name="extra"
+            :rung="rung"
+          />
         </div>
 
-        <StatusIndicator v-if="sequencer.isRevealed(rung.index)" class="shrink-0">
+        <StatusIndicator
+          v-if="sequencer.isRevealed(rung.index)"
+          class="shrink-0"
+        >
           {{ stateLabel(rung.state) }}
         </StatusIndicator>
       </div>
     </div>
 
     <!-- Never let a compact view read as "these are all the rules". -->
-    <p v-if="hiddenCount > 0" class="text-xs text-gray-400 dark:text-gray-500">
+    <p
+      v-if="hiddenCount > 0"
+      class="text-xs text-gray-400 dark:text-gray-500"
+    >
       {{ $t('rule.ladder.hidden', { count: hiddenCount }) }}
     </p>
 
     <!-- Fallthrough. Lights only once every rung has failed, so the answer
          never appears before the reason for it. -->
-    <slot name="fallthrough" :revealed="sequencer.fallthroughRevealed.value" />
+    <slot
+      name="fallthrough"
+      :revealed="sequencer.fallthroughRevealed.value"
+    />
   </div>
 </template>

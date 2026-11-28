@@ -153,9 +153,18 @@ const clientCaveat = computed(() => {
       </label>
 
       <div class="flex flex-wrap items-center gap-2">
-        <Button :disabled="!canRun" @click="run">
-          <ArrowPathIcon v-if="running" class="h-4 w-4 animate-spin" />
-          <MagnifyingGlassIcon v-else class="h-4 w-4" />
+        <Button
+          :disabled="!canRun"
+          @click="run"
+        >
+          <ArrowPathIcon
+            v-if="running"
+            class="h-4 w-4 animate-spin"
+          />
+          <MagnifyingGlassIcon
+            v-else
+            class="h-4 w-4"
+          />
           {{ $t('dualStack.run') }}
         </Button>
         <button
@@ -167,28 +176,52 @@ const clientCaveat = computed(() => {
         </button>
       </div>
 
-      <div v-if="showAdvanced" class="grid grid-cols-1 @md:grid-cols-4 gap-2 items-end">
+      <div
+        v-if="showAdvanced"
+        class="grid grid-cols-1 @md:grid-cols-4 gap-2 items-end"
+      >
         <label class="block">
           <span class="block text-xs text-gray-500 dark:text-gray-400 mb-1">
             {{ $t('dualStack.fields.port') }}
           </span>
-          <input v-model.number="port" type="number" min="1" max="65535" class="block w-full px-2.5 py-1.5 text-sm" />
+          <input
+            v-model.number="port"
+            type="number"
+            min="1"
+            max="65535"
+            class="block w-full px-2.5 py-1.5 text-sm"
+          />
         </label>
         <label class="block">
           <span class="block text-xs text-gray-500 dark:text-gray-400 mb-1">
             {{ $t('dualStack.fields.timeout') }}
           </span>
-          <input v-model.number="timeoutMs" type="number" min="500" max="15000" step="500" class="block w-full px-2.5 py-1.5 text-sm" />
+          <input
+            v-model.number="timeoutMs"
+            type="number"
+            min="500"
+            max="15000"
+            step="500"
+            class="block w-full px-2.5 py-1.5 text-sm"
+          />
         </label>
         <label class="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-400">
-          <input v-model="tls" type="checkbox" class="mt-0.5 rounded border-gray-300 dark:border-gray-600 text-primary-600 focus:ring-primary-500 dark:bg-gray-700" />
+          <input
+            v-model="tls"
+            type="checkbox"
+            class="mt-0.5 rounded border-gray-300 dark:border-gray-600 text-primary-600 focus:ring-primary-500 dark:bg-gray-700"
+          />
           <span>
             {{ $t('dualStack.fields.tls') }}
             <span class="block text-xs text-gray-400">{{ $t('dualStack.tlsHelp') }}</span>
           </span>
         </label>
         <label class="flex items-start gap-2 text-sm text-gray-600 dark:text-gray-400">
-          <input v-model="skipDial" type="checkbox" class="mt-0.5 rounded border-gray-300 dark:border-gray-600 text-primary-600 focus:ring-primary-500 dark:bg-gray-700" />
+          <input
+            v-model="skipDial"
+            type="checkbox"
+            class="mt-0.5 rounded border-gray-300 dark:border-gray-600 text-primary-600 focus:ring-primary-500 dark:bg-gray-700"
+          />
           <span>
             {{ $t('dualStack.fields.skipDial') }}
             <span class="block text-xs text-gray-400">{{ $t('dualStack.skipDialHelp') }}</span>
@@ -227,7 +260,11 @@ const clientCaveat = computed(() => {
       </div>
 
       <!-- One block per domain, two rows each. -->
-      <div v-for="entry in result.domains" :key="entry.domain" class="space-y-1.5">
+      <div
+        v-for="entry in result.domains"
+        :key="entry.domain"
+        class="space-y-1.5"
+      >
         <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100 font-mono break-all">
           {{ entry.domain }}
         </h4>
@@ -236,11 +273,19 @@ const clientCaveat = computed(() => {
           :key="family.family"
           :family="family"
         />
-        <p v-if="entry.error" class="text-xs text-red-600 dark:text-red-400">{{ entry.error }}</p>
+        <p
+          v-if="entry.error"
+          class="text-xs text-red-600 dark:text-red-400"
+        >
+          {{ entry.error }}
+        </p>
       </div>
     </template>
 
-    <p v-else-if="!running" class="text-sm text-gray-500 dark:text-gray-400">
+    <p
+      v-else-if="!running"
+      class="text-sm text-gray-500 dark:text-gray-400"
+    >
       {{ $t('dualStack.hint') }}
     </p>
 
@@ -249,7 +294,10 @@ const clientCaveat = computed(() => {
       it is still working, and hiding this at the first partial would claim
       the probe had finished.
     -->
-    <div v-if="running" class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+    <div
+      v-if="running"
+      class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400"
+    >
       <ArrowPathIcon class="h-4 w-4 animate-spin" />
       <span v-if="stage">{{ $t(`dualStack.stage.${stage}`) }}</span>
       <span v-else>{{ $t('dualStack.running') }}</span>

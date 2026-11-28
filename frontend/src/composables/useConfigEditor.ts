@@ -9,7 +9,6 @@ import { useNotify } from '../composables/useNotify'
 import { useConfirm } from '../composables/useConfirm'
 
 export function useConfigEditor() {
-
   const { t, locale } = useI18n()
 
   const configContent = ref('')
@@ -18,7 +17,7 @@ export function useConfigEditor() {
   const saving = ref(false)
   const rawImpactPanel = ref<InstanceType<typeof Popover>>()
   const saveAnchor = ref<HTMLElement>()
-  const rawReview = ref<{revision:string;policies:ManagedPolicy[];content:string}>()
+  const rawReview = ref<{ revision: string; policies: ManagedPolicy[]; content: string }>()
   async function saveReviewed() {
     if (!rawReview.value || saving.value) return
     if (rawReview.value.content !== configContent.value) {
@@ -67,7 +66,8 @@ export function useConfigEditor() {
   const selectedVersionIds = ref<Set<number>>(new Set())
   const batchDeleting = ref(false)
   const allVersionsSelected = computed(
-    () => versions.value.length > 0 && versions.value.every((v) => selectedVersionIds.value.has(v.id)),
+    () =>
+      versions.value.length > 0 && versions.value.every((v) => selectedVersionIds.value.has(v.id)),
   )
   // `now` ticks while the versions modal is open so the relative "x ago" labels
   // stay fresh without a full reload.
@@ -121,7 +121,7 @@ export function useConfigEditor() {
     }
   }
 
-  watch(workspaceActive, active => {
+  watch(workspaceActive, (active) => {
     if (active && !hasChanges.value && !saving.value) void loadConfig()
   })
 
@@ -137,16 +137,22 @@ export function useConfigEditor() {
     try {
       const config = JSON.parse(submitted) as SingBoxConfig
       const latest = await configService.getConfig()
-      if (JSON.stringify(latest.data, null, 2) !== originalContent.value && !await confirm({
-        message: t('nav.configChanged'), confirmLabel: t('config.save'), tone: 'danger',
-      })) return
+      if (
+        JSON.stringify(latest.data, null, 2) !== originalContent.value &&
+        !(await confirm({
+          message: t('nav.configChanged'),
+          confirmLabel: t('config.save'),
+          tone: 'danger',
+        }))
+      )
+        return
       const impact = await trafficPolicyService.impact(config)
       if (impact.policies.length) {
-        rawReview.value={...impact,content:submitted}
+        rawReview.value = { ...impact, content: submitted }
         if (saveAnchor.value) rawImpactPanel.value?.showAt(saveAnchor.value)
         return
       }
-      await configService.saveConfig(config,impact.revision)
+      await configService.saveConfig(config, impact.revision)
       originalContent.value = submitted
       hasChanges.value = configContent.value !== submitted
       notify.success(t('config.toast.savedOk'))
@@ -171,7 +177,11 @@ export function useConfigEditor() {
       if (err instanceof SyntaxError) {
         notify.error(t('config.toast.checkSyntax'), t('config.toast.invalidJson'))
       } else {
-        notify.apiError(err, t('config.toast.validationFailedDetail'), t('config.toast.validationFailedTitle'))
+        notify.apiError(
+          err,
+          t('config.toast.validationFailedDetail'),
+          t('config.toast.validationFailedTitle'),
+        )
       }
     } finally {
       validating.value = false
@@ -206,7 +216,9 @@ export function useConfigEditor() {
       versions.value = data.versions || []
       // Drop any selected ids that no longer exist.
       const present = new Set(versions.value.map((v) => v.id))
-      selectedVersionIds.value = new Set([...selectedVersionIds.value].filter((id) => present.has(id)))
+      selectedVersionIds.value = new Set(
+        [...selectedVersionIds.value].filter((id) => present.has(id)),
+      )
     } catch (err) {
       notify.apiError(err, t('config.toast.loadVersionsFailed'))
     } finally {
@@ -379,7 +391,15 @@ export function useConfigEditor() {
   }
 
   const resetChanges = async () => {
-    if (saving.value || !(await confirm({ message: t('config.confirm.reset'), confirmLabel: t('config.reset'), tone: 'danger' }))) return
+    if (
+      saving.value ||
+      !(await confirm({
+        message: t('config.confirm.reset'),
+        confirmLabel: t('config.reset'),
+        tone: 'danger',
+      }))
+    )
+      return
     configContent.value = originalContent.value
     hasChanges.value = false
   }
@@ -428,13 +448,51 @@ export function useConfigEditor() {
   })
 
   return {
-    t, configContent, loading, saving, rawImpactPanel, saveAnchor, rawReview, saveReviewed,
-    validating, restarting, hasChanges, isFullscreen, isSplit, editorTheme, editorOptions,
-    showVersions, versions, versionsLoading, versionRetentionDays, selectedVersionIds,
-    batchDeleting, allVersionsSelected, showDiff, diffVersionId, diffOriginal, diffModified,
-    handleContentChange, saveConfig, validateConfig, openVersions, closeVersions,
-    toggleSelectAllVersions, toggleSelectVersion, batchDeleteVersions, openDiff, rollbackTo,
-    deleteVersion, restartService, formatTime, formatRelative, formatBytes, resetChanges,
-    toggleFullscreen, toggleTheme, toggleSplit, formatDocument,
+    t,
+    configContent,
+    loading,
+    saving,
+    rawImpactPanel,
+    saveAnchor,
+    rawReview,
+    saveReviewed,
+    validating,
+    restarting,
+    hasChanges,
+    isFullscreen,
+    isSplit,
+    editorTheme,
+    editorOptions,
+    showVersions,
+    versions,
+    versionsLoading,
+    versionRetentionDays,
+    selectedVersionIds,
+    batchDeleting,
+    allVersionsSelected,
+    showDiff,
+    diffVersionId,
+    diffOriginal,
+    diffModified,
+    handleContentChange,
+    saveConfig,
+    validateConfig,
+    openVersions,
+    closeVersions,
+    toggleSelectAllVersions,
+    toggleSelectVersion,
+    batchDeleteVersions,
+    openDiff,
+    rollbackTo,
+    deleteVersion,
+    restartService,
+    formatTime,
+    formatRelative,
+    formatBytes,
+    resetChanges,
+    toggleFullscreen,
+    toggleTheme,
+    toggleSplit,
+    formatDocument,
   }
 }

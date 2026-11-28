@@ -116,7 +116,6 @@ const isInverted = computed(() => isFieldFilled(record.value.invert))
 
 /** No conditions at all — see the header note. */
 const matchesEverything = computed(() => conditions.value.length === 0)
-
 </script>
 
 <template>
@@ -131,15 +130,24 @@ const matchesEverything = computed(() => conditions.value.length === 0)
         {{ t('rule.flow.when') }}
       </span>
 
-      <span v-if="matchesEverything" class="text-sm text-gray-700 dark:text-gray-300">
+      <span
+        v-if="matchesEverything"
+        class="text-sm text-gray-700 dark:text-gray-300"
+      >
         {{ t('rule.flow.everything') }}
       </span>
 
       <template v-else>
-        <span v-if="isInverted" class="text-sm font-medium text-amber-600 dark:text-amber-400">
+        <span
+          v-if="isInverted"
+          class="text-sm font-medium text-amber-600 dark:text-amber-400"
+        >
           {{ t('rule.flow.invertPrefix') }}
         </span>
-        <template v-for="(condition, i) in conditions" :key="condition.key">
+        <template
+          v-for="(condition, i) in conditions"
+          :key="condition.key"
+        >
           <!-- The AND is the correction this whole panel exists to make. -->
           <span
             v-if="i > 0"
@@ -157,9 +165,14 @@ const matchesEverything = computed(() => conditions.value.length === 0)
                 v-for="(value, vi) in condition.values"
                 :key="value"
                 class="font-mono text-xs text-gray-800 dark:text-gray-200"
-                >{{ value }}<span v-if="vi < condition.values.length - 1">, </span></code
               >
-              <span v-if="condition.overflow" class="text-gray-400 dark:text-gray-500">
+                {{ value }}
+                <span v-if="vi < condition.values.length - 1">,</span>
+              </code>
+              <span
+                v-if="condition.overflow"
+                class="text-gray-400 dark:text-gray-500"
+              >
                 {{ t('rule.flow.more', { count: condition.overflow }) }}
               </span>
             </template>
@@ -184,7 +197,10 @@ const matchesEverything = computed(() => conditions.value.length === 0)
         route/reject/hijack-dns stop here. The others annotate the connection and
         the next rule is still tried.
       -->
-      <span v-if="props.continuesMatching" class="text-xs text-gray-400 dark:text-gray-500">
+      <span
+        v-if="props.continuesMatching"
+        class="text-xs text-gray-400 dark:text-gray-500"
+      >
         {{ t('rule.flow.continues') }}
       </span>
     </div>

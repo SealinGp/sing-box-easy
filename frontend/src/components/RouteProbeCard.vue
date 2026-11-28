@@ -31,7 +31,12 @@ const SIMULATOR_ROUTE = '/dashboard/route/diagnostics'
       </RouterLink>
     </div>
 
-    <div class="overview-card-body quiet-scrollbar" tabindex="0" role="region" :aria-label="$t('routeProbe.title')">
+    <div
+      class="overview-card-body quiet-scrollbar"
+      tabindex="0"
+      role="region"
+      :aria-label="$t('routeProbe.title')"
+    >
       <RouteProbePanel compact />
     </div>
   </div>

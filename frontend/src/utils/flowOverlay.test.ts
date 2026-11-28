@@ -13,7 +13,12 @@ import {
 } from './flowOverlay'
 import type { TrafficFrame, TrafficRuleFlow } from '../types/trafficFlow'
 
-const rule = (index: number, exit: string, down: number, extra: Partial<TrafficRuleFlow> = {}): TrafficRuleFlow => ({
+const rule = (
+  index: number,
+  exit: string,
+  down: number,
+  extra: Partial<TrafficRuleFlow> = {},
+): TrafficRuleFlow => ({
   kind: 'rule',
   index,
   exit,
@@ -26,10 +31,24 @@ const rule = (index: number, exit: string, down: number, extra: Partial<TrafficR
 
 const frame = (rules: TrafficRuleFlow[], extra: Partial<TrafficFrame> = {}): TrafficFrame => ({
   at: 1_700_000_000_000,
-  totals: { down: rules.reduce((s, r) => s + r.down, 0), up: 0, connections: rules.length, all: rules.length, closed: 0 },
+  totals: {
+    down: rules.reduce((s, r) => s + r.down, 0),
+    up: 0,
+    connections: rules.length,
+    all: rules.length,
+    closed: 0,
+  },
   inbounds: [{ tag: 'tun-in', down: 5000, up: 100, connections: 3 }],
   rules,
-  exits: [{ tag: '🤖 AI', down: 4000, up: 400, connections: 2, via: [{ tag: '新加坡03', down: 3000, connections: 1 }] }],
+  exits: [
+    {
+      tag: '🤖 AI',
+      down: 4000,
+      up: 400,
+      connections: 2,
+      via: [{ tag: '新加坡03', down: 3000, connections: 1 }],
+    },
+  ],
   sources: [{ ip: '192.168.9.20', down: 5000, up: 100, connections: 3 }],
   filtered: false,
   unmatched: 0,
@@ -68,7 +87,9 @@ describe('buildFlowOverlay — ribbons', () => {
     const rules = Array.from({ length: TOP_N + 5 }, (_, i) => rule(i, 'x', 1000 * (TOP_N + 5 - i)))
     const overlay = buildFlowOverlay(frame(rules))
 
-    const animated = [...overlay.ribbons.entries()].filter(([k, v]) => k.startsWith('rule:') && v.animated)
+    const animated = [...overlay.ribbons.entries()].filter(
+      ([k, v]) => k.startsWith('rule:') && v.animated,
+    )
     expect(animated).toHaveLength(TOP_N)
     // The slowest ones are lit, not animated.
     expect(overlay.ribbons.get(`rule:${TOP_N + 4}`)!.animated).toBe(false)
@@ -112,7 +133,9 @@ describe('buildFlowOverlay — exits and unmatched', () => {
    */
   test('an unmatched flow lights no ribbon and is listed separately', () => {
     const overlay = buildFlowOverlay(
-      frame([rule(-1, 'Claude', 50, { kind: 'unmatched', rule: 'domain=old => route(Claude)' })], { unmatched: 1 }),
+      frame([rule(-1, 'Claude', 50, { kind: 'unmatched', rule: 'domain=old => route(Claude)' })], {
+        unmatched: 1,
+      }),
     )
 
     expect([...overlay.ribbons.keys()].some((k) => k.startsWith('rule:'))).toBe(false)
@@ -287,7 +310,9 @@ describe('rank', () => {
   })
 
   test('ranks are by download, whatever order the wire sent', () => {
-    const overlay = buildFlowOverlay(frame([rule(1, 'x', 5_000), rule(2, 'x', 900_000), rule(3, 'x', 50_000)]))
+    const overlay = buildFlowOverlay(
+      frame([rule(1, 'x', 5_000), rule(2, 'x', 900_000), rule(3, 'x', 50_000)]),
+    )
 
     expect(overlay.ribbons.get('rule:2')!.rank).toBe(1)
     expect(overlay.ribbons.get('rule:3')!.rank).toBe(2)
@@ -301,7 +326,9 @@ describe('rank', () => {
   })
 
   test('the fall-through competes for a rank like any rule', () => {
-    const overlay = buildFlowOverlay(frame([rule(1, 'x', 5_000), rule(-1, 'direct', 900_000, { kind: 'final' })]))
+    const overlay = buildFlowOverlay(
+      frame([rule(1, 'x', 5_000), rule(-1, 'direct', 900_000, { kind: 'final' })]),
+    )
 
     expect(overlay.ribbons.get('final')!.rank).toBe(1)
     expect(overlay.ribbons.get('rule:1')!.rank).toBe(2)

@@ -2,8 +2,20 @@
 export default {
   actions: '操作',
   moreActions: '更多操作',
-  collection: { density: '卡片密度', compact: '紧凑', comfortable: '宽松', actions: '批量操作', view: '视图', list: '列表', cards: '卡片', select: '选择记录', selectAll: '选择所有可见记录', clear: '取消选择', selected: '已选择 {count} 项' },
-  fieldHelp: "{name}的说明",
+  collection: {
+    density: '卡片密度',
+    compact: '紧凑',
+    comfortable: '宽松',
+    actions: '批量操作',
+    view: '视图',
+    list: '列表',
+    cards: '卡片',
+    select: '选择记录',
+    selectAll: '选择所有可见记录',
+    clear: '取消选择',
+    selected: '已选择 {count} 项',
+  },
+  fieldHelp: '{name}的说明',
   save: '保存',
   // 每个多值（标签）输入框下方的提示 —— 见 components/ChipsField.vue。
   chipsHint: '输入或粘贴内容，编辑完成后按回车添加。',

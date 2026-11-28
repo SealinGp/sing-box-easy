@@ -21,10 +21,7 @@ describe('buildParallelResolveGroup', () => {
     })
 
     const actions = rules.map((rule) => rule.action)
-    expect(actions).toEqual([
-      'evaluate', 'evaluate', 'evaluate',
-      'respond', 'respond', 'respond',
-    ])
+    expect(actions).toEqual(['evaluate', 'evaluate', 'evaluate', 'respond', 'respond', 'respond'])
   })
 
   it('matches the hand-written config shape', () => {
@@ -167,9 +164,7 @@ describe('validateParallelResolveGroup', () => {
     // match_response selects by tag. A duplicate tag silently re-points an
     // existing respond rule at this group's response.
     const existing = [{ action: 'evaluate', tag: 'g_a' }]
-    expect(validateParallelResolveGroup(base, existing)).toBe(
-      'dns.rules.parallel.errors.tagExists',
-    )
+    expect(validateParallelResolveGroup(base, existing)).toBe('dns.rules.parallel.errors.tagExists')
   })
 
   it('allows a catch-all group with no conditions', () => {
@@ -185,9 +180,7 @@ describe('findOrphanRespondRules', () => {
     // The failure this guards against is not a fall-through: sing-box fails
     // the request outright when a respond is reached with no evaluated
     // response, so an orphan breaks resolution rather than degrading it.
-    const rules = [
-      { action: 'respond', match_response: 'ghost' },
-    ]
+    const rules = [{ action: 'respond', match_response: 'ghost' }]
     expect(findOrphanRespondRules(rules)).toEqual([0])
   })
 

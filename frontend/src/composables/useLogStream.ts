@@ -47,7 +47,10 @@ export type LogTransport = 'stream' | 'poll' | 'idle'
 export type LogFeed = 'singbox' | 'app'
 
 interface FeedEndpoints {
-  tail: (lines: number, cursor: string) => Promise<{ lines: string[]; cursor: string; source: LogSource }>
+  tail: (
+    lines: number,
+    cursor: string,
+  ) => Promise<{ lines: string[]; cursor: string; source: LogSource }>
   streamPath: (cursor: string) => string
 }
 
@@ -230,9 +233,11 @@ export function useLogStream(options: LogStreamOptions) {
 
   const workspaceActive = useWorkspaceActive()
   let resumeOnActivate = false
-  watch(workspaceActive, active => {
-    if (!active) { resumeOnActivate = !stopped; stop() }
-    else if (resumeOnActivate) void start()
+  watch(workspaceActive, (active) => {
+    if (!active) {
+      resumeOnActivate = !stopped
+      stop()
+    } else if (resumeOnActivate) void start()
   })
   onUnmounted(stop)
 

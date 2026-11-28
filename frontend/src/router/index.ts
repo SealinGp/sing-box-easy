@@ -7,31 +7,48 @@ import Dashboard from '../views/Dashboard.vue'
 // Lazy load routes with meaningful chunk names
 const Overview = () => import(/* webpackChunkName: "overview" */ '../views/dashboard/Overview.vue')
 const Inbounds = () => import(/* webpackChunkName: "inbounds" */ '../views/dashboard/Inbounds.vue')
-const Outbounds = () => import(/* webpackChunkName: "outbounds" */ '../views/dashboard/Outbounds.vue')
-const OutboundsList = () => import(/* webpackChunkName: "outbounds-list" */ '../components/OutboundsList.vue')
+const Outbounds = () =>
+  import(/* webpackChunkName: "outbounds" */ '../views/dashboard/Outbounds.vue')
+const OutboundsList = () =>
+  import(/* webpackChunkName: "outbounds-list" */ '../components/OutboundsList.vue')
 const DNS = () => import(/* webpackChunkName: "dns" */ '../views/dashboard/DNS.vue')
-const DNSServers = () => import(/* webpackChunkName: "dns-servers" */ '../components/DNSServers.vue')
+const DNSServers = () =>
+  import(/* webpackChunkName: "dns-servers" */ '../components/DNSServers.vue')
 const DNSRules = () => import(/* webpackChunkName: "dns-rules" */ '../components/DNSRules.vue')
-const DNSSettings = () => import(/* webpackChunkName: "dns-settings" */ '../components/DNSSettings.vue')
-const DNSDiagnostics = () => import(/* webpackChunkName: "dns-diagnostics" */ '../views/dashboard/DNSDiagnostics.vue')
+const DNSSettings = () =>
+  import(/* webpackChunkName: "dns-settings" */ '../components/DNSSettings.vue')
+const DNSDiagnostics = () =>
+  import(/* webpackChunkName: "dns-diagnostics" */ '../views/dashboard/DNSDiagnostics.vue')
 const Route = () => import(/* webpackChunkName: "route" */ '../views/dashboard/Route.vue')
-const RoutingRules = () => import(/* webpackChunkName: "routing-rules" */ '../components/RoutingRules.vue')
-const RouteDiagnostics = () => import(/* webpackChunkName: "route-diagnostics" */ '../views/dashboard/RouteDiagnostics.vue')
-const Diagnostics = () => import(/* webpackChunkName: "diagnostics" */ '../views/dashboard/Diagnostics.vue')
-const DualStackDiagnostics = () => import(/* webpackChunkName: "dual-stack" */ '../views/dashboard/DualStackDiagnostics.vue')
+const RoutingRules = () =>
+  import(/* webpackChunkName: "routing-rules" */ '../components/RoutingRules.vue')
+const RouteDiagnostics = () =>
+  import(/* webpackChunkName: "route-diagnostics" */ '../views/dashboard/RouteDiagnostics.vue')
+const Diagnostics = () =>
+  import(/* webpackChunkName: "diagnostics" */ '../views/dashboard/Diagnostics.vue')
+const DualStackDiagnostics = () =>
+  import(/* webpackChunkName: "dual-stack" */ '../views/dashboard/DualStackDiagnostics.vue')
 const RuleSets = () => import(/* webpackChunkName: "rule-sets" */ '../components/RuleSets.vue')
-const FinalPolicy = () => import(/* webpackChunkName: "final-policy" */ '../components/FinalPolicy.vue')
-const Experimental = () => import(/* webpackChunkName: "experimental" */ '../views/dashboard/Experimental.vue')
-const CacheFileSettings = () => import(/* webpackChunkName: "cache-file" */ '../components/CacheFileSettings.vue')
-const ClashAPISettings = () => import(/* webpackChunkName: "clash-api" */ '../components/ClashAPISettings.vue')
-const V2RayAPISettings = () => import(/* webpackChunkName: "v2ray-api" */ '../components/V2RayAPISettings.vue')
-const Subscriptions = () => import(/* webpackChunkName: "subscriptions" */ '../views/dashboard/Subscriptions.vue')
-const NodeRules = () => import(/* webpackChunkName: "node-rules" */ '../views/dashboard/NodeRules.vue')
+const FinalPolicy = () =>
+  import(/* webpackChunkName: "final-policy" */ '../components/FinalPolicy.vue')
+const Experimental = () =>
+  import(/* webpackChunkName: "experimental" */ '../views/dashboard/Experimental.vue')
+const CacheFileSettings = () =>
+  import(/* webpackChunkName: "cache-file" */ '../components/CacheFileSettings.vue')
+const ClashAPISettings = () =>
+  import(/* webpackChunkName: "clash-api" */ '../components/ClashAPISettings.vue')
+const V2RayAPISettings = () =>
+  import(/* webpackChunkName: "v2ray-api" */ '../components/V2RayAPISettings.vue')
+const Subscriptions = () =>
+  import(/* webpackChunkName: "subscriptions" */ '../views/dashboard/Subscriptions.vue')
+const NodeRules = () =>
+  import(/* webpackChunkName: "node-rules" */ '../views/dashboard/NodeRules.vue')
 const Config = () => import(/* webpackChunkName: "config" */ '../views/dashboard/Config.vue')
 const Log = () => import(/* webpackChunkName: "log" */ '../views/dashboard/Log.vue')
 const Logs = () => import(/* webpackChunkName: "logs" */ '../views/dashboard/Logs.vue')
 const Proxies = () => import(/* webpackChunkName: "proxies" */ '../views/dashboard/Proxies.vue')
-const Connections = () => import(/* webpackChunkName: "connections" */ '../views/dashboard/Connections.vue')
+const Connections = () =>
+  import(/* webpackChunkName: "connections" */ '../views/dashboard/Connections.vue')
 const Users = () => import(/* webpackChunkName: "users" */ '../views/dashboard/Users.vue')
 const Settings = () => import(/* webpackChunkName: "settings" */ '../views/dashboard/Settings.vue')
 const Login = () => import(/* webpackChunkName: "login" */ '../views/Login.vue')
@@ -42,7 +59,7 @@ const PalettePreview = () => import('../views/PalettePreview.vue')
 const routes: RouteRecordRaw[] = [
   {
     path: '/lab',
-    redirect: to => ({ path: '/dashboard/lab', query: to.query, hash: to.hash }),
+    redirect: (to) => ({ path: '/dashboard/lab', query: to.query, hash: to.hash }),
   },
   {
     path: '/lab/palette-preview',
@@ -77,8 +94,29 @@ const routes: RouteRecordRaw[] = [
         path: 'lab',
         component: Lab,
         children: [
-          { path: '', redirect: to => ({ name: ['#palettes', '#workspace', '#components', '#motion', '#feedback', '#foundations'].includes(to.hash) || to.query.palette ? 'LabTheme' : 'Lab', query: to.query, hash: to.hash }) },
-          { path: 'functionality', name: 'Lab', component: () => import('../views/LabFunctionality.vue') },
+          {
+            path: '',
+            redirect: (to) => ({
+              name:
+                [
+                  '#palettes',
+                  '#workspace',
+                  '#components',
+                  '#motion',
+                  '#feedback',
+                  '#foundations',
+                ].includes(to.hash) || to.query.palette
+                  ? 'LabTheme'
+                  : 'Lab',
+              query: to.query,
+              hash: to.hash,
+            }),
+          },
+          {
+            path: 'functionality',
+            name: 'Lab',
+            component: () => import('../views/LabFunctionality.vue'),
+          },
           { path: 'theme', name: 'LabTheme', component: () => import('../views/Lab.vue') },
         ],
       },
@@ -125,7 +163,11 @@ const routes: RouteRecordRaw[] = [
         component: DNS,
         redirect: '/dashboard/dns/servers',
         children: [
- { path: 'groups', name: 'ManagedDNSGroups', component: () => import('../views/dashboard/ManagedTraffic.vue') },
+          {
+            path: 'groups',
+            name: 'ManagedDNSGroups',
+            component: () => import('../views/dashboard/ManagedTraffic.vue'),
+          },
           {
             path: 'servers',
             name: 'DNSServers',
@@ -156,7 +198,11 @@ const routes: RouteRecordRaw[] = [
         component: Route,
         redirect: '/dashboard/route/rules',
         children: [
- { path: 'policies', name: 'ManagedTrafficPolicies', component: () => import('../views/dashboard/ManagedTraffic.vue') },
+          {
+            path: 'policies',
+            name: 'ManagedTrafficPolicies',
+            component: () => import('../views/dashboard/ManagedTraffic.vue'),
+          },
           {
             path: 'rules',
             name: 'RoutingRules',

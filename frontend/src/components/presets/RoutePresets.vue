@@ -7,7 +7,7 @@ import { Button, Alert, Card, Badge } from '../../components'
 import { Select } from '../../volt'
 import { FILTER_THRESHOLD } from '../../utils/selectFilter'
 import { InformationCircleIcon } from '@heroicons/vue/24/outline'
-import { outboundService, routeService } from '../../services';
+import { outboundService, routeService } from '../../services'
 
 const { t } = useI18n()
 
@@ -104,15 +104,16 @@ const loadConfiguration = async () => {
 
   try {
     // 加载可用的出站节点
-    const {data} = await outboundService.getOutbounds()
+    const { data } = await outboundService.getOutbounds()
     const outbounds = data.outbounds
     availableOutbounds.value = outbounds || []
 
     // 查找第一个代理节点或选择器组
-    const proxyNode = outbounds.find(ob =>
-      ob.type === 'selector' ||
-      ob.type === 'urltest' ||
-      ['shadowsocks', 'vmess', 'trojan', 'vless', 'hysteria', 'hysteria2'].includes(ob.type)
+    const proxyNode = outbounds.find(
+      (ob) =>
+        ob.type === 'selector' ||
+        ob.type === 'urltest' ||
+        ['shadowsocks', 'vmess', 'trojan', 'vless', 'hysteria', 'hysteria2'].includes(ob.type),
     )
 
     if (proxyNode) {
@@ -127,7 +128,7 @@ const loadConfiguration = async () => {
 
     if (existingRules.length > 0) {
       // 尝试匹配预设
-      const preset = routePresets.value.find(p => {
+      const preset = routePresets.value.find((p) => {
         if (p.rules.length !== existingRules.length) return false
         return p.final === finalOutbound.final
       })
@@ -145,8 +146,8 @@ const loadConfiguration = async () => {
 
 const proxyOutboundOptions = computed(() => {
   return availableOutbounds.value
-    .filter(ob => ob.type !== 'direct' && ob.type !== 'block')
-    .map(ob => ({
+    .filter((ob) => ob.type !== 'direct' && ob.type !== 'block')
+    .map((ob) => ({
       label: `${ob.tag} (${ob.type})`,
       value: ob.tag,
     }))
@@ -176,12 +177,18 @@ const restoreRouteSnapshot = async (
 
 const saveRouteConfig = async () => {
   if (saving.value || success.value) return
-  if (!(await confirm({ message: t('workspace.presets.routesImpact'), confirmLabel: t('workspace.presets.apply') }))) return
+  if (
+    !(await confirm({
+      message: t('workspace.presets.routesImpact'),
+      confirmLabel: t('workspace.presets.apply'),
+    }))
+  )
+    return
   saving.value = true
   error.value = ''
   success.value = false
 
-  const preset = routePresets.value.find(p => p.id === selectedPreset.value)
+  const preset = routePresets.value.find((p) => p.id === selectedPreset.value)
   if (!preset) {
     error.value = t('setup.routes.invalidPreset')
     saving.value = false
@@ -227,18 +234,26 @@ const saveRouteConfig = async () => {
     saving.value = false
   }
 }
-
 </script>
 
 <template>
   <div class="space-y-4">
     <!-- 成功提示 -->
-    <Alert v-if="success" type="success" :title="$t('setup.routes.successTitle')">
+    <Alert
+      v-if="success"
+      type="success"
+      :title="$t('setup.routes.successTitle')"
+    >
       {{ $t('setup.routes.successDesc') }}
     </Alert>
 
     <!-- 错误提示 -->
-    <Alert v-if="error" type="error" closable @close="error = ''">
+    <Alert
+      v-if="error"
+      type="error"
+      closable
+      @close="error = ''"
+    >
       {{ error }}
     </Alert>
 
@@ -246,13 +261,17 @@ const saveRouteConfig = async () => {
     <Card v-if="proxyOutboundOptions.length > 0">
       <div class="space-y-4">
         <div>
-          <h3 class="text-lg font-semibold text-gray-900 mb-2 dark:text-gray-100">{{ $t('setup.routes.proxyHeading') }}</h3>
+          <h3 class="text-lg font-semibold text-gray-900 mb-2 dark:text-gray-100">
+            {{ $t('setup.routes.proxyHeading') }}
+          </h3>
           <p class="text-sm text-gray-600 dark:text-gray-400">
             {{ $t('setup.routes.proxyDesc') }}
           </p>
         </div>
 
-        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ $t('setup.routes.proxyOutbound') }}</label>
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+          {{ $t('setup.routes.proxyOutbound') }}
+        </label>
         <Select
           class="w-full"
           v-model="selectedProxyOutbound"
@@ -271,7 +290,9 @@ const saveRouteConfig = async () => {
     <Card>
       <div class="space-y-4">
         <div>
-          <h3 class="text-lg font-semibold text-gray-900 mb-2 dark:text-gray-100">{{ $t('setup.routes.strategyHeading') }}</h3>
+          <h3 class="text-lg font-semibold text-gray-900 mb-2 dark:text-gray-100">
+            {{ $t('setup.routes.strategyHeading') }}
+          </h3>
           <p class="text-sm text-gray-600 dark:text-gray-400">
             {{ $t('setup.routes.strategyDesc') }}
           </p>
@@ -297,13 +318,31 @@ const saveRouteConfig = async () => {
             />
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-2">
-                <p class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ preset.name }}</p>
-                <Badge v-if="preset.id === 'smart'" variant="primary" size="sm">{{ $t('setup.routes.recommended') }}</Badge>
+                <p class="text-sm font-medium text-gray-900 dark:text-gray-100">
+                  {{ preset.name }}
+                </p>
+                <Badge
+                  v-if="preset.id === 'smart'"
+                  variant="primary"
+                  size="sm"
+                >
+                  {{ $t('setup.routes.recommended') }}
+                </Badge>
               </div>
               <p class="text-xs text-gray-600 mt-1 dark:text-gray-400">{{ preset.description }}</p>
               <div class="flex items-center gap-2 mt-2">
-                <Badge variant="gray" size="sm">{{ $t('setup.routes.rulesCount', { count: preset.rules.length }) }}</Badge>
-                <Badge variant="gray" size="sm">{{ $t('setup.routes.final', { outbound: preset.final }) }}</Badge>
+                <Badge
+                  variant="gray"
+                  size="sm"
+                >
+                  {{ $t('setup.routes.rulesCount', { count: preset.rules.length }) }}
+                </Badge>
+                <Badge
+                  variant="gray"
+                  size="sm"
+                >
+                  {{ $t('setup.routes.final', { outbound: preset.final }) }}
+                </Badge>
               </div>
             </div>
           </div>
@@ -319,23 +358,42 @@ const saveRouteConfig = async () => {
         :disabled="saving || success"
         @click="saveRouteConfig"
       >
-        {{ success ? $t('workspace.presets.applied') : saving ? $t('common.saving') : $t('workspace.presets.apply') }}
+        {{
+          success
+            ? $t('workspace.presets.applied')
+            : saving
+              ? $t('common.saving')
+              : $t('workspace.presets.apply')
+        }}
       </Button>
-
-
     </div>
 
     <!-- 说明信息 -->
-    <Card padding="sm" class="bg-primary-50 border-primary-200 dark:bg-primary-950/30">
+    <Card
+      padding="sm"
+      class="bg-primary-50 border-primary-200 dark:bg-primary-950/30"
+    >
       <div class="flex items-start space-x-3">
         <InformationCircleIcon class="h-5 w-5 text-primary-600 flex-shrink-0 mt-0.5" />
         <div class="text-sm text-primary-900 space-y-2 dark:text-primary-200">
           <p class="font-medium">{{ $t('setup.routes.aboutHeading') }}</p>
           <ul class="list-disc list-inside space-y-1 ml-2 text-primary-800 dark:text-primary-300">
-            <li><strong>{{ $t('setup.routes.aboutSmartLabel') }}</strong> {{ $t('setup.routes.aboutSmart') }}</li>
-            <li><strong>{{ $t('setup.routes.aboutGlobalLabel') }}</strong> {{ $t('setup.routes.aboutGlobal') }}</li>
-            <li><strong>{{ $t('setup.routes.aboutDirectLabel') }}</strong> {{ $t('setup.routes.aboutDirect') }}</li>
-            <li><strong>{{ $t('setup.routes.aboutGfwlistLabel') }}</strong> {{ $t('setup.routes.aboutGfwlist') }}</li>
+            <li>
+              <strong>{{ $t('setup.routes.aboutSmartLabel') }}</strong>
+              {{ $t('setup.routes.aboutSmart') }}
+            </li>
+            <li>
+              <strong>{{ $t('setup.routes.aboutGlobalLabel') }}</strong>
+              {{ $t('setup.routes.aboutGlobal') }}
+            </li>
+            <li>
+              <strong>{{ $t('setup.routes.aboutDirectLabel') }}</strong>
+              {{ $t('setup.routes.aboutDirect') }}
+            </li>
+            <li>
+              <strong>{{ $t('setup.routes.aboutGfwlistLabel') }}</strong>
+              {{ $t('setup.routes.aboutGfwlist') }}
+            </li>
             <li>{{ $t('setup.routes.aboutOrder') }}</li>
             <li>{{ $t('setup.routes.aboutFinal') }}</li>
           </ul>
@@ -347,21 +405,34 @@ const saveRouteConfig = async () => {
     </Card>
 
     <!-- 规则详情 -->
-    <Card padding="sm" class="bg-gray-50 dark:bg-slate-800">
+    <Card
+      padding="sm"
+      class="bg-gray-50 dark:bg-slate-800"
+    >
       <div class="text-sm text-gray-600 space-y-2 dark:text-gray-400">
-        <p class="font-medium text-gray-900 dark:text-gray-100">{{ $t('setup.routes.rulesHeading') }}</p>
-        <div v-if="routePresets.find(p => p.id === selectedPreset)">
+        <p class="font-medium text-gray-900 dark:text-gray-100">
+          {{ $t('setup.routes.rulesHeading') }}
+        </p>
+        <div v-if="routePresets.find((p) => p.id === selectedPreset)">
           <ul class="list-disc list-inside space-y-1 ml-2">
             <li
-              v-for="(rule, index) in routePresets.find(p => p.id === selectedPreset)!.rules"
+              v-for="(rule, index) in routePresets.find((p) => p.id === selectedPreset)!.rules"
               :key="index"
             >
-              <strong v-if="rule.rule_set">{{ $t('setup.routes.ruleSet', { value: Array.isArray(rule.rule_set) ? rule.rule_set.join(', ') : rule.rule_set }) }}</strong>
+              <strong v-if="rule.rule_set">
+                {{
+                  $t('setup.routes.ruleSet', {
+                    value: Array.isArray(rule.rule_set) ? rule.rule_set.join(', ') : rule.rule_set,
+                  })
+                }}
+              </strong>
               <strong v-else-if="rule.ip_cidr">{{ $t('setup.routes.privateIps') }}</strong>
               → {{ rule.action === 'reject' ? 'reject' : rule.outbound }}
             </li>
             <li class="text-gray-700 dark:text-gray-300">
-              <strong>{{ $t('setup.routes.allOther') }}</strong> → {{ routePresets.find(p => p.id === selectedPreset)!.final }}
+              <strong>{{ $t('setup.routes.allOther') }}</strong>
+              →
+              {{ routePresets.find((p) => p.id === selectedPreset)!.final }}
             </li>
           </ul>
         </div>

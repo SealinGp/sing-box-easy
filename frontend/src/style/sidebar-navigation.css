@@ -1,0 +1,192 @@
+@reference "tailwindcss";
+@reference "./tokens.css";
+
+/* Compact desktop navigation: brief local feedback, reversible child reveal. */
+.navigation-sidebar {
+  --sidebar-state-duration: var(--motion-feedback);
+  --sidebar-state-ease: var(--motion-continuous);
+  --sidebar-reveal-duration: 180ms;
+  --sidebar-reveal-ease: var(--motion-continuous);
+  --sidebar-conceal-ease: var(--motion-continuous);
+  --sidebar-child-stagger: 0ms;
+  --sidebar-child-delay: 0ms;
+}
+.sidebar-item-row {
+  @apply flex items-center relative isolate rounded-[6px];
+}
+.sidebar-item-row::before {
+  content: '';
+  @apply absolute;
+  inset: 1px 0;
+  @apply z-[-1] rounded-[inherit] bg-[var(--nav-active)] opacity-0 pointer-events-none;
+}
+.sidebar-item-row:hover::before,
+.sidebar-item-row:has(:focus-visible)::before {
+  @apply opacity-65;
+}
+.sidebar-item-row.is-current::before,
+.sidebar-item-row:has(> .nav-destination:active)::before {
+  @apply opacity-100;
+}
+.sidebar-item-row::after {
+  content: '';
+  @apply absolute;
+  inset-block: 10px;
+  inset-inline-start: 0;
+  @apply w-[2px] rounded-[2px] bg-[var(--nav-focus)] opacity-0 pointer-events-none;
+}
+.sidebar-item-row.is-current::after {
+  @apply opacity-100;
+}
+.sidebar-item-row > .nav-destination {
+  @apply flex-1 min-w-0;
+  margin: 1px 0;
+}
+.navigation-sidebar .nav-destination {
+  @apply min-h-[30px];
+  padding: 4px 8px;
+  @apply m-0 gap-[8px] leading-[20px] relative isolate;
+  transition: none;
+}
+.navigation-sidebar .nav-destination::before {
+  content: '';
+  @apply absolute;
+  inset: 0;
+  @apply z-[-1] rounded-[inherit] bg-[var(--nav-active)] opacity-0 pointer-events-none;
+}
+.navigation-sidebar .nav-destination:hover,
+.navigation-sidebar .nav-destination.selected {
+  @apply bg-transparent;
+}
+.navigation-sidebar .nav-destination:is(:hover, :focus-visible)::before {
+  @apply opacity-65;
+}
+.navigation-sidebar .nav-destination.selected::before {
+  @apply opacity-100;
+}
+.navigation-sidebar .nav-destination:active::before {
+  @apply opacity-100;
+}
+.navigation-sidebar .nav-destination.is-section-active {
+  @apply text-[var(--nav-active-ink)] font-semibold;
+}
+.navigation-sidebar .nav-destination::after {
+  content: '';
+  @apply absolute;
+  inset-block: 9px;
+  inset-inline-start: 0;
+  @apply w-[2px] rounded-[2px] bg-[var(--nav-focus)] opacity-0 pointer-events-none;
+}
+.navigation-sidebar .nav-destination.selected::after {
+  @apply opacity-100;
+}
+.sidebar-item-row > .nav-destination::before,
+.sidebar-item-row > .nav-destination::after {
+  content: none;
+}
+.sidebar-item-icon {
+  @apply opacity-90;
+}
+.navigation-sidebar
+  .nav-destination:is(:hover, :focus-visible, .is-section-active)
+  .sidebar-item-icon {
+  @apply opacity-100;
+}
+.sidebar-item-row:is(:hover, :has(:focus-visible)) .sidebar-item-icon {
+  @apply opacity-100;
+}
+.sidebar-disclosure {
+  @apply grid;
+  place-items: center;
+  @apply shrink-0 w-[28px] h-[30px] ms-[2px] rounded-[6px] text-[var(--nav-muted)] cursor-pointer;
+}
+.sidebar-disclosure:hover {
+  @apply text-[var(--nav-ink)] bg-transparent;
+}
+.sidebar-disclosure svg {
+  transform: rotate(-90deg);
+}
+.sidebar-disclosure[aria-expanded='true'] svg {
+  transform: rotate(0);
+}
+.sidebar-subnav {
+  --sidebar-reveal-tail: calc(
+    var(--sidebar-child-delay) + (var(--sidebar-child-count) - 1) * var(--sidebar-child-stagger)
+  );
+  @apply grid grid-rows-[0fr];
+}
+.sidebar-subnav.is-open {
+  @apply grid-rows-[1fr];
+}
+.sidebar-subnav-clip {
+  @apply min-h-0 overflow-hidden;
+}
+.sidebar-subnav-list {
+  margin: 0 0 3px 17px;
+  @apply ps-[7px];
+}
+.sidebar-child {
+  @apply opacity-0;
+  transform: translateX(-4px);
+}
+.sidebar-subnav.is-open .sidebar-child {
+  @apply opacity-100;
+  transform: translateX(0);
+}
+.navigation-sidebar .sidebar-child-link {
+  @apply min-h-[30px];
+  margin: 2px 0;
+  padding: 6px 10px;
+  @apply text-[var(--nav-muted)] text-[13px] font-normal;
+}
+.navigation-sidebar .sidebar-child-link:is(:hover, .selected) {
+  @apply text-[var(--nav-ink)];
+}
+.navigation-sidebar .sidebar-child-link.selected {
+  @apply font-semibold;
+}
+.sidebar-motion-ready .nav-destination::before,
+.sidebar-motion-ready .nav-destination::after,
+.sidebar-motion-ready .sidebar-item-row::before,
+.sidebar-motion-ready .sidebar-item-row::after,
+.sidebar-motion-ready .sidebar-item-icon {
+  transition: opacity var(--sidebar-state-duration) var(--sidebar-state-ease);
+}
+.sidebar-motion-ready .sidebar-disclosure svg {
+  transition: transform var(--sidebar-reveal-duration) var(--sidebar-reveal-ease);
+}
+.sidebar-motion-ready .sidebar-disclosure[aria-expanded='false'] svg {
+  @apply ease-[var(--sidebar-conceal-ease)];
+}
+.sidebar-motion-ready .sidebar-subnav {
+  transition: grid-template-rows var(--sidebar-reveal-duration) var(--sidebar-conceal-ease)
+    var(--sidebar-reveal-tail);
+}
+.sidebar-motion-ready .sidebar-subnav.is-open {
+  @apply ease-[var(--sidebar-reveal-ease)];
+  transition-delay: 0ms;
+}
+.sidebar-motion-ready .sidebar-child {
+  transition:
+    opacity var(--sidebar-reveal-duration) var(--sidebar-conceal-ease),
+    transform var(--sidebar-reveal-duration) var(--sidebar-conceal-ease);
+  transition-delay: calc(
+    (var(--sidebar-child-count) - 1 - var(--sidebar-child-index)) * var(--sidebar-child-stagger)
+  );
+}
+.sidebar-motion-ready .sidebar-subnav.is-open .sidebar-child {
+  @apply ease-[var(--sidebar-reveal-ease)];
+  transition-delay: calc(
+    var(--sidebar-child-delay) + var(--sidebar-child-index) * var(--sidebar-child-stagger)
+  );
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-motion-ready .nav-destination::before,
+  .sidebar-motion-ready .nav-destination::after,
+  .sidebar-motion-ready .sidebar-item-row::before,
+  .sidebar-motion-ready .sidebar-item-row::after,
+  .sidebar-motion-ready
+    :is(.sidebar-item-icon, .sidebar-disclosure svg, .sidebar-subnav, .sidebar-child) {
+    transition: none;
+  }
+}

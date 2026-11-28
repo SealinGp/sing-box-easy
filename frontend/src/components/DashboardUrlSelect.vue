@@ -11,11 +11,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PencilSquareIcon } from '@heroicons/vue/24/outline'
-import {
-  CUSTOM_DASHBOARD_ID,
-  DASHBOARD_OPTIONS,
-  dashboardIdForUrl,
-} from '../constants/dashboards'
+import { CUSTOM_DASHBOARD_ID, DASHBOARD_OPTIONS, dashboardIdForUrl } from '../constants/dashboards'
 import { Select } from '../volt'
 import Input from './Input.vue'
 
@@ -134,7 +130,10 @@ const selectOption = (id: string) => {
     >
       <!-- Closed trigger: icon + name of whatever id is bound right now. -->
       <template #value="{ value }">
-        <span v-if="optionById(value)" class="flex items-center gap-2">
+        <span
+          v-if="optionById(value)"
+          class="flex items-center gap-2"
+        >
           <img
             v-if="optionById(value)!.icon"
             :src="optionById(value)!.icon!"
@@ -154,7 +153,10 @@ const selectOption = (id: string) => {
             }}
           </span>
         </span>
-        <span v-else class="block truncate text-gray-400 dark:text-gray-500">
+        <span
+          v-else
+          class="block truncate text-gray-400 dark:text-gray-500"
+        >
           {{ placeholder ?? $t('experimental.clash.dashboard.placeholder') }}
         </span>
       </template>
@@ -198,4 +200,3 @@ const selectOption = (id: string) => {
     </p>
   </div>
 </template>
-

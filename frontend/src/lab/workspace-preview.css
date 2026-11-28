@@ -1,0 +1,25 @@
+@reference "../style.css";
+
+/* Lab layout only; all specimens use shared dashboard styles. */
+.lab-loading-field input {
+  @apply opacity-0;
+}
+.lab-view-tabs {
+  @apply relative flex isolate;
+}
+.lab-view-indicator {
+  @apply absolute top-0 left-0 bg-bg-tertiary;
+  border: 1px solid var(--color-border);
+  @apply rounded-[var(--radius-control)] pointer-events-none;
+}
+.lab-view-indicator.is-animated {
+  transition:
+    transform var(--motion-page) var(--motion-continuous),
+    width var(--motion-page) var(--motion-continuous),
+    height var(--motion-page) var(--motion-continuous);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-view-indicator.is-animated {
+    transition: none;
+  }
+}

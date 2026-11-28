@@ -55,7 +55,8 @@ export default {
       pathPlaceholder: '/dns-query',
       detour: 'Detour (outbound)',
       detourDirect: 'Direct (no proxy)',
-      detourHelp: 'Send this resolver\u2019s queries through an outbound. Leave direct for a resolver that must work without the proxy \u2014 in particular the one named by route.default_domain_resolver, which resolves the proxy servers\u2019 own hostnames.',
+      detourHelp:
+        'Send this resolver\u2019s queries through an outbound. Leave direct for a resolver that must work without the proxy \u2014 in particular the one named by route.default_domain_resolver, which resolves the proxy servers\u2019 own hostnames.',
       pathHelp: 'URL path for DoH queries',
       interface: 'Interface',
       interfacePlaceholder: 'e.g., eth0',
@@ -64,7 +65,8 @@ export default {
       inet6Range: 'IPv6 Range',
       inet6RangePlaceholder: 'fc00::/18',
       predefinedHosts: 'Predefined Hosts',
-      predefinedHostsHelp: 'One mapping per line: {format}. Lines starting with {hash} and blank lines are ignored.',
+      predefinedHostsHelp:
+        'One mapping per line: {format}. Lines starting with {hash} and blank lines are ignored.',
       hostsFilePaths: 'Hosts File Paths',
       hostsFilePathsOptional: '(optional)',
       hostsFilePathsPlaceholder: '/etc/hosts',
@@ -115,7 +117,8 @@ export default {
     },
     del: {
       title: 'Delete DNS Server',
-      confirm: 'Are you sure you want to delete the DNS server {tag}? This action cannot be undone.',
+      confirm:
+        'Are you sure you want to delete the DNS server {tag}? This action cannot be undone.',
     },
     toast: {
       addedOk: 'DNS server added successfully',
@@ -197,7 +200,8 @@ export default {
       server: 'DNS Server *',
       rejectMethod: 'Reject Method',
       rcode: 'Response code',
-      rcodeHelp: 'Returned to the client instead of querying a server. NXDOMAIN is the usual choice for blocking.',
+      rcodeHelp:
+        'Returned to the client instead of querying a server. NXDOMAIN is the usual choice for blocking.',
       rejectMethodHelp: 'Method to reject DNS requests',
       // Labels for the schema-driven action fields. Only fields where a human
       // label beats the JSON key need an entry — anything absent falls back to a
@@ -279,7 +283,8 @@ export default {
       geositeHelp: 'Use geosite database',
       queryType: 'Query Type',
       queryTypePlaceholder: 'Any type (e.g. A, AAAA, HTTPS)',
-      queryTypeHelp: 'Only match queries for these record types; leave empty to match every type. Combined with the other conditions using AND.',
+      queryTypeHelp:
+        'Only match queries for these record types; leave empty to match every type. Combined with the other conditions using AND.',
     },
     serverSelect: 'Select a server',
     ruleSetLabel: '{tag} ({type} - {format})',
@@ -300,8 +305,7 @@ export default {
     parallel: {
       add: 'Parallel resolve',
       title: 'Parallel resolution group',
-      desc:
-        'Send the same query to several DNS servers at once and answer with the first successful reply. sing-box expresses this as one `evaluate` rule per server followed by a racing `respond` rule for each — generated here because the two halves only work as a matched, ordered set.',
+      desc: 'Send the same query to several DNS servers at once and answer with the first successful reply. sing-box expresses this as one `evaluate` rule per server followed by a racing `respond` rule for each — generated here because the two halves only work as a matched, ordered set.',
       whenHeading: 'Which queries',
       whenHint: 'Leave empty to race every query — useful as a final fallback.',
       serversHeading: 'Servers to race',

@@ -207,9 +207,7 @@ describe('validateRouteRuleAction', () => {
     expect(validateRouteRuleAction({ action: 'route-options' })).toBe(
       'route.rules.errors.routeOptionsEmpty',
     )
-    expect(
-      validateRouteRuleAction({ action: 'route-options', override_port: 443 }),
-    ).toBeUndefined()
+    expect(validateRouteRuleAction({ action: 'route-options', override_port: 443 })).toBeUndefined()
     // false counts as empty — an unticked switch is the absence of a setting.
     expect(validateRouteRuleAction({ action: 'route-options', udp_connect: false })).toBe(
       'route.rules.errors.routeOptionsEmpty',
@@ -272,7 +270,9 @@ describe('matcher groups', () => {
   // by the rule-set choice. A matcher a future sing-box adds must not vanish
   // just because a rule set is selected.
   test('an uncurated matcher falls into context, not content', () => {
-    const grouped = new Set(MATCHER_GROUPS.flatMap((g) => resolveMatcherFields(g).map((f) => f.key)))
+    const grouped = new Set(
+      MATCHER_GROUPS.flatMap((g) => resolveMatcherFields(g).map((f) => f.key)),
+    )
     for (const key of Object.keys(ROUTE_RULE_MATCHER_INVENTORY.default)) {
       expect(grouped.has(key)).toBe(true)
     }

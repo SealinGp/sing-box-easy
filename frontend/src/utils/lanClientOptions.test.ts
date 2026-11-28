@@ -3,10 +3,22 @@ import { buildLanClientOptions, normalizeMacInput } from './lanClientOptions'
 import type { LanClient } from '../types/api'
 
 const clients: LanClient[] = [
-  { mac: '00:19:0f:34:84:73', ip: '192.168.31.240', hostname: 'nas', online: true, sources: ['static', 'lease'] },
+  {
+    mac: '00:19:0f:34:84:73',
+    ip: '192.168.31.240',
+    hostname: 'nas',
+    online: true,
+    sources: ['static', 'lease'],
+  },
   { mac: 'aa:21:e7:a7:28:e4', ip: '192.168.31.209', online: false, sources: ['neighbor'] },
   // Two devices announcing the same hostname — one option, not two.
-  { mac: '11:22:33:44:55:66', ip: '192.168.31.10', hostname: 'nas', online: false, sources: ['lease'] },
+  {
+    mac: '11:22:33:44:55:66',
+    ip: '192.168.31.10',
+    hostname: 'nas',
+    online: false,
+    sources: ['lease'],
+  },
 ]
 
 describe('buildLanClientOptions', () => {

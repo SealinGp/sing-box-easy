@@ -12,19 +12,31 @@ const active = ref(0)
 const input = ref<HTMLInputElement>()
 const panel = ref<InstanceType<typeof Popover> | null>(null)
 const results = computed(() => searchMenu(props.groups, query.value))
-watch(query, () => { active.value = 0 })
-watch(visible, async value => {
-  if (!value) { panel.value?.hide(); return }
+watch(query, () => {
+  active.value = 0
+})
+watch(visible, async (value) => {
+  if (!value) {
+    panel.value?.hide()
+    return
+  }
   query.value = ''
   active.value = 0
   await nextTick()
   if (!visible.value) return
   const focused = document.activeElement?.closest<HTMLElement>('.nav-search-trigger')
-  const anchor = focused ?? [...document.querySelectorAll<HTMLElement>('.nav-search-trigger')].find(element => element.getClientRects().length)
+  const anchor =
+    focused ??
+    [...document.querySelectorAll<HTMLElement>('.nav-search-trigger')].find(
+      (element) => element.getClientRects().length,
+    )
   if (anchor) panel.value?.showAt(anchor)
   else visible.value = false
 })
-async function focusInput() { await nextTick(); input.value?.focus() }
+async function focusInput() {
+  await nextTick()
+  input.value?.focus()
+}
 function move(delta: number) {
   if (!results.value.length) return
   active.value = (active.value + delta + results.value.length) % results.value.length
@@ -39,22 +51,78 @@ async function navigate(index = active.value) {
 </script>
 
 <template>
-  <Popover ref="panel" :aria-label="$t('nav.search')" class="navigation-search-popover" @show="focusInput" @hide="visible = false">
+  <Popover
+    ref="panel"
+    :aria-label="$t('nav.search')"
+    class="navigation-search-popover"
+    @show="focusInput"
+    @hide="visible = false"
+  >
     <div class="navigation-search">
       <div class="palette-input">
         <MagnifyingGlassIcon class="h-5 w-5 shrink-0" />
         <!-- Ready for typing as soon as the anchored search opens. -->
-        <input ref="input" v-model="query" autofocus role="combobox" :aria-label="$t('nav.search')" aria-autocomplete="list" aria-expanded="true" aria-controls="nav-search-results" :aria-activedescendant="results.length ? 'nav-result-' + active : undefined" :placeholder="$t('nav.searchPlaceholder')" autocomplete="off" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.enter.prevent="navigate()" />
+        <input
+          ref="input"
+          v-model="query"
+          autofocus
+          role="combobox"
+          :aria-label="$t('nav.search')"
+          aria-autocomplete="list"
+          aria-expanded="true"
+          aria-controls="nav-search-results"
+          :aria-activedescendant="results.length ? 'nav-result-' + active : undefined"
+          :placeholder="$t('nav.searchPlaceholder')"
+          autocomplete="off"
+          @keydown.down.prevent="move(1)"
+          @keydown.up.prevent="move(-1)"
+          @keydown.enter.prevent="navigate()"
+        />
       </div>
-      <div id="nav-search-results" role="listbox" :aria-label="$t('nav.navigation')" class="palette-results">
-        <div v-for="(item, index) in results" :id="'nav-result-' + index" :key="item.path" role="option" :aria-selected="active === index" class="palette-result" :class="{ selected: active === index }" @pointermove="active = index" @mousedown.prevent @click="navigate(index)">
-          <component :is="item.icon" class="h-5 w-5 shrink-0" />
-          <span class="palette-result-title">{{ item.name }}<small>{{ item.group }}</small></span>
-          <ArrowTurnDownLeftIcon v-if="active === index" class="h-4 w-4 shrink-0" />
+      <div
+        id="nav-search-results"
+        role="listbox"
+        :aria-label="$t('nav.navigation')"
+        class="palette-results"
+      >
+        <div
+          v-for="(item, index) in results"
+          :id="'nav-result-' + index"
+          :key="item.path"
+          role="option"
+          :aria-selected="active === index"
+          class="palette-result"
+          :class="{ selected: active === index }"
+          @pointermove="active = index"
+          @mousedown.prevent
+          @click="navigate(index)"
+        >
+          <component
+            :is="item.icon"
+            class="h-5 w-5 shrink-0"
+          />
+          <span class="palette-result-title">
+            {{ item.name }}
+            <small>{{ item.group }}</small>
+          </span>
+          <ArrowTurnDownLeftIcon
+            v-if="active === index"
+            class="h-4 w-4 shrink-0"
+          />
         </div>
       </div>
-      <p v-if="!results.length" class="palette-empty" role="status">{{ $t('nav.noResults') }}</p>
-      <div class="palette-footer"><span>↑ ↓ {{ $t('nav.browse') }}</span><span>↵ {{ $t('nav.open') }}</span><span>Esc {{ $t('nav.close') }}</span></div>
+      <p
+        v-if="!results.length"
+        class="palette-empty"
+        role="status"
+      >
+        {{ $t('nav.noResults') }}
+      </p>
+      <div class="palette-footer">
+        <span>↑ ↓ {{ $t('nav.browse') }}</span>
+        <span>↵ {{ $t('nav.open') }}</span>
+        <span>Esc {{ $t('nav.close') }}</span>
+      </div>
     </div>
   </Popover>
 </template>

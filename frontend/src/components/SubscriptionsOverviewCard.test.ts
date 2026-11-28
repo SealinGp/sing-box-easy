@@ -54,10 +54,11 @@ describe('shared subscription quality interaction', () => {
   })
 
   test('list rows retain the quality detail action, node counts, and latency', async () => {
-    const list = (await sourceOf('./SubscriptionCollection.vue')).split('<template #cards=')[0]!
-    expect(list).toMatch(/<SubscriptionQualityCell size="list" :point="probeLatest\[subscription\.id\]" :subscription="subscription" @refresh="loadProbeStatus"/)
+    const list = (await sourceOf('./SubscriptionCollection.vue')).split(/<template\s+#cards=/)[0]!
+    expect(list).toMatch(
+      /<SubscriptionQualityCell\s+size="list"\s+:point="probeLatest\[subscription\.id\]"\s+:subscription="subscription"\s+@refresh="loadProbeStatus"/,
+    )
   })
-
 })
 
 describe('shared subscription quota details', () => {
@@ -74,8 +75,8 @@ describe('shared subscription quota details', () => {
     const quota = await sourceOf('./SubscriptionQuotaDetails.vue')
     expect(quota).toContain('showExpiry?: boolean')
     expect(quota).toMatch(/plan\.extras\.length[\s\S]*?class="[^"]*truncate[^"]*"/)
-    expect(quota).toContain("formatPlanExtras(plan.extras)")
-    expect(quota).toContain('<Tooltip v-if="plan.extras.length && !compact"')
+    expect(quota).toContain('formatPlanExtras(plan.extras)')
+    expect(quota).toMatch(/<Tooltip\s+v-if="plan\.extras\.length && !compact"/)
     expect(quota).toContain("$t('overview.subscriptions.noPlanInfo')")
   })
 
@@ -88,9 +89,9 @@ describe('shared subscription quota details', () => {
   test('the subscriptions table uses the same quota module', async () => {
     const collection = await sourceOf('./SubscriptionCollection.vue')
     // A card-only match missed the regression where list rows lost quota.
-    const list = collection.split('<template #cards=')[0]!
+    const list = collection.split(/<template\s+#cards=/)[0]!
     expect(list).toMatch(
-      /<SubscriptionQuotaDetails compact :show-expiry="false" :plan="summarizePlan\(subscription\)" :subscription-name="subscription\.name"/,
+      /<SubscriptionQuotaDetails\s+compact\s+:show-expiry="false"\s+:plan="summarizePlan\(subscription\)"\s+:subscription-name="subscription\.name"/,
     )
     expect(collection).toMatch(
       /<SubscriptionQuotaDetails[\s\S]*?:plan="summarizePlan\(subscription\)"[\s\S]*?:subscription-name="subscription\.name"/,

@@ -49,7 +49,8 @@ export type MemberSort = 'default' | 'latency' | 'name'
 export function sortMembers(members: readonly RuntimeMember[], sort: MemberSort): RuntimeMember[] {
   const copy = [...members]
   if (sort === 'latency') {
-    const rank = (member: RuntimeMember) => (member.delay > 0 ? member.delay : Number.POSITIVE_INFINITY)
+    const rank = (member: RuntimeMember) =>
+      member.delay > 0 ? member.delay : Number.POSITIVE_INFINITY
     return copy.sort((a, b) => rank(a) - rank(b))
   }
   if (sort === 'name') {
@@ -71,7 +72,11 @@ export interface VisibleGroup {
  * full tag is searched as well as the display name, so pasting a fingerprint
  * out of config.json finds its node.
  */
-export function visibleGroups(groups: readonly RuntimeGroup[], query: string, sort: MemberSort): VisibleGroup[] {
+export function visibleGroups(
+  groups: readonly RuntimeGroup[],
+  query: string,
+  sort: MemberSort,
+): VisibleGroup[] {
   const needle = query.trim().toLowerCase()
   const result: VisibleGroup[] = []
   for (const group of groups) {
@@ -80,7 +85,12 @@ export function visibleGroups(groups: readonly RuntimeGroup[], query: string, so
       ? group.members
       : group.members.filter((member) => member.name.toLowerCase().includes(needle))
     if (!groupMatches && members.length === 0) continue
-    result.push({ group, members: sortMembers(members, sort).sort((a, b) => Number(b.name === group.now) - Number(a.name === group.now)) })
+    result.push({
+      group,
+      members: sortMembers(members, sort).sort(
+        (a, b) => Number(b.name === group.now) - Number(a.name === group.now),
+      ),
+    })
   }
   return result
 }
@@ -106,12 +116,18 @@ export function withGroupDelays(group: RuntimeGroup, delays: Record<string, numb
  * that is itself a group takes the figure too: it is what sing-box measured
  * through that group's current node.
  */
-export function withNodeDelay(groups: readonly RuntimeGroup[], name: string, delay: number): RuntimeGroup[] {
+export function withNodeDelay(
+  groups: readonly RuntimeGroup[],
+  name: string,
+  delay: number,
+): RuntimeGroup[] {
   return groups.map((group) => {
     if (!group.members.some((member) => member.name === name)) return group
     return {
       ...group,
-      members: group.members.map((member) => (member.name === name ? { ...member, delay } : member)),
+      members: group.members.map((member) =>
+        member.name === name ? { ...member, delay } : member,
+      ),
       delay: group.now === name ? delay : group.delay,
     }
   })
@@ -150,7 +166,10 @@ const TIER_ORDER: readonly LatencyTier[] = ['good', 'fair', 'poor', 'none']
 export function tierShares(members: readonly RuntimeMember[]): TierShare[] {
   const counts: Record<LatencyTier, number> = { good: 0, fair: 0, poor: 0, none: 0 }
   for (const member of members) counts[latencyTier(member.delay)] += 1
-  return TIER_ORDER.filter((tier) => counts[tier] > 0).map((tier) => ({ tier, count: counts[tier] }))
+  return TIER_ORDER.filter((tier) => counts[tier] > 0).map((tier) => ({
+    tier,
+    count: counts[tier],
+  }))
 }
 
 /** A group card is not drawn narrower than this; it sets how many columns fit. */
@@ -158,7 +177,11 @@ export const GROUP_COLUMN_MIN_PX = 440
 export const GROUP_COLUMN_GAP_PX = 12
 
 /** How many card columns fit in `width`. Always at least one. */
-export function columnCount(width: number, minWidth = GROUP_COLUMN_MIN_PX, gap = GROUP_COLUMN_GAP_PX): number {
+export function columnCount(
+  width: number,
+  minWidth = GROUP_COLUMN_MIN_PX,
+  gap = GROUP_COLUMN_GAP_PX,
+): number {
   if (!Number.isFinite(width) || width <= 0) return 1
   return Math.max(1, Math.floor((width + gap) / (minWidth + gap)))
 }
@@ -178,4 +201,18 @@ export function dealIntoColumns<T>(items: readonly T[], count: number): T[][] {
     columns[index % columns.length]?.push(item)
   })
   return columns
+}
+
+export const TIER_BADGE: Record<LatencyTier, string> = {
+  good: 'text-green-700 bg-green-100 dark:text-green-300 dark:bg-green-900/40',
+  fair: 'text-amber-700 bg-amber-100 dark:text-amber-300 dark:bg-amber-900/40',
+  poor: 'text-red-700 bg-red-100 dark:text-red-300 dark:bg-red-900/40',
+  none: 'text-gray-500 bg-gray-100 dark:text-gray-400 dark:bg-gray-700/60',
+}
+
+export const TIER_BLOCK: Record<LatencyTier, string> = {
+  good: 'bg-green-500',
+  fair: 'bg-amber-500',
+  poor: 'bg-red-500',
+  none: 'bg-gray-300 dark:bg-gray-600',
 }

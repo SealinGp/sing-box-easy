@@ -334,7 +334,13 @@ export function layoutRouteFlow(topology: RouteTopology, options: LayoutOptions 
         rule: row.rule,
       })
     } else {
-      bands.push({ x: COL_RULE_X, y: cursorY, width: COL_RULE_W, height: BAND_H, indices: row.indices })
+      bands.push({
+        x: COL_RULE_X,
+        y: cursorY,
+        width: COL_RULE_W,
+        height: BAND_H,
+        indices: row.indices,
+      })
     }
     cursorY += row.height + RULE_GAP
   }

@@ -39,8 +39,14 @@ function onVisibilityChange(visible: boolean) {
         severity="secondary"
         @click="handleCancel"
       />
-      <IconButton v-if="state.action === 'delete'" action="delete" :label="state.confirmLabel || t('common.delete')" @click="handleConfirm" />
-      <Button v-else
+      <IconButton
+        v-if="state.action === 'delete'"
+        action="delete"
+        :label="state.confirmLabel || t('common.delete')"
+        @click="handleConfirm"
+      />
+      <Button
+        v-else
         :label="state.confirmLabel || t('common.confirm')"
         :severity="state.tone === 'danger' ? 'danger' : 'primary'"
         @click="handleConfirm"

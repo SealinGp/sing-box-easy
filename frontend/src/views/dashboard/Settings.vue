@@ -19,8 +19,10 @@ const limits = ref({ min: 1, max: 100 })
 
 onMounted(async () => {
   await loadSettings()
-  if (window.location.hash === '#sing-box-core') document.getElementById('sing-box-core')?.scrollIntoView({ block: 'start' })
-  if (window.location.hash === '#node-quality') document.getElementById('node-quality')?.scrollIntoView({ block: 'start' })
+  if (window.location.hash === '#sing-box-core')
+    document.getElementById('sing-box-core')?.scrollIntoView({ block: 'start' })
+  if (window.location.hash === '#node-quality')
+    document.getElementById('node-quality')?.scrollIntoView({ block: 'start' })
 })
 
 const loadSettings = async () => {
@@ -68,17 +70,27 @@ const saveSettings = async () => {
 
       <!-- Config version retention -->
       <div class="bg-white dark:bg-gray-800 rounded-surface shadow p-4">
-        <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-1">{{ $t('settings.versionHistory.title') }}</h3>
+        <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-1">
+          {{ $t('settings.versionHistory.title') }}
+        </h3>
         <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
           {{ $t('settings.versionHistory.desc', { min: limits.min, max: limits.max }) }}
         </p>
 
-        <div v-if="loading" class="h-10 flex items-center">
+        <div
+          v-if="loading"
+          class="h-10 flex items-center"
+        >
           <div class="animate-spin rounded-pill h-5 w-5 border-b-2 border-primary-600"></div>
         </div>
-        <div v-else class="flex items-end gap-3">
+        <div
+          v-else
+          class="flex items-end gap-3"
+        >
           <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ $t('settings.versionHistory.versionsToKeep') }}</label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              {{ $t('settings.versionHistory.versionsToKeep') }}
+            </label>
             <input
               v-model.number="keep"
               type="number"

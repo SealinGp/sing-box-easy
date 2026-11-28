@@ -62,7 +62,8 @@ const props = defineProps<{
 const emit = defineEmits<{ validity: [valid: boolean] }>()
 const invalidFields = new Set<string>()
 function setValidity(key: string, valid: boolean) {
-  if (valid) invalidFields.delete(key); else invalidFields.add(key)
+  if (valid) invalidFields.delete(key)
+  else invalidFields.add(key)
   emit('validity', invalidFields.size === 0)
 }
 const model = defineModel<Record<string, unknown>>({ required: true })
@@ -89,9 +90,7 @@ const byKey = computed(() => new Map(fields.value.map((f) => [f.key, f])))
 // it cannot go stale.
 const optionalKeys = optionalFields.value.map((f) => f.key)
 
-const optional = useOptionalFields(optionalKeys, (key: string) =>
-  isFieldFilled(model.value[key]),
-)
+const optional = useOptionalFields(optionalKeys, (key: string) => isFieldFilled(model.value[key]))
 
 // Typical fields are SEEDED rather than force-shown. Forcing them would make
 // them permanently un-removable, since removal is only offered for a field the
@@ -168,8 +167,16 @@ function removeField(key: string) {
   model.value = withoutField(model.value, key)
 }
 function fieldLayout(field: ResolvedField) {
-  if (['number', 'switch'].includes(field.control) || /(?:timeout|interval|tolerance|port)$/.test(field.key)) return 'field-compact'
-  if (['chips', 'users', 'hosts', 'outbound-list', 'json'].includes(field.control) || /(?:url|path|certificate|private_key|password)$/.test(field.key)) return 'field-wide'
+  if (
+    ['number', 'switch'].includes(field.control) ||
+    /(?:timeout|interval|tolerance|port)$/.test(field.key)
+  )
+    return 'field-compact'
+  if (
+    ['chips', 'users', 'hosts', 'outbound-list', 'json'].includes(field.control) ||
+    /(?:url|path|certificate|private_key|password)$/.test(field.key)
+  )
+    return 'field-wide'
   return 'field-normal'
 }
 </script>
@@ -183,10 +190,14 @@ function fieldLayout(field: ResolvedField) {
       :class="fieldLayout(field)"
       :label="label(field)"
       :hint="hint(field)"
-      :hint-display="retired(field) || isDeprecatedIn(field, singBoxVersion) || field.deprecated ? 'inline' : 'tooltip'"
+      :hint-display="
+        retired(field) || isDeprecatedIn(field, singBoxVersion) || field.deprecated
+          ? 'inline'
+          : 'tooltip'
+      "
     >
       <SchemaFieldControl
-        @validity="valid => setValidity(field.key, valid)"
+        @validity="(valid) => setValidity(field.key, valid)"
         :field="field"
         :value="model[field.key]"
         :record="model"
@@ -201,12 +212,16 @@ function fieldLayout(field: ResolvedField) {
       :class="fieldLayout(field)"
       :label="label(field)"
       :hint="hint(field)"
-      :hint-display="retired(field) || isDeprecatedIn(field, singBoxVersion) || field.deprecated ? 'inline' : 'tooltip'"
+      :hint-display="
+        retired(field) || isDeprecatedIn(field, singBoxVersion) || field.deprecated
+          ? 'inline'
+          : 'tooltip'
+      "
       :removable="optional.isRemovable(field.key)"
       @remove="removeField(field.key)"
     >
       <SchemaFieldControl
-        @validity="valid => setValidity(field.key, valid)"
+        @validity="(valid) => setValidity(field.key, valid)"
         :field="field"
         :value="model[field.key]"
         :record="model"
@@ -259,7 +274,10 @@ function fieldLayout(field: ResolvedField) {
       }}
     </p>
 
-    <div v-if="hiddenFields.deprecated.length" class="flex flex-wrap items-center gap-1.5">
+    <div
+      v-if="hiddenFields.deprecated.length"
+      class="flex flex-wrap items-center gap-1.5"
+    >
       <span class="inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
         <ExclamationTriangleIcon class="h-3.5 w-3.5" />
         {{ t('inbounds.form.addDeprecatedField') }}

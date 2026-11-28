@@ -28,15 +28,25 @@ const { ruleSetTags, isGroup } = useConnectionLinks()
 </script>
 
 <template>
-  <div class="detail" :aria-label="$t('connections.details.title')">
-    <dl>
+  <div
+    class="detail flex flex-col gap-2.5 whitespace-normal"
+    :aria-label="$t('connections.details.title')"
+  >
+    <dl
+      class="m-0 grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-x-5 gap-y-2 [&_dt]:text-[11px] [&_dt]:text-text-secondary [&_dd]:m-0 [&_dd]:min-w-0 [&_dd]:[overflow-wrap:anywhere] [&_dd]:text-[13px] [&_dd]:text-text-primary"
+    >
       <div>
         <dt>{{ $t('connections.details.source') }}</dt>
-        <dd class="tabular-nums"><template v-if="label">{{ label }} · </template>{{ connection.source_ip }}:{{ connection.source_port }}</dd>
+        <dd class="tabular-nums">
+          <template v-if="label">{{ label }} ·</template>
+          {{ connection.source_ip }}:{{ connection.source_port }}
+        </dd>
       </div>
       <div>
         <dt>{{ $t('connections.details.destination') }}</dt>
-        <dd class="tabular-nums">{{ connection.destination_ip || '–' }}:{{ connection.destination_port }}</dd>
+        <dd class="tabular-nums">
+          {{ connection.destination_ip || '–' }}:{{ connection.destination_port }}
+        </dd>
       </div>
       <div>
         <dt>{{ $t('connections.details.inbound') }}</dt>
@@ -44,11 +54,15 @@ const { ruleSetTags, isGroup } = useConnectionLinks()
       </div>
       <div>
         <dt>{{ $t('connections.details.speed') }}</dt>
-        <dd class="tabular-nums">↓ {{ formatRate(connection.down_rate) }}/s · ↑ {{ formatRate(connection.up_rate) }}/s</dd>
+        <dd class="tabular-nums">
+          ↓ {{ formatRate(connection.down_rate) }}/s · ↑ {{ formatRate(connection.up_rate) }}/s
+        </dd>
       </div>
       <div>
         <dt>{{ $t('connections.details.traffic') }}</dt>
-        <dd class="tabular-nums">↓ {{ formatBytes(connection.download) }} · ↑ {{ formatBytes(connection.upload) }}</dd>
+        <dd class="tabular-nums">
+          ↓ {{ formatBytes(connection.download) }} · ↑ {{ formatBytes(connection.upload) }}
+        </dd>
       </div>
       <div>
         <dt>{{ $t('connections.details.duration') }}</dt>
@@ -58,26 +72,47 @@ const { ruleSetTags, isGroup } = useConnectionLinks()
         <dt>{{ $t('connections.details.process') }}</dt>
         <dd class="font-mono text-xs">{{ connection.process_path }}</dd>
       </div>
-      <div class="wide">
+      <div class="col-span-full">
         <dt>{{ $t('connections.details.chain') }}</dt>
         <dd>
-          <template v-for="(hop, index) in connection.chains" :key="index">
-            <span v-if="index" class="text-gray-400"> → </span>
-            <ProxyInspector v-if="isGroup(hop)" :name="hop" />
-            <span v-else :title="hop">{{ displayName(hop) }}</span>
+          <template
+            v-for="(hop, index) in connection.chains"
+            :key="index"
+          >
+            <span
+              v-if="index"
+              class="text-gray-400"
+            >
+              →
+            </span>
+            <ProxyInspector
+              v-if="isGroup(hop)"
+              :name="hop"
+            />
+            <span
+              v-else
+              :title="hop"
+            >
+              {{ displayName(hop) }}
+            </span>
           </template>
         </dd>
       </div>
-      <div class="wide">
+      <div class="col-span-full">
         <dt>{{ $t('connections.details.rule') }}</dt>
         <dd class="font-mono text-xs">
-          <template v-for="(part, index) in splitRuleByRuleSets(connection.rule, ruleSetTags)" :key="index">
+          <template
+            v-for="(part, index) in splitRuleByRuleSets(connection.rule, ruleSetTags)"
+            :key="index"
+          >
             <RouterLink
               v-if="part.ruleSet"
               :to="focusLink(FOCUS_PAGES.ruleSets, part.ruleSet)"
               :title="$t('connections.details.openRuleSet', { name: part.ruleSet })"
-              class="detail-link"
-            >{{ part.text }}</RouterLink>
+              class="detail-link text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-current"
+            >
+              {{ part.text }}
+            </RouterLink>
             <template v-else>{{ part.text }}</template>
           </template>
         </dd>
@@ -103,42 +138,3 @@ const { ruleSetTags, isGroup } = useConnectionLinks()
     </div>
   </div>
 </template>
-
-<style scoped>
-.detail {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  white-space: normal;
-}
-dl {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 8px 20px;
-  margin: 0;
-}
-dl > .wide {
-  grid-column: 1 / -1;
-}
-dt {
-  font-size: 11px;
-  color: var(--color-text-secondary);
-}
-/* A name that leads to its card on another page. */
-.detail-link {
-  color: var(--color-primary);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
-  text-underline-offset: 2px;
-}
-.detail-link:hover {
-  text-decoration-color: currentColor;
-}
-dd {
-  min-width: 0;
-  margin: 0;
-  overflow-wrap: anywhere;
-  font-size: 13px;
-  color: var(--color-text-primary);
-}
-</style>

@@ -28,11 +28,7 @@ import { FILTER_THRESHOLD } from '../utils/selectFilter'
 import { routeService, inboundService } from '../services'
 import { useNotify } from '../composables/useNotify'
 import { markUnreached, type LadderRung } from '../types/ruleLadder'
-import {
-  ROUTE_NETWORKS,
-  SNIFFED_PROTOCOLS,
-  type RouteProbeResult,
-} from '../types/routeprobe'
+import { ROUTE_NETWORKS, SNIFFED_PROTOCOLS, type RouteProbeResult } from '../types/routeprobe'
 
 const props = withDefaults(defineProps<{ compact?: boolean }>(), { compact: false })
 
@@ -64,9 +60,7 @@ const protocolOptions = SNIFFED_PROTOCOLS.map((value) => ({
   label: value.toUpperCase(),
 }))
 
-const inboundOptions = computed(() =>
-  inboundTags.value.map((tag) => ({ value: tag, label: tag })),
-)
+const inboundOptions = computed(() => inboundTags.value.map((tag) => ({ value: tag, label: tag })))
 
 const canRun = computed(() => destination.value.trim().length > 0 && !running.value)
 
@@ -156,9 +150,7 @@ const hiddenRuleCount = computed(() => {
 /** Rule sets that could not be read, across every rule. */
 const brokenRuleSets = computed(() => {
   if (!result.value) return []
-  return result.value.rules
-    .flatMap((rule) => rule.rule_sets ?? [])
-    .filter((set) => set.reason)
+  return result.value.rules.flatMap((rule) => rule.rule_sets ?? []).filter((set) => set.reason)
 })
 
 const outboundSourceLabel = computed(() => {
@@ -179,9 +171,19 @@ const outboundSourceLabel = computed(() => {
           class="flex-1 px-2.5 py-1.5 text-sm"
           @keyup.enter="run"
         />
-        <Button :disabled="!canRun" @click="run" class="whitespace-nowrap">
-          <ArrowPathIcon v-if="running" class="h-4 w-4 animate-spin" />
-          <MagnifyingGlassIcon v-else class="h-4 w-4" />
+        <Button
+          :disabled="!canRun"
+          @click="run"
+          class="whitespace-nowrap"
+        >
+          <ArrowPathIcon
+            v-if="running"
+            class="h-4 w-4 animate-spin"
+          />
+          <MagnifyingGlassIcon
+            v-else
+            class="h-4 w-4"
+          />
           {{ $t('routeProbe.run') }}
         </Button>
       </div>
@@ -200,17 +202,38 @@ const outboundSourceLabel = computed(() => {
         defaults stand in for an ordinary browser connection rather than
         leaving the ladder full of "unknown".
       -->
-      <div v-if="showAdvanced" class="grid grid-cols-2 @md:grid-cols-5 gap-2">
+      <div
+        v-if="showAdvanced"
+        class="grid grid-cols-2 @md:grid-cols-5 gap-2"
+      >
         <label class="block">
-          <span class="block text-xs text-gray-500 dark:text-gray-400 mb-1">{{ $t('routeProbe.fields.port') }}</span>
-          <input v-model.number="port" type="number" min="1" max="65535" class="block w-full px-2.5 py-1.5 text-sm" />
+          <span class="block text-xs text-gray-500 dark:text-gray-400 mb-1">
+            {{ $t('routeProbe.fields.port') }}
+          </span>
+          <input
+            v-model.number="port"
+            type="number"
+            min="1"
+            max="65535"
+            class="block w-full px-2.5 py-1.5 text-sm"
+          />
         </label>
         <label class="block">
-          <span class="block text-xs text-gray-500 dark:text-gray-400 mb-1">{{ $t('routeProbe.fields.network') }}</span>
-          <Select v-model="network" :options="networkOptions" optionLabel="label" optionValue="value" class="w-full" />
+          <span class="block text-xs text-gray-500 dark:text-gray-400 mb-1">
+            {{ $t('routeProbe.fields.network') }}
+          </span>
+          <Select
+            v-model="network"
+            :options="networkOptions"
+            optionLabel="label"
+            optionValue="value"
+            class="w-full"
+          />
         </label>
         <label class="block">
-          <span class="block text-xs text-gray-500 dark:text-gray-400 mb-1">{{ $t('routeProbe.fields.inbound') }}</span>
+          <span class="block text-xs text-gray-500 dark:text-gray-400 mb-1">
+            {{ $t('routeProbe.fields.inbound') }}
+          </span>
           <Select
             v-model="inbound"
             :options="inboundOptions"
@@ -225,7 +248,9 @@ const outboundSourceLabel = computed(() => {
           />
         </label>
         <label class="block">
-          <span class="block text-xs text-gray-500 dark:text-gray-400 mb-1">{{ $t('routeProbe.fields.protocol') }}</span>
+          <span class="block text-xs text-gray-500 dark:text-gray-400 mb-1">
+            {{ $t('routeProbe.fields.protocol') }}
+          </span>
           <Select
             v-model="protocol"
             :options="protocolOptions"
@@ -240,8 +265,15 @@ const outboundSourceLabel = computed(() => {
           />
         </label>
         <label class="block">
-          <span class="block text-xs text-gray-500 dark:text-gray-400 mb-1">{{ $t('routeProbe.fields.sourceIp') }}</span>
-          <input v-model="sourceIp" type="text" placeholder="192.168.1.10" class="block w-full px-2.5 py-1.5 text-sm" />
+          <span class="block text-xs text-gray-500 dark:text-gray-400 mb-1">
+            {{ $t('routeProbe.fields.sourceIp') }}
+          </span>
+          <input
+            v-model="sourceIp"
+            type="text"
+            placeholder="192.168.1.10"
+            class="block w-full px-2.5 py-1.5 text-sm"
+          />
         </label>
       </div>
     </div>
@@ -252,8 +284,12 @@ const outboundSourceLabel = computed(() => {
         <div class="flex flex-wrap items-center gap-2">
           <span class="text-sm text-gray-500 dark:text-gray-400">{{ result.destination }}</span>
           <ArrowRightIcon class="h-4 w-4 text-gray-400" />
-          <span class="text-base font-semibold text-gray-900 dark:text-gray-100">{{ result.outbound }}</span>
-          <span class="text-xs px-2 py-0.5 rounded-pill bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300">
+          <span class="text-base font-semibold text-gray-900 dark:text-gray-100">
+            {{ result.outbound }}
+          </span>
+          <span
+            class="text-xs px-2 py-0.5 rounded-pill bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300"
+          >
             {{ outboundSourceLabel }}
           </span>
         </div>
@@ -263,7 +299,9 @@ const outboundSourceLabel = computed(() => {
           <span v-else>{{ $t('routeProbe.decidedBy', { index: result.matched_index }) }}</span>
           <span v-if="result.ip">
             · {{ $t('routeProbe.address') }}: {{ result.ip }}
-            <span v-if="result.ip_source === 'dns'">({{ $t('routeProbe.resolvedBySingBox') }})</span>
+            <span v-if="result.ip_source === 'dns'">
+              ({{ $t('routeProbe.resolvedBySingBox') }})
+            </span>
           </span>
         </p>
 
@@ -293,7 +331,11 @@ const outboundSourceLabel = computed(() => {
 
       <!-- The ladder. Lamps, states and the top-to-bottom walk all live in
            <RuleLadder>; the DNS diagram renders the same component. -->
-      <RuleLadder :rungs="rungs" :matched-index="result.matched_index" :hidden-count="hiddenRuleCount" />
+      <RuleLadder
+        :rungs="rungs"
+        :matched-index="result.matched_index"
+        :hidden-count="hiddenRuleCount"
+      />
     </template>
   </div>
 </template>

@@ -129,31 +129,51 @@ useFillHeight(region, noFill)
 const loadingHeight = ref(0)
 const loadingWidths = ref<number[]>([])
 const loadingRows = ref([36, 36, 36, 36, 36])
-watch(() => props.loading, (loading) => {
-  if (!interfaceMotion || !loading || !region.value) return
-  loadingHeight.value = region.value.getBoundingClientRect().height
-  loadingWidths.value = [...region.value.querySelectorAll('thead th')].map(cell => cell.getBoundingClientRect().width)
-  const heights = [...region.value.querySelectorAll('tbody tr')].slice(0, 12).map(row => row.getBoundingClientRect().height)
-  if (heights.length) loadingRows.value = heights
-}, { flush: 'pre' })
+watch(
+  () => props.loading,
+  (loading) => {
+    if (!interfaceMotion || !loading || !region.value) return
+    loadingHeight.value = region.value.getBoundingClientRect().height
+    loadingWidths.value = [...region.value.querySelectorAll('thead th')].map(
+      (cell) => cell.getBoundingClientRect().width,
+    )
+    const heights = [...region.value.querySelectorAll('tbody tr')]
+      .slice(0, 12)
+      .map((row) => row.getBoundingClientRect().height)
+    if (heights.length) loadingRows.value = heights
+  },
+  { flush: 'pre' },
+)
 // On an initial load there was no region to measure in the pre-update watcher.
 // Read the rendered custom header as soon as its ref exists, before first paint,
 // so a six-column table does not start with the four-column fallback skeleton.
-watch(region, (element) => {
-  if (!interfaceMotion || !element || !props.loading) return
-  loadingWidths.value = [...element.querySelectorAll('thead th')].map(cell => cell.getBoundingClientRect().width)
-}, { flush: 'post' })
+watch(
+  region,
+  (element) => {
+    if (!interfaceMotion || !element || !props.loading) return
+    loadingWidths.value = [...element.querySelectorAll('thead th')].map(
+      (cell) => cell.getBoundingClientRect().width,
+    )
+  },
+  { flush: 'post' },
+)
 const skeletonColumns = computed(() => loadingWidths.value.length || props.columns?.length || 4)
 </script>
 
 <template>
-  <div v-if="props.loading && !interfaceMotion" class="flex items-center justify-center py-8">
+  <div
+    v-if="props.loading && !interfaceMotion"
+    class="flex items-center justify-center py-8"
+  >
     <slot name="loading">
       <div class="animate-spin rounded-pill h-6 w-6 border-b-2 border-primary-600"></div>
     </slot>
   </div>
 
-  <div v-else-if="props.empty && !props.loading" class="py-8 text-center text-gray-500 dark:text-gray-400">
+  <div
+    v-else-if="props.empty && !props.loading"
+    class="py-8 text-center text-gray-500 dark:text-gray-400"
+  >
     <slot name="empty" />
   </div>
 
@@ -173,28 +193,66 @@ const skeletonColumns = computed(() => loadingWidths.value.length || props.colum
       ...(props.loading && interfaceMotion ? { minHeight: `${loadingHeight}px` } : {}),
     }"
   >
-    <span v-if="props.loading && interfaceMotion" class="sr-only" role="status">{{ t('common.loading') }}</span>
-    <TableRecords :columns="props.columns" :table-class="props.tableClass"
-      :transition="props.transition" :presentation="props.presentation" :selectable="props.selectable"
-      :selected-keys="props.selectedKeys" :selection-disabled="props.selectionDisabled" :is-row-selectable="props.isRowSelectable"
+    <span
+      v-if="props.loading && interfaceMotion"
+      class="sr-only"
+      role="status"
+    >
+      {{ t('common.loading') }}
+    </span>
+    <TableRecords
+      :columns="props.columns"
+      :table-class="props.tableClass"
+      :transition="props.transition"
+      :presentation="props.presentation"
+      :selectable="props.selectable"
+      :selected-keys="props.selectedKeys"
+      :selection-disabled="props.selectionDisabled"
+      :is-row-selectable="props.isRowSelectable"
       @update:selected-keys="emit('update:selectedKeys', $event)"
-      :storage-key="props.columnStorageKey" :loading="props.loading">
-      <template v-if="$slots.head" #head><slot name="head" /></template>
-      <template v-if="$slots.cards" #cards="state"><slot name="cards" v-bind="state" /></template>
-      <template v-if="$slots.selectionActions" #selectionActions="state"><slot name="selectionActions" v-bind="state" /></template>
+      :storage-key="props.columnStorageKey"
+      :loading="props.loading"
+    >
+      <template
+        v-if="$slots.head"
+        #head
+      >
+        <slot name="head" />
+      </template>
+      <template
+        v-if="$slots.cards"
+        #cards="state"
+      >
+        <slot
+          name="cards"
+          v-bind="state"
+        />
+      </template>
+      <template
+        v-if="$slots.selectionActions"
+        #selectionActions="state"
+      >
+        <slot
+          name="selectionActions"
+          v-bind="state"
+        />
+      </template>
       <template #default>
-        <tr v-if="props.loading" v-for="(height, row) in loadingRows" :key="`skeleton-${row}`" :style="{ height: `${height}px` }">
-          <td v-for="column in skeletonColumns" :key="column"><Skeleton class="h-3 w-3/4" /></td>
+        <tr
+          v-if="props.loading"
+          v-for="(height, row) in loadingRows"
+          :key="`skeleton-${row}`"
+          :style="{ height: `${height}px` }"
+        >
+          <td
+            v-for="column in skeletonColumns"
+            :key="column"
+          >
+            <Skeleton class="h-3 w-3/4" />
+          </td>
         </tr>
         <slot v-else />
       </template>
     </TableRecords>
   </div>
 </template>
-
-<style>
-.table-column-resizer { position: absolute; inset: 0 -5px 0 auto; width: 10px; cursor: col-resize; touch-action: none; z-index: 2; }
-.table-column-resizer::after { content: ''; position: absolute; top: 25%; bottom: 25%; left: 4px; width: 2px; background: var(--color-border); }
-.table-column-resizer:hover::after, .table-column-resizer:focus-visible::after { background: var(--color-primary-500); }
-.table-column-resizer:focus-visible { outline: 2px solid var(--color-primary-500); outline-offset: -2px; }
-</style>

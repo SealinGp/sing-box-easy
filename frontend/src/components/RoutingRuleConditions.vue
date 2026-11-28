@@ -8,5 +8,8 @@ const condition = computed(() => routeConditionTree(props.rule))
 </script>
 
 <template>
-  <RoutingConditionNode :node="condition" :compact="compact" />
+  <RoutingConditionNode
+    :node="condition"
+    :compact="compact"
+  />
 </template>

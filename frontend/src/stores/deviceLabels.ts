@@ -18,7 +18,8 @@ export const useDeviceLabelsStore = defineStore('deviceLabels', () => {
   async function save(ip: string, name: string) {
     const result = await settingsService.setDeviceLabel(ip, name)
     revision++
-    written.set(ip, revision); written.set(result.data.ip, revision)
+    written.set(ip, revision)
+    written.set(result.data.ip, revision)
     labels.value = { ...labels.value, [ip]: result.data.name, [result.data.ip]: result.data.name }
   }
   return { labels, load, save }

@@ -6,7 +6,8 @@ export default {
     samples: 'Recent observations',
     delay: 'Passing delay limit (ms)',
     watermark: 'Recommendation watermark',
-    requiredPasses: 'At least {passed} of {count} probes must have latency ≤ {delay}ms. No recommendation until the window is full.',
+    requiredPasses:
+      'At least {passed} of {count} probes must have latency ≤ {delay}ms. No recommendation until the window is full.',
     samplesError: 'Enter an integer from 1 to 100.',
     delayError: 'Enter an integer from 1 to 60000.',
     percentError: 'The recommendation watermark must be an integer from 1 to 100.',
@@ -27,7 +28,8 @@ export default {
     currentVersion: 'Current version',
     latestVersion: 'Latest version',
     upToDate: 'You are on the latest version.',
-    devBuild: 'This is an unversioned build, so it cannot be compared against releases. You can still install any release below.',
+    devBuild:
+      'This is an unversioned build, so it cannot be compared against releases. You can still install any release below.',
     updateAvailable: 'A new version is available.',
     checkAgain: 'Check again',
     checking: 'Checking...',
@@ -40,7 +42,8 @@ export default {
     current: 'Installed',
     checkFailed: 'Could not reach GitHub: {error}',
     confirmTitle: 'Update sing-box-easy?',
-    confirmMessage: 'This replaces the running binary and the web interface with {version}, then restarts the service. The proxy itself keeps running. Continue?',
+    confirmMessage:
+      'This replaces the running binary and the web interface with {version}, then restarts the service. The proxy itself keeps running. Continue?',
     progress: {
       updating: 'Updating...',
       preparing: 'Downloading and verifying the package...',

@@ -23,9 +23,7 @@ const getServerInfo = (node: Outbound): string | null => {
   // Type assertion to access server properties that exist on proxy outbounds
   const proxyNode = node as Outbound & { server?: string; server_port?: number }
   if (proxyNode.server) {
-    return proxyNode.server_port
-      ? `${proxyNode.server}:${proxyNode.server_port}`
-      : proxyNode.server
+    return proxyNode.server_port ? `${proxyNode.server}:${proxyNode.server_port}` : proxyNode.server
   }
   return null
 }
@@ -44,7 +42,7 @@ const handleClick = (tag: string) => {
       :key="node.tag"
       :class="[
         'flex items-center gap-3 p-3 hover:bg-gray-50 border-b border-gray-100 last:border-0',
-        selectable ? 'cursor-pointer' : ''
+        selectable ? 'cursor-pointer' : '',
       ]"
       @click="handleClick(node.tag)"
     >
@@ -60,14 +58,25 @@ const handleClick = (tag: string) => {
           <p class="text-sm font-medium text-gray-900 truncate">
             {{ node.tag }}
           </p>
-          <Badge variant="gray" size="sm">{{ node.type }}</Badge>
+          <Badge
+            variant="gray"
+            size="sm"
+          >
+            {{ node.type }}
+          </Badge>
         </div>
-        <p v-if="getServerInfo(node)" class="text-xs text-gray-500 truncate">
+        <p
+          v-if="getServerInfo(node)"
+          class="text-xs text-gray-500 truncate"
+        >
           {{ getServerInfo(node) }}
         </p>
       </div>
     </div>
-    <div v-if="nodes.length === 0" class="p-4 text-center text-sm text-gray-500">
+    <div
+      v-if="nodes.length === 0"
+      class="p-4 text-center text-sm text-gray-500"
+    >
       {{ $t('outbounds.nodeList.empty') }}
     </div>
   </div>

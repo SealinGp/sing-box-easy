@@ -98,7 +98,10 @@ function flowOptions() {
     >
       <div class="flex items-start gap-2">
         <div class="flex-1 grid grid-cols-2 gap-2">
-          <div v-for="field in fields" :key="field.key">
+          <div
+            v-for="field in fields"
+            :key="field.key"
+          >
             <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-0.5">
               {{ label(field.key) }}
             </label>
@@ -113,7 +116,10 @@ function flowOptions() {
               @update:modelValue="(v: unknown) => replace(index, { [field.key]: v })"
             />
 
-            <div v-else class="flex gap-1">
+            <div
+              v-else
+              class="flex gap-1"
+            >
               <Input
                 :modelValue="(user[field.key] as string | number | undefined) ?? ''"
                 :type="field.control === 'number' ? 'number' : 'text'"

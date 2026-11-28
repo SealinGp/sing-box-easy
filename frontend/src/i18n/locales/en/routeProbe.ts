@@ -22,8 +22,8 @@ export default {
   address: 'Address',
   resolvedBySingBox: 'resolved by sing-box',
   resolveFailed: 'Could not resolve the name ({error}). Address-based rules could not be decided.',
-  inexact: 'Best guess: {count} rule(s) ahead of this decision could not be evaluated, and any of them could have matched first.',
-
+  inexact:
+    'Best guess: {count} rule(s) ahead of this decision could not be evaluated, and any of them could have matched first.',
 
   outboundSource: {
     rule: 'from a rule',
@@ -31,7 +31,6 @@ export default {
     first_outbound: 'first outbound (no route.final set)',
     implicit_direct: 'implicit direct (no outbounds configured)',
   },
-
 
   toast: {
     failed: 'Simulation failed',

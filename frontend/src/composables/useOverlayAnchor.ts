@@ -5,9 +5,10 @@ let lastTrigger: HTMLElement | null = null
 let triggeredAt = 0
 
 function rememberTrigger(event: Event) {
-  lastTrigger = event.target instanceof Element
-    ? event.target.closest<HTMLElement>('button, [role="button"], [data-overlay-anchor]')
-    : null
+  lastTrigger =
+    event.target instanceof Element
+      ? event.target.closest<HTMLElement>('button, [role="button"], [data-overlay-anchor]')
+      : null
   triggeredAt = performance.now()
 }
 
@@ -24,9 +25,11 @@ export function useOverlayAnchor() {
       lastTrigger = null
     }
   })
-  return () => lastTrigger?.isConnected && performance.now() - triggeredAt < 5000
-    ? lastTrigger
-    : document.activeElement instanceof HTMLElement && document.activeElement.matches('button, [role="button"]')
-      ? document.activeElement
-      : null
+  return () =>
+    lastTrigger?.isConnected && performance.now() - triggeredAt < 5000
+      ? lastTrigger
+      : document.activeElement instanceof HTMLElement &&
+          document.activeElement.matches('button, [role="button"]')
+        ? document.activeElement
+        : null
 }

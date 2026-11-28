@@ -53,11 +53,13 @@ export default {
     fetchModeHint:
       'On censored networks: "Clean DNS" resolves the host over DoH (AliDNS) to dodge DNS poisoning; "Via proxy" fetches through the proxy below (falls back to direct).',
     proxyUrl: 'Proxy URL',
-    proxyUrlHint: 'e.g. socks5://127.0.0.1:7893 or http://127.0.0.1:7890 (your sing-box socks/http inbound).',
+    proxyUrlHint:
+      'e.g. socks5://127.0.0.1:7893 or http://127.0.0.1:7890 (your sing-box socks/http inbound).',
   },
   del: {
     confirmHeading: 'Delete subscription?',
-    confirmDesc: 'This action cannot be undone. The subscription and all its nodes will be permanently removed.',
+    confirmDesc:
+      'This action cannot be undone. The subscription and all its nodes will be permanently removed.',
   },
   keywords: {
     button: 'Info Keywords',

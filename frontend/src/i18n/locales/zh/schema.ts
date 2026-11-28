@@ -6,7 +6,8 @@ export default {
     retired: '已在 sing-box {removed} 中移除；本机运行的是 {version}，将拒绝该字段。',
     deprecated: '自 sing-box {since} 起已弃用。',
     deprecatedUnversioned: '上游已弃用 —— 仍可使用，但新配置不应再使用。',
-    retiredHidden: '另有 {count} 个字段已隐藏：它们在不高于当前 sing-box {version} 的版本中已被移除。',
+    retiredHidden:
+      '另有 {count} 个字段已隐藏：它们在不高于当前 sing-box {version} 的版本中已被移除。',
     typeRetired: '已在 sing-box {removed} 中移除 —— 本机运行的是 {version}，将拒绝该类型。',
   },
 }

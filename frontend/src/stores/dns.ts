@@ -71,6 +71,6 @@ export const useDNSStore = defineStore('dns', () => {
     fetchDNSServers,
     addDNSServer,
     updateDNSServer,
-    deleteDNSServer
+    deleteDNSServer,
   }
 })

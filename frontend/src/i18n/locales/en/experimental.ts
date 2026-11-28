@@ -30,7 +30,8 @@ export default {
       downloadOk: 'Dashboard downloaded successfully.',
       downloadFailed: 'Dashboard download failed',
       statusFailed: 'Failed to check the download status',
-      downloadHint: 'Downloads the selected dashboard into the External UI path above and writes that path into the config. Save afterwards to persist the download URL too.',
+      downloadHint:
+        'Downloads the selected dashboard into the External UI path above and writes that path into the config. Save afterwards to persist the download URL too.',
       proxyToggle: 'Use a proxy',
       proxyPlaceholder: 'e.g. http://127.0.0.1:7890 or socks5://127.0.0.1:1080',
     },
@@ -105,7 +106,8 @@ export default {
       usersHelp: 'User names to collect statistics for',
     },
     note: 'Note:',
-    noteText: 'V2Ray API provides a gRPC interface for programmatic access to sing-box statistics and control. This is useful for developing custom monitoring tools or integrations.',
+    noteText:
+      'V2Ray API provides a gRPC interface for programmatic access to sing-box statistics and control. This is useful for developing custom monitoring tools or integrations.',
     save: 'Save Settings',
     toast: {
       fetchFailed: 'Failed to fetch V2Ray API configuration',

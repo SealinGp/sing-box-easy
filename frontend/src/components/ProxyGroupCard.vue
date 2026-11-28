@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import TooltipTarget from "./TooltipTarget.vue"
+import TooltipTarget from './TooltipTarget.vue'
 import ProxyAutoSelection from './ProxyAutoSelection.vue'
-import ProxyNodeHistory from './ProxyNodeHistory.vue'
+import ProxyMemberCard from './ProxyMemberCard.vue'
 import ProxyNodeOrigin from './ProxyNodeOrigin.vue'
 /**
  * One group of the running sing-box: its current node, and its members either
@@ -22,9 +22,21 @@ import ProxyNodeOrigin from './ProxyNodeOrigin.vue'
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AdjustmentsHorizontalIcon, LockClosedIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/vue/24/outline'
+import {
+  AdjustmentsHorizontalIcon,
+  LockClosedIcon,
+  MagnifyingGlassIcon,
+  XMarkIcon,
+} from '@heroicons/vue/24/outline'
 import { FOCUS_PAGES, focusLink } from '../utils/focusTarget'
-import { displayName, latencyTier, stripFitsOneLine, tierShares, type LatencyTier } from '../utils/proxyGroups'
+import {
+  displayName,
+  latencyTier,
+  stripFitsOneLine,
+  tierShares,
+  TIER_BADGE,
+  TIER_BLOCK,
+} from '../utils/proxyGroups'
 import type { RuntimeGroup, RuntimeMember } from '../types/runtime'
 
 const props = defineProps<{
@@ -52,20 +64,6 @@ const emit = defineEmits<{
   (e: 'select', name: string): void
   (e: 'inspect', name: string): void
 }>()
-
-const TIER_BADGE: Record<LatencyTier, string> = {
-  good: 'text-green-700 bg-green-100 dark:text-green-300 dark:bg-green-900/40',
-  fair: 'text-amber-700 bg-amber-100 dark:text-amber-300 dark:bg-amber-900/40',
-  poor: 'text-red-700 bg-red-100 dark:text-red-300 dark:bg-red-900/40',
-  none: 'text-gray-500 bg-gray-100 dark:text-gray-400 dark:bg-gray-700/60',
-}
-
-const TIER_BLOCK: Record<LatencyTier, string> = {
-  good: 'bg-green-500',
-  fair: 'bg-amber-500',
-  poor: 'bg-red-500',
-  none: 'bg-gray-300 dark:bg-gray-600',
-}
 
 const { t, locale } = useI18n()
 
@@ -116,7 +114,12 @@ onBeforeUnmount(() => stripObserver?.disconnect())
 const asBlocks = computed(() => stripFitsOneLine(shownMembers.value.length, stripWidth.value))
 const shares = computed(() => tierShares(shownMembers.value))
 const sharesSummary = computed(() =>
-  shares.value.map((share) => t('proxies.tierCount', { tier: t(`proxies.tier.${share.tier}`), n: share.count })).join(' · '))
+  shares.value
+    .map((share) =>
+      t('proxies.tierCount', { tier: t(`proxies.tier.${share.tier}`), n: share.count }),
+    )
+    .join(' · '),
+)
 
 const openSearch = async () => {
   searching.value = true
@@ -155,14 +158,24 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
       @keydown.enter.self.prevent="emit('toggle')"
       @keydown.space.self.prevent="emit('toggle')"
     >
-      <span class="text-sm font-semibold text-gray-900 group-hover/head:text-primary-700 dark:text-gray-100 dark:group-hover/head:text-primary-300">
+      <span
+        class="text-sm font-semibold text-gray-900 group-hover/head:text-primary-700 dark:text-gray-100 dark:group-hover/head:text-primary-300"
+      >
         {{ group.name }}
       </span>
-      <span class="text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+      <span
+        class="text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400"
+      >
         {{ group.type }} · {{ group.members.length }}
       </span>
-      <span v-if="!group.switchable" class="inline-flex items-center gap-1 rounded-pill bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300">
-        <LockClosedIcon class="h-3 w-3" aria-hidden="true" />
+      <span
+        v-if="!group.switchable"
+        class="inline-flex items-center gap-1 rounded-pill bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600 dark:bg-gray-700 dark:text-gray-300"
+      >
+        <LockClosedIcon
+          class="h-3 w-3"
+          aria-hidden="true"
+        />
         {{ $t('proxies.automaticSelection') }}
       </span>
       <!--
@@ -181,16 +194,29 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
         <AdjustmentsHorizontalIcon class="h-3 w-3" />
         <span>{{ $t('proxies.fromNodeRules') }}</span>
       </RouterLink>
-      <span v-if="group.auto_selection?.previous && group.auto_selection?.last_switched"
-        role="status" class="w-full break-words text-xs text-primary-600 dark:text-primary-400">
-        <i18n-t keypath="proxies.auto.transition" tag="span" scope="global">
+      <span
+        v-if="group.auto_selection?.previous && group.auto_selection?.last_switched"
+        role="status"
+        class="w-full break-words text-xs text-primary-600 dark:text-primary-400"
+      >
+        <i18n-t
+          keypath="proxies.auto.transition"
+          tag="span"
+          scope="global"
+        >
           <template #from><ProxyNodeOrigin :name="group.auto_selection.previous" /></template>
-          <template #to><ProxyNodeOrigin :name="group.auto_selection.last_switch_to || ''" /></template>
+          <template #to>
+            <ProxyNodeOrigin :name="group.auto_selection.last_switch_to || ''" />
+          </template>
         </i18n-t>
         · {{ new Date(group.auto_selection.last_switched).toLocaleTimeString() }}
       </span>
       <span class="ml-auto flex items-center gap-1.5">
-        <ProxyAutoSelection v-if="group.switchable" :group="group" @updated="emit('automaticChanged')" />
+        <ProxyAutoSelection
+          v-if="group.switchable"
+          :group="group"
+          @updated="emit('automaticChanged')"
+        />
         <!--
           The search opens WHERE IT WAS ASKED FOR. The control is anchored on
           its right edge, so the field grows LEFTWARDS out of the button and the
@@ -199,7 +225,12 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
           same spot closes it — the pointer does not have to travel to dismiss
           what it just opened.
         -->
-        <span v-if="!hideSearch" class="group-search" :class="{ 'is-open': searching }" @click.stop>
+        <span
+          v-if="!hideSearch"
+          class="group-search group/search inline-flex h-6 items-center rounded-lg border border-transparent transition-colors duration-[var(--motion-feedback)] ease-[var(--motion-continuous)] [&.is-open]:border-border-dark [&.is-open]:bg-bg-primary/60 [&.is-open:focus-within]:border-primary"
+          :class="{ 'is-open': searching }"
+          @click.stop
+        >
           <input
             ref="searchInput"
             v-model="query"
@@ -208,38 +239,64 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
             :tabindex="searching ? 0 : -1"
             :placeholder="$t('proxies.searchInGroupPlaceholder')"
             :aria-label="$t('proxies.searchInGroup', { group: group.name })"
-            class="group-search-input"
+            class="group-search-input w-0 min-w-0 border-0! bg-transparent! shadow-none! p-0 text-[12px] text-text-primary outline-none opacity-0 transition-[width,opacity,padding] duration-[var(--motion-panel),var(--motion-feedback),var(--motion-panel)] ease-[var(--motion-continuous)] group-[.is-open]/search:w-[136px] group-[.is-open]/search:pl-2 group-[.is-open]/search:opacity-100 motion-reduce:transition-none"
             @keydown.esc.stop.prevent="closeSearch"
             @keydown.enter.stop
             @keydown.space.stop
           />
-          <TooltipTarget as="button"
+          <TooltipTarget
+            as="button"
             type="button"
-            class="group-search-toggle"
+            class="group-search-toggle relative inline-flex h-[22px] w-6 flex-none items-center justify-center rounded-[7px] text-text-secondary transition-colors duration-[var(--motion-feedback)] ease-[var(--motion-continuous)] hover:text-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-1"
             :aria-expanded="searching"
-            :aria-label="searching ? $t('proxies.closeSearch') : $t('proxies.searchInGroup', { group: group.name })"
-            :text="searching ? $t('proxies.closeSearch') : $t('proxies.searchInGroup', { group: group.name })"
+            :aria-label="
+              searching
+                ? $t('proxies.closeSearch')
+                : $t('proxies.searchInGroup', { group: group.name })
+            "
+            :text="
+              searching
+                ? $t('proxies.closeSearch')
+                : $t('proxies.searchInGroup', { group: group.name })
+            "
             @click="toggleSearch"
           >
-            <MagnifyingGlassIcon class="group-search-glyph glyph-search h-3.5 w-3.5" />
-            <XMarkIcon class="group-search-glyph glyph-close h-3.5 w-3.5" />
+            <MagnifyingGlassIcon
+              class="group-search-glyph absolute transition-[opacity,transform] duration-[var(--motion-feedback),var(--motion-panel)] ease-[var(--motion-continuous)] motion-reduce:transition-none glyph-search group-[.is-open]/search:opacity-0 group-[.is-open]/search:rotate-90 group-[.is-open]/search:scale-60 h-3.5 w-3.5"
+            />
+            <XMarkIcon
+              class="group-search-glyph absolute transition-[opacity,transform] duration-[var(--motion-feedback),var(--motion-panel)] ease-[var(--motion-continuous)] motion-reduce:transition-none glyph-close opacity-0 -rotate-90 scale-60 group-[.is-open]/search:opacity-100 group-[.is-open]/search:rotate-0 group-[.is-open]/search:scale-100 h-3.5 w-3.5"
+            />
           </TooltipTarget>
         </span>
-        <TooltipTarget as="button"
+        <TooltipTarget
+          as="button"
           type="button"
-          class="lat-badge lat-button"
+          class="lat-badge inline-block min-w-[46px] flex-none rounded-full px-[7px] py-px text-center text-[11px] font-semibold tabular-nums lat-button cursor-pointer transition-[box-shadow,filter] duration-[var(--motion-feedback)] ease-[var(--motion-continuous)] [&:hover:not(:disabled):not([aria-disabled=true])]:shadow-[0_0_0_1.5px_currentColor] focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 disabled:cursor-wait aria-disabled:cursor-wait"
           :class="[TIER_BADGE[groupTier], { 'animate-pulse': testing }]"
           :disabled="testing"
           :aria-label="$t('proxies.testGroup', { group: group.name })"
           :text="$t('proxies.testGroup', { group: group.name })"
           @click.stop="emit('test')"
         >
-          {{ testing ? $t('proxies.testing') : group.delay > 0 ? $t('proxies.ms', { n: group.delay }) : $t('proxies.noResult') }}
+          {{
+            testing
+              ? $t('proxies.testing')
+              : group.delay > 0
+                ? $t('proxies.ms', { n: group.delay })
+                : $t('proxies.noResult')
+          }}
         </TooltipTarget>
       </span>
-      <span class="flex min-w-0 basis-full items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+      <span
+        class="flex min-w-0 basis-full items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400"
+      >
         {{ $t('proxies.current') }}
-        <TooltipTarget as="span" class="truncate text-gray-900 dark:text-gray-100" :text="group.now">
+        <TooltipTarget
+          as="span"
+          class="truncate text-gray-900 dark:text-gray-100"
+          :text="group.now"
+        >
           {{ group.now ? displayName(group.now) : $t('proxies.noneSelected') }}
         </TooltipTarget>
       </span>
@@ -249,31 +306,55 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
       Collapsed: one block per member while they fit on a line; one bar split
       by latency tier when they do not. Never both, and never a wrapped slab.
     -->
-    <div class="fold fold-strip" :inert="open">
+    <div
+      class="fold grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-[var(--motion-panel),var(--motion-feedback)] ease-[var(--motion-continuous)] [&>div]:min-h-0 [&>div]:overflow-hidden [.proxy-group.bulk-layout_&]:transition-none motion-reduce:transition-none fold-strip [.proxy-group:not(.is-open)_&]:grid-rows-[1fr] [.proxy-group:not(.is-open)_&]:opacity-100"
+      :inert="open"
+    >
       <div>
-        <div ref="strip" class="mx-3 mb-3 flex h-[15px] items-center gap-1 pt-0.5">
-          <TooltipTarget as="div" v-if="!asBlocks" class="tier-bar" role="img" :aria-label="sharesSummary" :text="sharesSummary">
-            <TooltipTarget as="span"
+        <div
+          ref="strip"
+          class="mx-3 mb-3 flex h-[15px] items-center gap-1 pt-0.5"
+        >
+          <TooltipTarget
+            as="div"
+            v-if="!asBlocks"
+            class="tier-bar flex h-2 flex-1 gap-0.5 overflow-hidden rounded-full [&>span]:min-w-1.5 [&>span]:basis-0 [&>span]:shrink"
+            role="img"
+            :aria-label="sharesSummary"
+            :text="sharesSummary"
+          >
+            <TooltipTarget
+              as="span"
               v-for="share in shares"
               :key="share.tier"
               :class="TIER_BLOCK[share.tier]"
               :style="{ flexGrow: share.count }"
-              :text="$t('proxies.tierCount', { tier: $t(`proxies.tier.${share.tier}`), n: share.count })"
+              :text="
+                $t('proxies.tierCount', { tier: $t(`proxies.tier.${share.tier}`), n: share.count })
+              "
             />
           </TooltipTarget>
           <template v-else>
-          <TooltipTarget as="i"
-            v-for="member in shownMembers"
-            :key="member.name"
-            class="h-[11px] w-[11px] flex-none rounded-[3px]"
-            :class="[
-              TIER_BLOCK[latencyTier(member.delay)],
-              member.name === group.now ? 'outline outline-2 outline-offset-1 outline-primary-500' : '',
-            ]"
-            :text="`${displayName(member.name)} · ${member.delay > 0 ? $t('proxies.ms', { n: member.delay }) : $t('proxies.noResult')}`"
-          />
+            <TooltipTarget
+              as="i"
+              v-for="member in shownMembers"
+              :key="member.name"
+              class="h-[11px] w-[11px] flex-none rounded-[3px]"
+              :class="[
+                TIER_BLOCK[latencyTier(member.delay)],
+                member.name === group.now
+                  ? 'outline outline-2 outline-offset-1 outline-primary-500'
+                  : '',
+              ]"
+              :text="`${displayName(member.name)} · ${member.delay > 0 ? $t('proxies.ms', { n: member.delay }) : $t('proxies.noResult')}`"
+            />
           </template>
-          <span v-if="shownMembers.length === 0" class="text-xs text-gray-400">{{ query ? $t('proxies.noMatchInGroup') : $t('proxies.emptyGroup') }}</span>
+          <span
+            v-if="shownMembers.length === 0"
+            class="text-xs text-gray-400"
+          >
+            {{ query ? $t('proxies.noMatchInGroup') : $t('proxies.emptyGroup') }}
+          </span>
         </div>
       </div>
     </div>
@@ -284,78 +365,41 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
       Automatic members use dashed outlines and a persistent lock, while
       their latency badges remain independent, available test controls.
     -->
-    <div class="fold fold-nodes" :inert="!open">
+    <div
+      class="fold grid grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity] duration-[var(--motion-panel),var(--motion-feedback)] ease-[var(--motion-continuous)] [&>div]:min-h-0 [&>div]:overflow-hidden [.proxy-group.bulk-layout_&]:transition-none motion-reduce:transition-none fold-nodes [.proxy-group.is-open_&]:grid-rows-[1fr] [.proxy-group.is-open_&]:opacity-100"
+      :inert="!open"
+    >
       <div>
-        <div v-memo="[shownMembers, testingNodes, switchingTo, group.now, focusedNode, group.switchable, locale, inspectable]" class="group-scroll quiet-scrollbar mb-3 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-1.5 px-3 pt-0.5">
-          <TooltipTarget
-            :as="group.switchable ? 'button' : 'div'"
+        <div
+          v-memo="[
+            shownMembers,
+            testingNodes,
+            switchingTo,
+            group.now,
+            focusedNode,
+            group.switchable,
+            locale,
+            inspectable,
+          ]"
+          class="group-scroll max-h-80 overflow-y-auto overscroll-contain [contain:layout_paint] pb-0.5 [&>*]:[content-visibility:auto] [&>*]:[contain-intrinsic-block-size:auto_68px] [&>*]:[min-block-size:86px] [content-visibility:hidden] [contain-intrinsic-block-size:auto_320px] transition-[content-visibility] duration-[var(--motion-panel)] transition-discrete [.proxy-group.is-open_&]:[content-visibility:visible] [.proxy-group.bulk-layout_&]:transition-none motion-reduce:transition-none quiet-scrollbar mb-3 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-1.5 px-3 pt-0.5"
+        >
+          <ProxyMemberCard
             v-for="member in shownMembers"
             :key="member.name"
-            :type="group.switchable ? 'button' : undefined"
-            :aria-pressed="group.switchable ? member.name === group.now : undefined"
-            :disabled="group.switchable ? switchingTo !== '' : undefined"
-            :aria-description="group.switchable ? undefined : $t('proxies.hintAutomatic')"
-            class="flex min-w-0 flex-col gap-1 rounded-control border px-2.5 py-2 text-left transition-colors"
-            :class="[
-              member.name === focusedNode ? 'focus-target' : '',
-              member.name === group.now
-                ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/30'
-                : 'border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900/40',
-              group.switchable ? 'cursor-pointer hover:border-primary-500 disabled:cursor-wait' : 'cursor-default border-dashed',
-              // A lighter wash of the SELECTED look, so hovering previews the
-              // result of the click. Not on the current node (clicking it does
-              // nothing) and not while a switch is already in flight.
-              group.switchable && member.name !== group.now
-                ? 'enabled:hover:bg-primary-50/70 dark:enabled:hover:bg-primary-900/20'
-                : '',
-              switchingTo === member.name ? 'animate-pulse' : '',
-            ]"
-            @click="group.switchable && member.name !== group.now && emit('select', member.name)"
+            :group="group"
+            :member="member"
+            :testing="testingNodes.has(member.name)"
+            :switching-to="switchingTo"
+            :focused-node="focusedNode"
+            :inspectable="inspectable"
+            @select="emit('select', $event)"
+            @inspect="emit('inspect', $event)"
+            @test-node="testNode"
+          />
+          <span
+            v-if="shownMembers.length === 0"
+            class="col-span-full py-2 text-xs text-gray-400"
           >
-            <span class="flex min-w-0 items-center gap-1.5">
-              <TooltipTarget as="span" class="min-w-0 flex-1 truncate text-xs font-medium" :class="group.switchable || member.name === group.now ? 'text-gray-900 dark:text-gray-100' : 'text-gray-600 dark:text-gray-400'" :text="member.name">
-                {{ displayName(member.name) }}
-              </TooltipTarget>
-              <ProxyNodeHistory v-if="!member.group" :name="member.name" :history="member.history" />
-              <TooltipTarget v-else-if="inspectable" as="span" role="button" tabindex="0"
-                :text="$t('connections.details.openProxyGroup', { name: member.name })" :aria-label="$t('connections.details.openProxyGroup', { name: member.name })"
-                class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-primary-600 focus-visible:outline-2 focus-visible:outline-primary-500"
-                @click.stop="emit('inspect', member.name)" @keydown.enter.stop.prevent="emit('inspect', member.name)" @keydown.space.stop.prevent="emit('inspect', member.name)">
-                <MagnifyingGlassIcon class="h-3.5 w-3.5" aria-hidden="true" />
-              </TooltipTarget>
-            </span>
-            <span class="flex items-center justify-between gap-1.5 text-[11px] text-gray-500 dark:text-gray-400">
-              <span class="flex min-w-0 items-center gap-1">
-                <TooltipTarget v-if="!group.switchable" as="span" tabindex="0" :text="$t('proxies.hintAutomatic')"
-                  :aria-label="$t('proxies.hintAutomatic')" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control focus-visible:outline-2 focus-visible:outline-primary-500">
-                  <LockClosedIcon class="h-3.5 w-3.5" aria-hidden="true" />
-                </TooltipTarget>
-                <span class="truncate">{{ member.type || $t('proxies.notRunning') }}</span>
-              </span>
-              <!--
-                The badge tests THIS node. A span with a button role, not a
-                <button>: in a selector the card around it already is one, and
-                a button inside a button is invalid markup whose click the
-                parser hands to the outer one. It stops its own click and keys
-                so testing a node never also switches to it.
-              -->
-              <TooltipTarget as="span"
-                role="button"
-                tabindex="0"
-                class="lat-badge lat-button"
-                :class="[TIER_BADGE[latencyTier(member.delay)], { 'animate-pulse': testingNodes.has(member.name) }]"
-                :aria-disabled="testingNodes.has(member.name)"
-                :aria-label="$t('proxies.testNode', { node: displayName(member.name) })"
-                :text="$t('proxies.testNode', { node: displayName(member.name) })"
-                @click.stop="testNode(member.name)"
-                @keydown.enter.stop.prevent="testNode(member.name)"
-                @keydown.space.stop.prevent="testNode(member.name)"
-              >
-                {{ testingNodes.has(member.name) ? $t('proxies.testing') : member.delay > 0 ? $t('proxies.ms', { n: member.delay }) : $t('proxies.noResult') }}
-              </TooltipTarget>
-            </span>
-          </TooltipTarget>
-          <span v-if="shownMembers.length === 0" class="col-span-full py-2 text-xs text-gray-400">
             {{ query ? $t('proxies.noMatchInGroup') : $t('proxies.emptyGroup') }}
           </span>
         </div>
@@ -363,5 +407,3 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
     </div>
   </article>
 </template>
-
-<style scoped src="../style/proxy-group-card.css"></style>

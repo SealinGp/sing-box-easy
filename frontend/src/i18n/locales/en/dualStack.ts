@@ -30,7 +30,8 @@ export default {
   endpoint: {
     title: 'Client DNS',
     inbound: 'Hijacked into inbound {inbound} at {address}',
-    protocol_dns: 'Hijacked on every inbound by a protocol=dns rule — no single address to point clients at',
+    protocol_dns:
+      'Hijacked on every inbound by a protocol=dns rule — no single address to point clients at',
     none: 'No route rule hijacks DNS, so clients resolve without sing-box',
     unresolved: 'Inbound {inbound} has no listen port, so there is no address to query',
   },
@@ -52,7 +53,8 @@ export default {
     untested: 'not tested',
   },
   statusHelp: {
-    no_address: 'sing-box returned no record of this type. For a proxied domain this is what an IPv6 split is supposed to do.',
+    no_address:
+      'sing-box returned no record of this type. For a proxied domain this is what an IPv6 split is supposed to do.',
     untested: 'Nothing was dialled, so this says nothing about whether the path works.',
   },
 
@@ -62,7 +64,8 @@ export default {
     unknown: 'unverified',
   },
   differHelp: 'The config predicted {predicted} but the traffic left through {observed}.',
-  inexact: 'The prediction was inexact — an undecidable rule sat ahead of the decision — so a mismatch here may be the prediction’s fault rather than the config’s.',
+  inexact:
+    'The prediction was inexact — an undecidable rule sat ahead of the decision — so a mismatch here may be the prediction’s fault rather than the config’s.',
 
   predicted: 'predicted',
   observed: 'observed',

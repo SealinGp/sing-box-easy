@@ -48,17 +48,27 @@ export class RouteService {
   // should end up in — the rule bodies never leave the server, so a reorder
   // cannot lose a field the form does not know about.
   async reorderRouteRules(order: number[]): Promise<BasicResponse<{ message: string }>> {
-    const response = await this.api.put<BasicResponse<{ message: string }>>('/route/rules', { order })
+    const response = await this.api.put<BasicResponse<{ message: string }>>('/route/rules', {
+      order,
+    })
     return response.data
   }
 
-  async updateRouteRule(index: number, rule: RouteRule): Promise<BasicResponse<{ message: string; index: number }>> {
-    const response = await this.api.put<BasicResponse<{ message: string; index: number }>>(`/route/rules/${index}`, rule)
+  async updateRouteRule(
+    index: number,
+    rule: RouteRule,
+  ): Promise<BasicResponse<{ message: string; index: number }>> {
+    const response = await this.api.put<BasicResponse<{ message: string; index: number }>>(
+      `/route/rules/${index}`,
+      rule,
+    )
     return response.data
   }
 
   async deleteRouteRule(index: number): Promise<BasicResponse<{ message: string; index: number }>> {
-    const response = await this.api.delete<BasicResponse<{ message: string; index: number }>>(`/route/rules/${index}`)
+    const response = await this.api.delete<BasicResponse<{ message: string; index: number }>>(
+      `/route/rules/${index}`,
+    )
     return response.data
   }
 
@@ -69,20 +79,27 @@ export class RouteService {
 
   async refreshRuleSet(tag: string): Promise<RuleSetRefreshResult> {
     const response = await this.api.post<BasicResponse<RuleSetRefreshResult>>(
-      '/route/rule-sets/refresh', { tag }, { timeout: 120_000 },
+      '/route/rule-sets/refresh',
+      { tag },
+      { timeout: 120_000 },
     )
     return response.data.data
   }
 
   async refreshRuleSets(tags: string[]): Promise<RuleSetRefreshResult[]> {
     const response = await this.api.post<BasicResponse<{ results: RuleSetRefreshResult[] }>>(
-      '/route/rule-sets/refresh', { tags }, { timeout: 120_000 },
+      '/route/rule-sets/refresh',
+      { tags },
+      { timeout: 120_000 },
     )
     return response.data.data.results
   }
 
   async addRuleSet(ruleSet: RuleSet): Promise<BasicResponse<{ message: string; tag: string }>> {
-    const response = await this.api.post<BasicResponse<{ message: string; tag: string }>>('/route/rule-sets', ruleSet)
+    const response = await this.api.post<BasicResponse<{ message: string; tag: string }>>(
+      '/route/rule-sets',
+      ruleSet,
+    )
     return response.data
   }
 
@@ -91,17 +108,33 @@ export class RouteService {
     return response.data
   }
 
-  async updateRuleSet(tag: string, ruleSet: RuleSet): Promise<BasicResponse<{ message: string; tag: string }>> {
-    const response = await this.api.put<BasicResponse<{ message: string; tag: string }>>(`/route/rule-sets/${tag}`, ruleSet)
+  async updateRuleSet(
+    tag: string,
+    ruleSet: RuleSet,
+  ): Promise<BasicResponse<{ message: string; tag: string }>> {
+    const response = await this.api.put<BasicResponse<{ message: string; tag: string }>>(
+      `/route/rule-sets/${tag}`,
+      ruleSet,
+    )
     return response.data
   }
 
   // Dry-run: how would deleting `tag` affect route.rules / dns.rules?
   async getRuleSetReferences(tag: string): Promise<
-    BasicResponse<{ tag: string; references: RuleSetReference[]; route_count: number; dns_count: number }>
+    BasicResponse<{
+      tag: string
+      references: RuleSetReference[]
+      route_count: number
+      dns_count: number
+    }>
   > {
     const response = await this.api.get<
-      BasicResponse<{ tag: string; references: RuleSetReference[]; route_count: number; dns_count: number }>
+      BasicResponse<{
+        tag: string
+        references: RuleSetReference[]
+        route_count: number
+        dns_count: number
+      }>
     >(`/route/rule-sets/${tag}/references`)
     return response.data
   }
@@ -119,16 +152,26 @@ export class RouteService {
   }
 
   async getRouteFinal(): Promise<
-    BasicResponse<{ final: string; auto_detect_interface: boolean; default_domain_resolver: string }>
+    BasicResponse<{
+      final: string
+      auto_detect_interface: boolean
+      default_domain_resolver: string
+    }>
   > {
     const response = await this.api.get<
-      BasicResponse<{ final: string; auto_detect_interface: boolean; default_domain_resolver: string }>
+      BasicResponse<{
+        final: string
+        auto_detect_interface: boolean
+        default_domain_resolver: string
+      }>
     >('/route/final')
     return response.data
   }
 
   async updateRouteFinal(final: string): Promise<BasicResponse<{ message: string }>> {
-    const response = await this.api.put<BasicResponse<{ message: string }>>('/route/final', { final })
+    const response = await this.api.put<BasicResponse<{ message: string }>>('/route/final', {
+      final,
+    })
     return response.data
   }
 

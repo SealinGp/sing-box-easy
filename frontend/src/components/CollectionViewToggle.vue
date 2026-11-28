@@ -7,22 +7,32 @@ const emit = defineEmits<{ 'update:modelValue': [value: 'list' | 'cards'] }>()
 const { t } = useI18n()
 </script>
 <template>
-  <div class="collection-view-toggle" :class="{ 'is-cards': modelValue === 'cards' }" role="group" :aria-label="t('common.collection.view')">
-    <span class="collection-view-slider" aria-hidden="true" />
-    <TooltipTarget as="button" v-for="view in (['list', 'cards'] as const)" :key="view" type="button"
-      :aria-label="t(`common.collection.${view}`)" :text="t(`common.collection.${view}`)"
-      :aria-pressed="modelValue === view" @click="emit('update:modelValue', view)">
-      <component :is="view === 'list' ? ListBulletIcon : Squares2X2Icon" class="h-5 w-5" aria-hidden="true" />
+  <div
+    class="collection-view-toggle relative isolate inline-flex shrink-0 gap-0.5 rounded-control border border-border bg-bg-tertiary p-[3px]"
+    role="group"
+    :aria-label="t('common.collection.view')"
+  >
+    <span
+      class="collection-view-slider pointer-events-none absolute left-[3px] top-[3px] h-7 w-8 rounded-[max(2px,calc(var(--radius-control)-3px))] bg-bg-secondary shadow-[0_1px_3px_rgb(0_0_0/10%),inset_0_0_0_1px_var(--color-border)] transition-transform duration-(--motion-panel) ease-(--motion-continuous) motion-reduce:transition-none"
+      :class="modelValue === 'cards' ? 'translate-x-[34px]' : 'translate-x-0'"
+      aria-hidden="true"
+    />
+    <TooltipTarget
+      as="button"
+      v-for="view in ['list', 'cards'] as const"
+      :key="view"
+      type="button"
+      class="relative z-1 inline-flex h-7 w-8 cursor-pointer items-center justify-center rounded-[max(2px,calc(var(--radius-control)-3px))] bg-transparent text-text-secondary transition-colors duration-(--motion-feedback) ease-(--motion-continuous) hover:text-text-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 aria-pressed:text-primary motion-reduce:transition-none"
+      :aria-label="t(`common.collection.${view}`)"
+      :text="t(`common.collection.${view}`)"
+      :aria-pressed="modelValue === view"
+      @click="emit('update:modelValue', view)"
+    >
+      <component
+        :is="view === 'list' ? ListBulletIcon : Squares2X2Icon"
+        class="h-5 w-5"
+        aria-hidden="true"
+      />
     </TooltipTarget>
   </div>
 </template>
-<style>
-.collection-view-toggle { position: relative; isolation: isolate; display: inline-flex; flex-shrink: 0; padding: 3px; gap: 2px; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-bg-tertiary); }
-.collection-view-slider { position: absolute; left: 3px; top: 3px; width: 32px; height: 28px; border-radius: max(2px, calc(var(--radius-control) - 3px)); background: var(--color-bg-secondary); box-shadow: 0 1px 3px rgb(0 0 0 / 10%), inset 0 0 0 1px var(--color-border); pointer-events: none; transition: transform var(--motion-panel) var(--motion-continuous); }
-.collection-view-toggle.is-cards .collection-view-slider { transform: translateX(34px); }
-.collection-view-toggle button { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 28px; border-radius: max(2px, calc(var(--radius-control) - 3px)); background: transparent; cursor: pointer; color: var(--color-text-secondary); transition: color var(--motion-feedback) var(--motion-continuous); }
-.collection-view-toggle button:hover { color: var(--color-text-primary); }
-.collection-view-toggle button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-.collection-view-toggle button[aria-pressed="true"] { color: var(--color-primary); }
-@media (prefers-reduced-motion: reduce) { .collection-view-toggle button, .collection-view-slider { transition: none; } }
-</style>

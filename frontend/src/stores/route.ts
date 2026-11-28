@@ -40,9 +40,11 @@ export const useRouteStore = defineStore('route', () => {
   const ensureRuleSets = async () => {
     if (ruleSetsLoaded.value) return ruleSets.value
     if (!inFlight) {
-      inFlight = fetchRuleSets().catch(() => undefined).finally(() => {
-        inFlight = null
-      })
+      inFlight = fetchRuleSets()
+        .catch(() => undefined)
+        .finally(() => {
+          inFlight = null
+        })
     }
     await inFlight
     return ruleSets.value
@@ -98,6 +100,6 @@ export const useRouteStore = defineStore('route', () => {
     ensureRuleSets,
     addRuleSet,
     updateRuleSet,
-    deleteRuleSet
+    deleteRuleSet,
   }
 })

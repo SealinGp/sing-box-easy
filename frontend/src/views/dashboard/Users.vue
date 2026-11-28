@@ -51,7 +51,7 @@ const fetchUsers = async () => {
       severity: 'error',
       summary: t('common.error'),
       detail: err.message || t('users.toast.fetchFailed'),
-      life: 3000
+      life: 3000,
     })
   } finally {
     loading.value = false
@@ -91,7 +91,7 @@ const handleSave = async () => {
       severity: 'error',
       summary: t('users.validation.title'),
       detail: t('users.validation.usernameRequired'),
-      life: 3000
+      life: 3000,
     })
     return
   }
@@ -101,7 +101,7 @@ const handleSave = async () => {
       severity: 'error',
       summary: t('users.validation.title'),
       detail: t('users.validation.passwordRequired'),
-      life: 3000
+      life: 3000,
     })
     return
   }
@@ -122,7 +122,7 @@ const handleSave = async () => {
         severity: 'success',
         summary: t('common.success'),
         detail: t('users.toast.updatedOk'),
-        life: 3000
+        life: 3000,
       })
     } else {
       await userService.createUser(payload)
@@ -130,7 +130,7 @@ const handleSave = async () => {
         severity: 'success',
         summary: t('common.success'),
         detail: t('users.toast.addedOk'),
-        life: 3000
+        life: 3000,
       })
     }
     closeModal()
@@ -140,7 +140,7 @@ const handleSave = async () => {
       severity: 'error',
       summary: t('common.error'),
       detail: err.message || t('users.toast.saveFailed'),
-      life: 3000
+      life: 3000,
     })
   } finally {
     loading.value = false
@@ -167,7 +167,7 @@ const handleDelete = async () => {
       severity: 'success',
       summary: t('common.success'),
       detail: t('users.toast.deletedOk'),
-      life: 3000
+      life: 3000,
     })
     closeDeleteConfirm()
     await fetchUsers()
@@ -176,7 +176,7 @@ const handleDelete = async () => {
       severity: 'error',
       summary: t('common.error'),
       detail: err.message || t('users.toast.deleteFailed'),
-      life: 3000
+      life: 3000,
     })
   } finally {
     loading.value = false
@@ -211,17 +211,27 @@ onMounted(fetchUsers)
   <div class="page-shell">
     <div class="flex justify-between items-center mb-4">
       <h2 class="text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $t('users.title') }}</h2>
-      <Button @click="openAddModal" variant="primary">
+      <Button
+        @click="openAddModal"
+        variant="primary"
+      >
         <PlusIcon class="h-5 w-5 mr-2" />
         {{ $t('users.add') }}
       </Button>
     </div>
 
     <div class="table-surface">
-      <Table :loading="loading && users.length === 0" :empty="users.length === 0">
+      <Table
+        :loading="loading && users.length === 0"
+        :empty="users.length === 0"
+      >
         <template #empty>
           <p class="text-gray-500 dark:text-gray-500 mb-3">{{ $t('users.empty') }}</p>
-          <Button @click="openAddModal" variant="primary" size="sm">
+          <Button
+            @click="openAddModal"
+            variant="primary"
+            size="sm"
+          >
             <PlusIcon class="h-4 w-4 mr-1.5" />
             {{ $t('users.addFirst') }}
           </Button>
@@ -233,7 +243,10 @@ onMounted(fetchUsers)
           <th class="col-actions">{{ $t('users.table.actions') }}</th>
         </template>
 
-        <tr v-for="user in users" :key="user.id">
+        <tr
+          v-for="user in users"
+          :key="user.id"
+        >
           <td class="font-medium text-gray-900 dark:text-gray-100">{{ user.username }}</td>
           <td>
             <Badge :variant="user.role === 'admin' ? 'success' : 'info'">
@@ -242,8 +255,14 @@ onMounted(fetchUsers)
           </td>
           <td class="col-actions font-medium">
             <div class="flex items-center justify-end gap-1">
-              <IconButton action="edit" @click="openEditModal(user)" />
-              <IconButton action="delete" @click="openDeleteConfirm(user)" />
+              <IconButton
+                action="edit"
+                @click="openEditModal(user)"
+              />
+              <IconButton
+                action="delete"
+                @click="openDeleteConfirm(user)"
+              />
             </div>
           </td>
         </tr>
@@ -253,14 +272,20 @@ onMounted(fetchUsers)
     <!-- Add/Edit Modal -->
     <ContextPanel
       :visible="showModal"
-      @update:visible="(v: boolean) => { if (!v) closeModal() }"
+      @update:visible="
+        (v: boolean) => {
+          if (!v) closeModal()
+        }
+      "
       :header="isEditMode ? $t('users.modal.edit') : $t('users.modal.add')"
       modal
       class="w-full max-w-lg"
     >
       <div class="space-y-4">
         <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ $t('users.form.username') }}</label>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            {{ $t('users.form.username') }}
+          </label>
           <Input
             v-model="currentUser.username"
             :placeholder="$t('users.form.usernamePlaceholder')"
@@ -268,16 +293,24 @@ onMounted(fetchUsers)
         </div>
 
         <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ $t('users.form.password') }}</label>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            {{ $t('users.form.password') }}
+          </label>
           <Input
             v-model="currentUser.password"
             type="password"
-            :placeholder="isEditMode ? $t('users.form.passwordPlaceholder') : $t('users.form.passwordRequiredPlaceholder')"
+            :placeholder="
+              isEditMode
+                ? $t('users.form.passwordPlaceholder')
+                : $t('users.form.passwordRequiredPlaceholder')
+            "
           />
         </div>
 
         <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ $t('users.form.role') }}</label>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            {{ $t('users.form.role') }}
+          </label>
           <Select
             class="w-full"
             v-model="currentUser.role"
@@ -289,8 +322,17 @@ onMounted(fetchUsers)
       </div>
 
       <template #footer>
-        <Button @click="closeModal" variant="secondary">{{ $t('common.cancel') }}</Button>
-        <Button @click="handleSave" variant="primary" :disabled="loading">
+        <Button
+          @click="closeModal"
+          variant="secondary"
+        >
+          {{ $t('common.cancel') }}
+        </Button>
+        <Button
+          @click="handleSave"
+          variant="primary"
+          :disabled="loading"
+        >
           {{ isEditMode ? $t('common.update') : $t('common.add') }}
         </Button>
       </template>
@@ -299,7 +341,11 @@ onMounted(fetchUsers)
     <!-- Delete Confirmation Modal -->
     <ContextPanel
       :visible="showDeleteConfirm"
-      @update:visible="(v: boolean) => { if (!v) closeDeleteConfirm() }"
+      @update:visible="
+        (v: boolean) => {
+          if (!v) closeDeleteConfirm()
+        }
+      "
       :header="$t('users.del.title')"
       modal
       class="w-full max-w-md"
@@ -309,8 +355,17 @@ onMounted(fetchUsers)
       </p>
 
       <template #footer>
-        <Button @click="closeDeleteConfirm" variant="secondary">{{ $t('common.cancel') }}</Button>
-        <IconButton action="delete" @click="handleDelete" :disabled="loading" />
+        <Button
+          @click="closeDeleteConfirm"
+          variant="secondary"
+        >
+          {{ $t('common.cancel') }}
+        </Button>
+        <IconButton
+          action="delete"
+          @click="handleDelete"
+          :disabled="loading"
+        />
       </template>
     </ContextPanel>
   </div>

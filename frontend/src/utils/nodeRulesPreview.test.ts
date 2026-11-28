@@ -2,8 +2,15 @@ import { describe, expect, test } from 'bun:test'
 import { normalizePreview } from './nodeRulesPreview'
 import type { PreviewResult } from '../types/noderules'
 
-const filter = (over: Record<string, unknown>) =>
-  ({ id: 'f', name: 'F', outbound_type: 'urltest', is_fallback: false, member_count: 0, members: [], ...over })
+const filter = (over: Record<string, unknown>) => ({
+  id: 'f',
+  name: 'F',
+  outbound_type: 'urltest',
+  is_fallback: false,
+  member_count: 0,
+  members: [],
+  ...over,
+})
 
 describe('normalizePreview', () => {
   test('the payload from issue #14: a fallback filter with null members', () => {
@@ -28,7 +35,10 @@ describe('normalizePreview', () => {
   })
 
   test('a field missing altogether is treated the same as null', () => {
-    const preview = normalizePreview({ endpoints: 0, filters: [filter({ members: undefined })] } as unknown as PreviewResult)!
+    const preview = normalizePreview({
+      endpoints: 0,
+      filters: [filter({ members: undefined })],
+    } as unknown as PreviewResult)!
     expect(preview.filters[0]!.members).toEqual([])
     expect(preview.unmatched).toEqual([])
   })
@@ -50,6 +60,9 @@ describe('normalizePreview', () => {
   })
 
   test('filters that are not a list become an empty list', () => {
-    expect(normalizePreview({ endpoints: 0, filters: null, unmatched: [] } as unknown as PreviewResult)!.filters).toEqual([])
+    expect(
+      normalizePreview({ endpoints: 0, filters: null, unmatched: [] } as unknown as PreviewResult)!
+        .filters,
+    ).toEqual([])
   })
 })

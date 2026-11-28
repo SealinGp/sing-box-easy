@@ -24,14 +24,12 @@ export default {
   resolveFailed: '域名解析失败（{error}），依赖地址的规则无法判定。',
   inexact: '仅供参考：该判定之前有 {count} 条规则无法判定，其中任意一条都可能先命中。',
 
-
   outboundSource: {
     rule: '来自规则',
     'route.final': '来自 route.final',
     first_outbound: '第一个出站（未设置 route.final）',
     implicit_direct: '隐式 direct（未配置任何出站）',
   },
-
 
   toast: {
     failed: '模拟失败',

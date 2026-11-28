@@ -4,28 +4,41 @@ import Reveal from '../../components/Reveal.vue'
 import SubscriptionOrphans from '../../components/SubscriptionOrphans.vue'
 import SubscriptionCollection from '../../components/SubscriptionCollection.vue'
 import FieldHelp from '../../components/FieldHelp.vue'
-import Button from "../../components/Button.vue";
-import Input from "../../components/Input.vue";
-import SubscriptionInfoKeywords from "../../components/SubscriptionInfoKeywords.vue";
-import {
-  PlusIcon,
-  ArrowPathIcon,
-  CloudArrowDownIcon,
-  TagIcon,
-} from "@heroicons/vue/24/outline";
-import { Select } from "../../volt";
+import Button from '../../components/Button.vue'
+import Input from '../../components/Input.vue'
+import SubscriptionInfoKeywords from '../../components/SubscriptionInfoKeywords.vue'
+import { PlusIcon, ArrowPathIcon, CloudArrowDownIcon, TagIcon } from '@heroicons/vue/24/outline'
+import { Select } from '../../volt'
 import { ContextPanel } from '../../volt'
 import { useSubscriptionsPage } from '../../composables/useSubscriptionsPage'
 const page = useSubscriptionsPage()
 const collection = reactive(page)
-const { isSaving, saveError, subscriptions, isLoading, isUpdating, showModal, showInfoKeywords, formData, fetchModeOptions, formErrors, isEditing, modalTitle, isFormValid, loadSubscriptions, openAddModal, saveSubscription, updateAllSubscriptions, } = page
+const {
+  isSaving,
+  saveError,
+  subscriptions,
+  isLoading,
+  isUpdating,
+  showModal,
+  showInfoKeywords,
+  formData,
+  fetchModeOptions,
+  formErrors,
+  isEditing,
+  modalTitle,
+  isFormValid,
+  loadSubscriptions,
+  openAddModal,
+  saveSubscription,
+  updateAllSubscriptions,
+} = page
 </script>
 <template>
   <div>
     <!-- Header: subtitle + actions -->
     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
       <p class="text-gray-500 dark:text-gray-400">
-        {{ $t("subscriptions.subtitle") }}
+        {{ $t('subscriptions.subtitle') }}
       </p>
       <!--
         These two read as the same button until you know the app: both were
@@ -49,7 +62,7 @@ const { isSaving, saveError, subscriptions, isLoading, isUpdating, showModal, sh
           :title="$t('subscriptions.tooltip.refreshList')"
         >
           <ArrowPathIcon class="h-4 w-4" />
-          {{ $t("subscriptions.refresh") }}
+          {{ $t('subscriptions.refresh') }}
         </Button>
         <Button
           v-if="subscriptions.length > 0"
@@ -60,7 +73,7 @@ const { isSaving, saveError, subscriptions, isLoading, isUpdating, showModal, sh
           :title="$t('subscriptions.tooltip.updateAll')"
         >
           <CloudArrowDownIcon class="h-4 w-4" />
-          {{ $t("subscriptions.updateAll") }}
+          {{ $t('subscriptions.updateAll') }}
         </Button>
         <Button
           variant="secondary"
@@ -68,25 +81,46 @@ const { isSaving, saveError, subscriptions, isLoading, isUpdating, showModal, sh
           :title="$t('subscriptions.keywords.tooltip')"
         >
           <TagIcon class="h-4 w-4" />
-          {{ $t("subscriptions.keywords.button") }}
+          {{ $t('subscriptions.keywords.button') }}
         </Button>
         <Button @click="openAddModal">
           <PlusIcon class="h-4 w-4" />
-          {{ $t("subscriptions.add") }}
+          {{ $t('subscriptions.add') }}
         </Button>
       </div>
     </div>
 
-    <SubscriptionOrphans :refresh-key="subscriptions.map(s => s.id + s.last_update).join('|') + isLoading + isUpdating.join('|')" @cleaned="loadSubscriptions" />
+    <SubscriptionOrphans
+      :refresh-key="
+        subscriptions.map((s) => s.id + s.last_update).join('|') + isLoading + isUpdating.join('|')
+      "
+      @cleaned="loadSubscriptions"
+    />
     <SubscriptionCollection :page="collection" />
 
     <!-- Info-label keywords editor -->
     <SubscriptionInfoKeywords v-model="showInfoKeywords" />
 
     <!-- Add/Edit Modal -->
-    <ContextPanel :visible="showModal" @update:visible="value => { if (!isSaving) showModal = value }" :closable="!isSaving" :dismissable="!isSaving" :close-on-escape="!isSaving" :header="modalTitle" modal class="w-full max-w-lg">
+    <ContextPanel
+      :visible="showModal"
+      @update:visible="
+        (value) => {
+          if (!isSaving) showModal = value
+        }
+      "
+      :closable="!isSaving"
+      :dismissable="!isSaving"
+      :close-on-escape="!isSaving"
+      :header="modalTitle"
+      modal
+      class="w-full max-w-lg"
+    >
       <form @submit.prevent="saveSubscription">
-        <fieldset :disabled="isSaving" class="min-w-0 space-y-4">
+        <fieldset
+          :disabled="isSaving"
+          class="min-w-0 space-y-4"
+        >
           <Input
             v-model="formData.name"
             :label="$t('subscriptions.form.name')"
@@ -125,28 +159,40 @@ const { isSaving, saveError, subscriptions, isLoading, isUpdating, showModal, sh
                 type="checkbox"
                 class="rounded border-gray-300 dark:border-gray-600 text-primary-600 focus:ring-primary-500 dark:bg-gray-700"
               />
-              <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">{{
-                $t("subscriptions.form.autoUpdate")
-              }}</span>
+              <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">
+                {{ $t('subscriptions.form.autoUpdate') }}
+              </span>
             </label>
 
-            <Reveal :open="formData.auto_update" class="flex-1 min-w-32"><Input
-              v-model="formData.update_interval"
-              :label="$t('subscriptions.form.updateInterval')"
-              placeholder="24h"
-              class="flex-1"
-              :error="formErrors.update_interval"
-              :hint="$t('subscriptions.form.updateIntervalHint')"
-            /></Reveal>
+            <Reveal
+              :open="formData.auto_update"
+              class="flex-1 min-w-32"
+            >
+              <Input
+                v-model="formData.update_interval"
+                :label="$t('subscriptions.form.updateInterval')"
+                placeholder="24h"
+                class="flex-1"
+                :error="formErrors.update_interval"
+                :hint="$t('subscriptions.form.updateIntervalHint')"
+              />
+            </Reveal>
           </div>
 
           <!-- Update method — for censored networks where direct fetch is
                DNS-poisoned or reset. -->
           <div>
-            <div class="flex items-center gap-1"><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              {{ $t("subscriptions.form.fetchMode") }}
-            </label><FieldHelp :label="$t('subscriptions.form.fetchMode')" :text="$t('subscriptions.form.fetchModeHint')" /></div>
-            <Select :disabled="isSaving"
+            <div class="flex items-center gap-1">
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                {{ $t('subscriptions.form.fetchMode') }}
+              </label>
+              <FieldHelp
+                :label="$t('subscriptions.form.fetchMode')"
+                :text="$t('subscriptions.form.fetchModeHint')"
+              />
+            </div>
+            <Select
+              :disabled="isSaving"
               class="w-full"
               v-model="formData.fetch_mode"
               :options="fetchModeOptions"
@@ -154,15 +200,16 @@ const { isSaving, saveError, subscriptions, isLoading, isUpdating, showModal, sh
               optionValue="value"
               :placeholder="$t('subscriptions.form.fetchModeDirect')"
             />
-
           </div>
 
-          <Reveal :open="formData.fetch_mode === 'proxy'"><Input
-            v-model="formData.proxy_url"
-            :label="$t('subscriptions.form.proxyUrl')"
-            placeholder="socks5://127.0.0.1:7893"
-            :hint="$t('subscriptions.form.proxyUrlHint')"
-          /></Reveal>
+          <Reveal :open="formData.fetch_mode === 'proxy'">
+            <Input
+              v-model="formData.proxy_url"
+              :label="$t('subscriptions.form.proxyUrl')"
+              placeholder="socks5://127.0.0.1:7893"
+              :hint="$t('subscriptions.form.proxyUrlHint')"
+            />
+          </Reveal>
 
           <!--
             Quality probing. The URL is per-subscription because a provider
@@ -171,63 +218,60 @@ const { isSaving, saveError, subscriptions, isLoading, isUpdating, showModal, sh
             point the test somewhere the feed can actually get to.
           -->
           <div class="border-t border-gray-100 pt-4 dark:border-gray-700">
-            <div class="flex items-center gap-1"><label class="flex items-center">
-              <input
-                v-model="formData.probe_enabled"
-                type="checkbox"
-                class="rounded border-gray-300 dark:border-gray-600 text-primary-600 focus:ring-primary-500 dark:bg-gray-700"
+            <div class="flex items-center gap-1">
+              <label class="flex items-center">
+                <input
+                  v-model="formData.probe_enabled"
+                  type="checkbox"
+                  class="rounded border-gray-300 dark:border-gray-600 text-primary-600 focus:ring-primary-500 dark:bg-gray-700"
+                />
+                <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">
+                  {{ $t('subProbe.form.enabled') }}
+                </span>
+              </label>
+              <FieldHelp
+                :label="$t('subProbe.form.enabled')"
+                :text="$t('subProbe.form.enabledHint')"
               />
-              <span class="ml-2 text-sm text-gray-700 dark:text-gray-300">
-                {{ $t("subProbe.form.enabled") }}
-              </span>
-            </label><FieldHelp :label="$t('subProbe.form.enabled')" :text="$t('subProbe.form.enabledHint')" /></div>
+            </div>
 
-
-            <Reveal :open="formData.probe_enabled"><Input
-              v-model="formData.probe_url"
-              class="mt-3"
-              :label="$t('subProbe.form.url')"
-              placeholder="https://www.gstatic.com/generate_204"
-              :error="formErrors.probe_url"
-              :hint="$t('subProbe.form.urlHint')"
-            /></Reveal>
+            <Reveal :open="formData.probe_enabled">
+              <Input
+                v-model="formData.probe_url"
+                class="mt-3"
+                :label="$t('subProbe.form.url')"
+                placeholder="https://www.gstatic.com/generate_204"
+                :error="formErrors.probe_url"
+                :hint="$t('subProbe.form.urlHint')"
+              />
+            </Reveal>
           </div>
         </fieldset>
       </form>
 
       <template #footer>
-        <p v-if="saveError" role="alert" class="w-full text-sm text-danger">{{ saveError }}</p>
-        <Button variant="secondary" :disabled="isSaving" @click="showModal = false">
-          {{ $t("common.cancel") }}
+        <p
+          v-if="saveError"
+          role="alert"
+          class="w-full text-sm text-danger"
+        >
+          {{ saveError }}
+        </p>
+        <Button
+          variant="secondary"
+          :disabled="isSaving"
+          @click="showModal = false"
+        >
+          {{ $t('common.cancel') }}
         </Button>
         <Button
           :loading="isSaving"
           :disabled="!isFormValid"
           @click="saveSubscription"
         >
-          {{ isEditing ? $t("common.update") : $t("common.add") }}
+          {{ isEditing ? $t('common.update') : $t('common.add') }}
         </Button>
       </template>
     </ContextPanel>
-
   </div>
 </template>
-
-<style scoped>
-/* Ensure proper rounded corners for table */
-table thead tr:first-child th:first-child {
-  border-top-left-radius: 0.5rem;
-}
-
-table thead tr:first-child th:last-child {
-  border-top-right-radius: 0.5rem;
-}
-
-table tbody tr:last-child td:first-child {
-  border-bottom-left-radius: 0.5rem;
-}
-
-table tbody tr:last-child td:last-child {
-  border-bottom-right-radius: 0.5rem;
-}
-</style>

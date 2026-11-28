@@ -29,7 +29,8 @@ export default {
   },
   form: {
     managedByRulesTitle: 'Managed by node rules',
-    managedByRules: 'This outbound is rebuilt from your node rules. Changes saved here are discarded the next time the rules are applied — edit the matching Filter or Group instead.',
+    managedByRules:
+      'This outbound is rebuilt from your node rules. Changes saved here are discarded the next time the rules are applied — edit the matching Filter or Group instead.',
     openNodeRule: 'Open “{name}” in node rules',
     defaultFirst: 'First member (default)',
     noOptionsHint: 'This outbound type has no options — its behaviour is fixed.',
@@ -85,8 +86,10 @@ export default {
   },
   importModal: {
     title: 'Import Outbounds',
-    instructions: 'Paste native outbound JSON (one node, an array or an outbounds configuration), or subscription / node links. Use one line per link.',
-    inputPlaceholder: "Examples:\nhttps://example.com/subscribe?token=xxx\nvmess://eyJhZGQiOiIxMC4xMC4xMC4xMCIsImFpZCI6IjAiLCJob3N0IjoiIiwiaWQiOiI...\nss://YWVzLTI1Ni1nY206cGFzc3dvcmQ={'@'}192.168.1.1:8388#MyNode\ntrojan://password{'@'}example.com:443?sni=example.com#TrojanNode",
+    instructions:
+      'Paste native outbound JSON (one node, an array or an outbounds configuration), or subscription / node links. Use one line per link.',
+    inputPlaceholder:
+      "Examples:\nhttps://example.com/subscribe?token=xxx\nvmess://eyJhZGQiOiIxMC4xMC4xMC4xMCIsImFpZCI6IjAiLCJob3N0IjoiIiwiaWQiOiI...\nss://YWVzLTI1Ni1nY206cGFzc3dvcmQ={'@'}192.168.1.1:8388#MyNode\ntrojan://password{'@'}example.com:443?sni=example.com#TrojanNode",
     parse: 'Parse',
     parsing: 'Parsing...',
     parsedNodes: 'Parsed Nodes',

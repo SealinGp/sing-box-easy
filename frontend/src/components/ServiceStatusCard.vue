@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import TooltipTarget from "./TooltipTarget.vue"
+import TooltipTarget from './TooltipTarget.vue'
 /**
  * sing-box's process state, and the controls for it, for the Overview page.
  *
@@ -23,7 +23,12 @@ import { useInlineSave } from '../composables/useInlineSave'
 import Button from './Button.vue'
 import { serviceControlService } from '../services'
 import { formatRelativeTime } from '../utils/relativeTime'
-import { Cog6ToothIcon, CodeBracketIcon, CommandLineIcon, DocumentTextIcon } from '@heroicons/vue/24/outline'
+import {
+  Cog6ToothIcon,
+  CodeBracketIcon,
+  CommandLineIcon,
+  DocumentTextIcon,
+} from '@heroicons/vue/24/outline'
 
 const serviceStore = useServiceStore()
 const { status } = storeToRefs(serviceStore)
@@ -74,7 +79,11 @@ const statusIcon = '●'
 
 const fetchStatus = async () => {
   loading.value = true
-  try { await serviceStore.fetch() } finally { loading.value = false }
+  try {
+    await serviceStore.fetch()
+  } finally {
+    loading.value = false
+  }
 }
 
 /**
@@ -82,12 +91,15 @@ const fetchStatus = async () => {
  * say, so they share one runner: each refetches on success, and each reports
  * through `notify` rather than leaving a failed start looking like a no-op.
  */
-async function runAction(
-  action: () => Promise<unknown>,
-  successKey: string,
-  failureKey: string,
-) {
-  await persist(async () => { await action(); await fetchStatus() }, t(successKey), t(failureKey))
+async function runAction(action: () => Promise<unknown>, successKey: string, failureKey: string) {
+  await persist(
+    async () => {
+      await action()
+      await fetchStatus()
+    },
+    t(successKey),
+    t(failureKey),
+  )
 }
 
 const handleStart = () =>
@@ -120,35 +132,75 @@ onMounted(fetchStatus)
       {{ $t('overview.serviceStatus') }}
     </h3>
 
-    <div v-if="loading && !status" class="flex items-center justify-center py-3">
+    <div
+      v-if="loading && !status"
+      class="flex items-center justify-center py-3"
+    >
       <div class="animate-spin rounded-pill h-6 w-6 border-b-2 border-primary-600"></div>
     </div>
 
-    <div v-else-if="status" class="space-y-2">
+    <div
+      v-else-if="status"
+      class="space-y-2"
+    >
       <div class="flex items-center gap-2">
-        <span :class="statusColor" class="text-base leading-none">{{ statusIcon }}</span>
-        <span :class="statusColor" class="text-lg font-bold capitalize">
+        <span
+          :class="statusColor"
+          class="text-base leading-none"
+        >
+          {{ statusIcon }}
+        </span>
+        <span
+          :class="statusColor"
+          class="text-lg font-bold capitalize"
+        >
           {{ serviceStore.error ? $t('overview.status.unknown') : statusLabel }}
         </span>
       </div>
 
-      <div v-if="status.pid" class="text-xs text-gray-600 dark:text-gray-400">
-        <p><span class="font-semibold">{{ $t('overview.pid') }}:</span> {{ status.pid }}</p>
-      </div>
-
-      <div v-if="status.uptime" class="text-xs text-gray-600 dark:text-gray-400">
-        <p><span class="font-semibold">{{ $t('overview.uptime') }}:</span> {{ status.uptime }}</p>
-      </div>
-
-      <div v-if="lastStartedRelative" class="text-xs text-gray-600 dark:text-gray-400">
+      <div
+        v-if="status.pid"
+        class="text-xs text-gray-600 dark:text-gray-400"
+      >
         <p>
-          <span class="font-semibold">{{ $t('overview.lastStarted') }}:</span>
-          <TooltipTarget as="span" :text="lastStartedAbsolute"> {{ lastStartedRelative }}</TooltipTarget>
+          <span class="font-semibold">{{ $t('overview.pid') }}:</span>
+          {{ status.pid }}
         </p>
       </div>
 
-      <div v-if="status.version" class="text-xs text-gray-600 dark:text-gray-400">
-        <p><span class="font-semibold">{{ $t('overview.version') }}:</span> {{ status.version }}</p>
+      <div
+        v-if="status.uptime"
+        class="text-xs text-gray-600 dark:text-gray-400"
+      >
+        <p>
+          <span class="font-semibold">{{ $t('overview.uptime') }}:</span>
+          {{ status.uptime }}
+        </p>
+      </div>
+
+      <div
+        v-if="lastStartedRelative"
+        class="text-xs text-gray-600 dark:text-gray-400"
+      >
+        <p>
+          <span class="font-semibold">{{ $t('overview.lastStarted') }}:</span>
+          <TooltipTarget
+            as="span"
+            :text="lastStartedAbsolute"
+          >
+            {{ lastStartedRelative }}
+          </TooltipTarget>
+        </p>
+      </div>
+
+      <div
+        v-if="status.version"
+        class="text-xs text-gray-600 dark:text-gray-400"
+      >
+        <p>
+          <span class="font-semibold">{{ $t('overview.version') }}:</span>
+          {{ status.version }}
+        </p>
       </div>
 
       <div class="pt-2 border-t border-gray-200 dark:border-gray-700">
@@ -202,13 +254,20 @@ onMounted(fetchStatus)
         </Button>
       </div>
 
-      <SaveFeedback :error="saveError || (serviceStore.error ? $t('overview.toast.fetchFailed') : '')" :message="savedMessage" />
+      <SaveFeedback
+        :error="saveError || (serviceStore.error ? $t('overview.toast.fetchFailed') : '')"
+        :message="savedMessage"
+      />
 
       <!-- Wraps rather than scrolls: three links do not fit one column at the
            narrow end of the grid. -->
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-        <RouterLink to="/dashboard/settings#sing-box-core" class="inline-flex items-center gap-1.5 text-xs font-medium text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 transition-colors">
-          <Cog6ToothIcon class="h-4 w-4" />{{ $t('workspace.core.title') }}
+        <RouterLink
+          to="/dashboard/settings#sing-box-core"
+          class="inline-flex items-center gap-1.5 text-xs font-medium text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300 transition-colors"
+        >
+          <Cog6ToothIcon class="h-4 w-4" />
+          {{ $t('workspace.core.title') }}
         </RouterLink>
         <RouterLink
           :to="{ name: 'DashboardLog' }"
@@ -239,9 +298,22 @@ onMounted(fetchStatus)
         </RouterLink>
       </div>
     </div>
-    <div v-else class="space-y-2">
-      <p role="alert" class="text-sm text-danger">{{ $t('overview.toast.fetchFailed') }}</p>
-      <Button variant="secondary" @click="fetchStatus">{{ $t('common.refresh') }}</Button>
+    <div
+      v-else
+      class="space-y-2"
+    >
+      <p
+        role="alert"
+        class="text-sm text-danger"
+      >
+        {{ $t('overview.toast.fetchFailed') }}
+      </p>
+      <Button
+        variant="secondary"
+        @click="fetchStatus"
+      >
+        {{ $t('common.refresh') }}
+      </Button>
     </div>
   </div>
 </template>

@@ -22,13 +22,17 @@ export function useConnectionTableSettings() {
 
   const settings = ref<TableSettings>(read())
 
-  watch(settings, (value) => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(value))
-    } catch {
-      // Private mode or a full quota: the table works, it just forgets.
-    }
-  }, { deep: true })
+  watch(
+    settings,
+    (value) => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(value))
+      } catch {
+        // Private mode or a full quota: the table works, it just forgets.
+      }
+    },
+    { deep: true },
+  )
 
   /** Replaces the settings with a patched copy. */
   const update = (patch: Partial<TableSettings>) => {

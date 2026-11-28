@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import TooltipTarget from "./TooltipTarget.vue"
+import TooltipTarget from './TooltipTarget.vue'
 import FieldHelp from './FieldHelp.vue'
 /**
  * Label + optional hint + optional "remove this field" action, wrapped around
@@ -29,25 +29,52 @@ const emit = defineEmits<{ remove: [] }>()
 
 <template>
   <div class="form-field">
-    <div v-if="label || removable" class="flex items-center justify-between mb-1">
-      <div class="flex items-center gap-1"><label class="block text-sm font-medium text-gray-700 dark:text-gray-300">
-        {{ label }}
-      </label><FieldHelp v-if="hint && hintDisplay !== 'inline'" :label="label || ''" :text="hint" /></div>
-      <TooltipTarget as="button"
+    <div
+      v-if="label || removable"
+      class="flex items-center justify-between mb-1"
+    >
+      <div class="flex items-center gap-1">
+        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">
+          {{ label }}
+        </label>
+        <FieldHelp
+          v-if="hint && hintDisplay !== 'inline'"
+          :label="label || ''"
+          :text="hint"
+        />
+      </div>
+      <TooltipTarget
+        as="button"
         v-if="removable"
         type="button"
         class="text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
         :text="$t('common.remove')"
         @click="emit('remove')"
       >
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+        <svg
+          class="h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M6 18 18 6M6 6l12 12"
+          />
         </svg>
       </TooltipTarget>
     </div>
 
     <slot />
 
-    <p v-if="hint && hintDisplay === 'inline'" class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ hint }}</p>
+    <p
+      v-if="hint && hintDisplay === 'inline'"
+      class="mt-1 text-xs text-gray-500 dark:text-gray-400"
+    >
+      {{ hint }}
+    </p>
   </div>
 </template>

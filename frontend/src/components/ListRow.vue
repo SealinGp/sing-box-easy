@@ -26,7 +26,10 @@ defineSlots<{
 <template>
   <div class="list-row">
     <div class="flex items-start justify-between">
-      <div v-if="$slots.leading" class="list-row-leading">
+      <div
+        v-if="$slots.leading"
+        class="list-row-leading"
+      >
         <slot name="leading" />
       </div>
       <div class="min-w-0 flex-1">
@@ -34,7 +37,10 @@ defineSlots<{
           <slot />
         </div>
       </div>
-      <div v-if="$slots.actions" class="list-row-actions">
+      <div
+        v-if="$slots.actions"
+        class="list-row-actions"
+      >
         <slot name="actions" />
       </div>
     </div>

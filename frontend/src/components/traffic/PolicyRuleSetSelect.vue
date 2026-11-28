@@ -17,10 +17,16 @@ function pasteBatch(event: ClipboardEvent) {
   event.preventDefault()
   const tags = matchValues(text)
   const available = new Set(props.options)
-  skipped.value = tags.filter(tag => !available.has(tag))
-  model.value = [...new Set([...selected.value, ...tags.filter(tag => available.has(tag))])].join('\n')
+  skipped.value = tags.filter((tag) => !available.has(tag))
+  model.value = [...new Set([...selected.value, ...tags.filter((tag) => available.has(tag))])].join(
+    '\n',
+  )
   const input = event.target
-  if (input instanceof HTMLInputElement && input.getAttribute('role') === 'searchbox' && input.value) {
+  if (
+    input instanceof HTMLInputElement &&
+    input.getAttribute('role') === 'searchbox' &&
+    input.value
+  ) {
     input.value = ''
     input.dispatchEvent(new Event('input', { bubbles: true }))
   }
@@ -29,11 +35,29 @@ function pasteBatch(event: ClipboardEvent) {
 
 <template>
   <div @paste="pasteBatch">
-    <MultiSelect :model-value="selected" :options="choices" :aria-label="label"
-      filter display="chip" :filter-placeholder="t('managed.ruleSetSearch')"
-      :filter-paste="pasteBatch" :show-toggle-all="false" reset-filter-on-hide class="w-full"
-      @update:model-value="model = $event.join('\n'); skipped = []" />
-    <p v-if="skipped.length" role="status" class="mt-1 break-words text-xs text-muted">
+    <MultiSelect
+      :model-value="selected"
+      :options="choices"
+      :aria-label="label"
+      filter
+      display="chip"
+      :filter-placeholder="t('managed.ruleSetSearch')"
+      :filter-paste="pasteBatch"
+      :show-toggle-all="false"
+      reset-filter-on-hide
+      class="w-full"
+      @update:model-value="
+        ($event: string[]) => {
+          model = $event.join('\n')
+          skipped = []
+        }
+      "
+    />
+    <p
+      v-if="skipped.length"
+      role="status"
+      class="mt-1 break-words text-xs text-muted"
+    >
       {{ t('managed.ruleSetSkipped', { tags: skipped.join(', ') }) }}
     </p>
   </div>

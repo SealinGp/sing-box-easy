@@ -17,7 +17,9 @@ defineEmits<{ edit: [ruleSet: RuleSet]; delete: [tag: string]; references: [tag:
 const { t } = useI18n()
 const selectedKeys = ref<string[]>([])
 const busy = ref(false)
-const remote = computed(() => new Set(props.ruleSets.filter(set => set.type === 'remote').map(set => set.tag)))
+const remote = computed(
+  () => new Set(props.ruleSets.filter((set) => set.type === 'remote').map((set) => set.tag)),
+)
 const isSelectable = (tag: string) => remote.value.has(tag)
 const columns = computed(() => [
   { key: 'tag', label: t('route.ruleSets.fields.tag'), class: 'w-56' },
@@ -31,28 +33,66 @@ const columns = computed(() => [
 </script>
 
 <template>
-  <Table v-model:selected-keys="selectedKeys" :columns="columns" :loading="loading" :empty="!ruleSets.length"
-    :is-row-selectable="isSelectable" :selection-disabled="busy" column-storage-key="route-rule-sets" class="table-surface">
+  <Table
+    v-model:selected-keys="selectedKeys"
+    :columns="columns"
+    :loading="loading"
+    :empty="!ruleSets.length"
+    :is-row-selectable="isSelectable"
+    :selection-disabled="busy"
+    column-storage-key="route-rule-sets"
+    class="table-surface"
+  >
     <template #empty>{{ t('route.ruleSets.empty') }}</template>
     <template #selectionActions="{ selectedKeys: selected }">
-      <RuleSetRefreshAction :tags="selected" @busy="busy = $event" />
+      <RuleSetRefreshAction
+        :tags="selected"
+        @busy="busy = $event"
+      />
     </template>
-    <tr v-for="ruleSet in ruleSets" :key="ruleSet.tag" :class="{ 'focus-target': isFocused(ruleSet.tag) }">
+    <tr
+      v-for="ruleSet in ruleSets"
+      :key="ruleSet.tag"
+      :class="{ 'focus-target': isFocused(ruleSet.tag) }"
+    >
       <td>{{ ruleSet.tag }}</td>
       <td>{{ ruleSet.type }}</td>
       <td>{{ ruleSet.format || '—' }}</td>
       <td>{{ ruleSet.path || ruleSet.url || '—' }}</td>
       <td>{{ ruleSet.download_detour || '—' }}</td>
       <td>{{ ruleSet.update_interval || '—' }}</td>
-      <td class="col-actions"><div class="flex items-center justify-end gap-1" :inert="busy">
-        <RuleSetRefreshAction v-if="ruleSet.type === 'remote'" :tag="ruleSet.tag" @busy="busy = $event" />
-        <IconButton action="edit" @click="$emit('edit', ruleSet)" />
-        <PopConfirm :message="t('route.ruleSets.confirm.delete')" :target="ruleSet.tag"
-          :details="references[ruleSet.tag]?.details" :loading="references[ruleSet.tag]?.loading ?? false"
-          :loading-label="t('route.ruleSets.cascade.checking')"
-          :confirm-label="references[ruleSet.tag]?.cascade ? t('route.ruleSets.cascade.confirm') : t('common.delete')"
-          tone="danger" align="right" @open="$emit('references', ruleSet.tag)" @confirm="$emit('delete', ruleSet.tag)" />
-      </div></td>
+      <td class="col-actions">
+        <div
+          class="flex items-center justify-end gap-1"
+          :inert="busy"
+        >
+          <RuleSetRefreshAction
+            v-if="ruleSet.type === 'remote'"
+            :tag="ruleSet.tag"
+            @busy="busy = $event"
+          />
+          <IconButton
+            action="edit"
+            @click="$emit('edit', ruleSet)"
+          />
+          <PopConfirm
+            :message="t('route.ruleSets.confirm.delete')"
+            :target="ruleSet.tag"
+            :details="references[ruleSet.tag]?.details"
+            :loading="references[ruleSet.tag]?.loading ?? false"
+            :loading-label="t('route.ruleSets.cascade.checking')"
+            :confirm-label="
+              references[ruleSet.tag]?.cascade
+                ? t('route.ruleSets.cascade.confirm')
+                : t('common.delete')
+            "
+            tone="danger"
+            align="right"
+            @open="$emit('references', ruleSet.tag)"
+            @confirm="$emit('delete', ruleSet.tag)"
+          />
+        </div>
+      </td>
     </tr>
   </Table>
 </template>

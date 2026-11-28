@@ -28,7 +28,12 @@ const DIAGNOSTICS_ROUTE = '/dashboard/dns/diagnostics'
       </RouterLink>
     </div>
 
-    <div class="overview-card-body quiet-scrollbar" tabindex="0" role="region" :aria-label="$t('dnsProbe.title')">
+    <div
+      class="overview-card-body quiet-scrollbar"
+      tabindex="0"
+      role="region"
+      :aria-label="$t('dnsProbe.title')"
+    >
       <DnsProbePanel compact />
     </div>
   </div>

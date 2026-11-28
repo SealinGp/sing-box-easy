@@ -18,17 +18,20 @@ export class NodeRulesService {
   }
 
   async getAll(): Promise<BasicResponse<{ filters: Filter[]; groups: Group[] }>> {
-    const res = await this.api.get<BasicResponse<{ filters: Filter[]; groups: Group[] }>>('/node-rules')
+    const res =
+      await this.api.get<BasicResponse<{ filters: Filter[]; groups: Group[] }>>('/node-rules')
     return res.data
   }
 
   async getKeywords(): Promise<BasicResponse<{ keywords: KeywordEntry[] }>> {
-    const res = await this.api.get<BasicResponse<{ keywords: KeywordEntry[] }>>('/node-rules/keywords')
+    const res =
+      await this.api.get<BasicResponse<{ keywords: KeywordEntry[] }>>('/node-rules/keywords')
     return res.data
   }
 
   async getTemplates(): Promise<BasicResponse<{ templates: FilterTemplate[] }>> {
-    const res = await this.api.get<BasicResponse<{ templates: FilterTemplate[] }>>('/node-rules/templates')
+    const res =
+      await this.api.get<BasicResponse<{ templates: FilterTemplate[] }>>('/node-rules/templates')
     return res.data
   }
 
@@ -48,7 +51,9 @@ export class NodeRulesService {
   }
 
   async deleteFilter(id: string): Promise<BasicResponse<{ message: string; id: string }>> {
-    const res = await this.api.delete<BasicResponse<{ message: string; id: string }>>(`/node-rules/filters/${id}`)
+    const res = await this.api.delete<BasicResponse<{ message: string; id: string }>>(
+      `/node-rules/filters/${id}`,
+    )
     return res.data
   }
 
@@ -63,7 +68,9 @@ export class NodeRulesService {
   }
 
   async deleteGroup(id: string): Promise<BasicResponse<{ message: string; id: string }>> {
-    const res = await this.api.delete<BasicResponse<{ message: string; id: string }>>(`/node-rules/groups/${id}`)
+    const res = await this.api.delete<BasicResponse<{ message: string; id: string }>>(
+      `/node-rules/groups/${id}`,
+    )
     return res.data
   }
 
@@ -72,8 +79,24 @@ export class NodeRulesService {
     return res.data
   }
 
-  async apply(): Promise<BasicResponse<{ message: string; endpoints: number; filters: number; groups: number; unmatched: number }>> {
-    const res = await this.api.post<BasicResponse<{ message: string; endpoints: number; filters: number; groups: number; unmatched: number }>>('/node-rules/apply')
+  async apply(): Promise<
+    BasicResponse<{
+      message: string
+      endpoints: number
+      filters: number
+      groups: number
+      unmatched: number
+    }>
+  > {
+    const res = await this.api.post<
+      BasicResponse<{
+        message: string
+        endpoints: number
+        filters: number
+        groups: number
+        unmatched: number
+      }>
+    >('/node-rules/apply')
     return res.data
   }
 }

@@ -3,57 +3,22 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue'
 import { useRoute, useRouter } from 'vue-router'
-import { LIST_MATCHER_KEYS } from '../schemas/routeRuleMatcherInventory'
-import { ROUTE_RULE_ACTION_TYPE_NAMES, applyActionDefaults, pruneForeignFields,
-  resolveRouteRuleActionFields, validateRouteRuleAction, isTerminalAction,
-  type RouteRuleActionTypeName } from '../schemas/routeRuleActionFields'
+import { normalizeRouteRule, copyRouteRule } from '../utils/routeRuleDraft'
+import {
+  ROUTE_RULE_ACTION_TYPE_NAMES,
+  applyActionDefaults,
+  pruneForeignFields,
+  resolveRouteRuleActionFields,
+  validateRouteRuleAction,
+  isTerminalAction,
+  type RouteRuleActionTypeName,
+} from '../schemas/routeRuleActionFields'
 import type { RouteRule, Outbound, EndpointRef, CoreInfo } from '../types/api'
 import { routeService, outboundService, configService } from '../services'
 import { useDragReorder } from './useDragReorder'
 import { routeRuleOutcome } from '../utils/routeRulePresentation'
 
 export function useRoutingRules() {
-  // sing-box accepts scalar OR array on the wire for every list-like matcher
-  // (e.g. "inbound": "dns-in" is equivalent to ["dns-in"]). The backend
-  // round-trips whatever shape lives in config.json, so coerce to arrays at the
-  // boundary. Without this: `.join()` crashes on strings, and `[...str]`
-  // silently splits "dns-in" into characters in startEditRule.
-  function toArray<T>(v: T | T[] | undefined | null): T[] | undefined {
-    if (v === undefined || v === null) return undefined
-    return Array.isArray(v) ? v : [v]
-  }
-
-  // Input is the raw wire payload (scalar-or-array), output matches RouteRule
-  // (post-normalization, arrays only). Cast on entry because the wire shape is
-  // intentionally not captured in the TS contract — see the note on RouteRule.
-  //
-  // Driven by the inventory rather than a hand-kept key list: the list used to
-  // name 16 matchers, so any other one loaded as a scalar — e.g.
-  // `"source_mac_address": "00:00:00:00:00:00"` — rendered as an empty chips box
-  // while still living in the rule. `sniffer` is the one action field that shares
-  // the scalar-or-array shape.
-  const LIST_KEYS = [...LIST_MATCHER_KEYS, 'sniffer']
-
-  function normalizeRouteRule(rule: RouteRule): RouteRule {
-    const raw = rule as Record<string, unknown>
-    const next: Record<string, unknown> = { ...raw }
-    for (const key of LIST_KEYS) {
-      if (key in raw) next[key] = toArray(raw[key])
-    }
-    return next as RouteRule
-  }
-
-  /** A copy whose list values are fresh arrays, so edits cannot reach `rules`. */
-  function copyRouteRule(rule: RouteRule): RouteRule {
-    const raw = rule as Record<string, unknown>
-    const next: Record<string, unknown> = { ...raw }
-    for (const key of LIST_KEYS) {
-      const value = raw[key]
-      if (Array.isArray(value)) next[key] = [...value]
-    }
-    return next as RouteRule
-  }
-
   const toast = useToast()
   const { t } = useI18n()
   const snapshot = configSnapshot(() => t('nav.stalePage'))
@@ -123,7 +88,7 @@ export function useRoutingRules() {
         severity: 'error',
         summary: t('common.error'),
         detail: err.message || t('route.rules.toast.fetchFailed'),
-        life: 3000
+        life: 3000,
       })
     } finally {
       loading.value = false
@@ -151,7 +116,7 @@ export function useRoutingRules() {
         severity: 'success',
         summary: t('common.success'),
         detail: t('route.rules.toast.added'),
-        life: 3000
+        life: 3000,
       })
       await fetchRouteRules()
       showAddRuleDialog.value = false
@@ -174,7 +139,7 @@ export function useRoutingRules() {
         severity: 'success',
         summary: t('common.success'),
         detail: t('route.rules.toast.updated'),
-        life: 3000
+        life: 3000,
       })
       await fetchRouteRules()
       editingRule.value = null
@@ -197,7 +162,7 @@ export function useRoutingRules() {
         severity: 'success',
         summary: t('common.success'),
         detail: t('route.rules.toast.deleted'),
-        life: 3000
+        life: 3000,
       })
       await fetchRouteRules()
     } catch (err: any) {
@@ -205,7 +170,7 @@ export function useRoutingRules() {
         severity: 'error',
         summary: t('common.error'),
         detail: err.message || t('route.rules.toast.deleteFailed'),
-        life: 3000
+        life: 3000,
       })
     } finally {
       loading.value = false
@@ -239,14 +204,14 @@ export function useRoutingRules() {
   // which updates immutably; the setter reassigns the underlying object so the
   // parent's action-specific computeds keep reading fresh state.
   const activeRule = computed<RouteRule>({
-    get: () => editingRule.value ? editingRule.value.rule : ruleForm.value,
+    get: () => (editingRule.value ? editingRule.value.rule : ruleForm.value),
     set: (val) => {
       if (editingRule.value) {
         editingRule.value.rule = val
       } else {
         ruleForm.value = val
       }
-    }
+    },
   })
 
   // Per the sing-box docs, `action` defaults to "route" when omitted. We surface
@@ -257,7 +222,10 @@ export function useRoutingRules() {
 
   // Effective action — drives which action-specific fields are shown. Falls back
   // to the "route" default so an action-less rule still renders its outbound field.
-  const currentAction = computed(() => (editingRule.value ? editingRule.value.rule.action : ruleForm.value.action) || ACTION_DEFAULT)
+  const currentAction = computed(
+    () =>
+      (editingRule.value ? editingRule.value.rule.action : ruleForm.value.action) || ACTION_DEFAULT,
+  )
 
   // True when the rule has no explicit `action` (i.e. it relies on the "route"
   // default). Clears once the user picks an action, which hides the hint.
@@ -341,10 +309,12 @@ export function useRoutingRules() {
         editingRule.value = null
         ruleForm.value = { action: 'route', outbound: '' }
       }
-    }
+    },
   })
 
-  watch(dialogVisible, visible => { if (visible) formError.value = '' })
+  watch(dialogVisible, (visible) => {
+    if (visible) formError.value = ''
+  })
 
   // Functions
   function startEditRule(index: number, rule: RouteRule) {
@@ -462,8 +432,30 @@ export function useRoutingRules() {
     fetchCoreCapabilities()
     consumeSeedFromQuery()
   })
-  return { loading, submitting, formError, rules, coreCapabilities, editingRule, matchersKey,
-    activeRule, currentAction, actionOptions, actionIsDefaulted, actionFields, actionRecord,
-    flowOutcome, flowContinues, dialogVisible, reorder, openAddDialog, startEditRule,
-    submitDeleteRule, submitUpdateRule, submitAddRule, changeAction, fetchRouteRules }
+  return {
+    loading,
+    submitting,
+    formError,
+    rules,
+    coreCapabilities,
+    editingRule,
+    matchersKey,
+    activeRule,
+    currentAction,
+    actionOptions,
+    actionIsDefaulted,
+    actionFields,
+    actionRecord,
+    flowOutcome,
+    flowContinues,
+    dialogVisible,
+    reorder,
+    openAddDialog,
+    startEditRule,
+    submitDeleteRule,
+    submitUpdateRule,
+    submitAddRule,
+    changeAction,
+    fetchRouteRules,
+  }
 }

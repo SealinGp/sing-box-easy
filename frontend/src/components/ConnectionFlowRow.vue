@@ -18,36 +18,124 @@ const props = defineProps<{
   grouped: boolean
   closeError?: string
 }>()
-const emit = defineEmits<{ select: [id: string]; close: [id: string]; rename: [ip: string, target: HTMLElement] }>()
+const emit = defineEmits<{
+  select: [id: string]
+  close: [id: string]
+  rename: [ip: string, target: HTMLElement]
+}>()
 const trigger = ref<HTMLButtonElement | null>(null)
-const chain = () => props.fullChain ? props.row.chains.map(displayName).join(' → ')
-  : [exitOf(props.row), leafOf(props.row)].filter(Boolean).map(displayName).join(' · ') || '–'
+const chain = () =>
+  props.fullChain
+    ? props.row.chains.map(displayName).join(' → ')
+    : [exitOf(props.row), leafOf(props.row)].filter(Boolean).map(displayName).join(' · ') || '–'
 </script>
 
 <template>
-  <article class="connection-flow-row" :class="[layout, { selected, closed: row.closed, grouped }]" :data-connection-id="row.id">
-    <div v-if="layout === 'cards' && !grouped" class="card-device">
+  <article
+    class="connection-flow-row group/connection relative min-w-0 border-b border-border [&.selected]:bg-primary/8 [&.closed]:text-text-secondary [&.cards]:border [&.cards]:rounded-lg [&.cards]:bg-bg-secondary [&.cards.selected]:border-primary [&.cards.selected]:bg-[color-mix(in_srgb,var(--color-primary)_6%,var(--color-bg-secondary))] [&_strong]:font-medium [&_small]:text-[10px] [&_small]:text-text-secondary"
+    :class="[layout, { selected, closed: row.closed, grouped }]"
+    :data-connection-id="row.id"
+  >
+    <div
+      v-if="layout === 'cards' && !grouped"
+      class="card-device flex min-w-0 items-baseline gap-2 pt-[9px] pr-16 pl-3 text-[11px] [&_strong]:truncate [&_small]:truncate"
+    >
       <strong :title="row.source_ip">{{ label || row.source_ip }}</strong>
       <small v-if="label">{{ row.source_ip }}</small>
     </div>
-    <TooltipTarget v-if="!grouped" as="button" type="button" class="device-edit" :text="$t('connections.deviceName.edit')" :aria-label="$t('connections.deviceName.edit')" @click="emit('rename', row.source_ip, $event.currentTarget as HTMLElement)"><PencilSquareIcon /></TooltipTarget>
-    <TooltipTarget v-if="layout === 'cards' && !row.closed" as="button" type="button" class="card-close" :disabled="closing" :text="$t('connections.closeOne', { host: hostOf(row) })" :aria-label="$t('connections.closeOne', { host: hostOf(row) })" @click="emit('close', row.id)"><XMarkIcon /></TooltipTarget>
-    <button ref="trigger" type="button" class="flow-line" :aria-expanded="selected" @click="emit('select', row.id)">
-      <span class="flow-source" :title="endpoint(row.source_ip, row.source_port)">
+    <TooltipTarget
+      v-if="!grouped"
+      as="button"
+      type="button"
+      class="device-edit absolute grid place-items-center size-7 p-1.5 rounded-[5px] z-1 text-text-secondary right-[27px] top-[3px] hover:text-primary hover:bg-bg-secondary group-[.list]/connection:max-[650px]:right-6 group-[.list]/connection:max-[650px]:top-1"
+      :text="$t('connections.deviceName.edit')"
+      :aria-label="$t('connections.deviceName.edit')"
+      @click="emit('rename', row.source_ip, $event.currentTarget as HTMLElement)"
+    >
+      <PencilSquareIcon />
+    </TooltipTarget>
+    <TooltipTarget
+      v-if="layout === 'cards' && !row.closed"
+      as="button"
+      type="button"
+      class="card-close absolute grid place-items-center size-7 p-1.5 rounded-[5px] z-1 text-text-secondary right-[3px] top-[3px] hover:text-danger hover:bg-danger/8 disabled:opacity-40 disabled:cursor-wait"
+      :disabled="closing"
+      :text="$t('connections.closeOne', { host: hostOf(row) })"
+      :aria-label="$t('connections.closeOne', { host: hostOf(row) })"
+      @click="emit('close', row.id)"
+    >
+      <XMarkIcon />
+    </TooltipTarget>
+    <button
+      ref="trigger"
+      type="button"
+      class="flow-line grid grid-cols-[minmax(100px,1fr)_18px_minmax(140px,1.4fr)_35px_minmax(80px,1fr)_92px_85px_36px] items-center gap-[9px] w-full min-h-[35px] px-3 py-[5px] text-left text-[12px] focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2 focus-visible:rounded-md group-[:where(.grouped.list)]/connection:grid-cols-[64px_18px_minmax(140px,1.4fr)_35px_minmax(80px,1fr)_92px_85px_16px] group-[.cards]/connection:grid-cols-[55px_25px_minmax(0,1fr)_auto] group-[.cards]/connection:gap-2 group-[.cards]/connection:p-3 group-[.cards]/connection:min-h-[82px] group-[.cards.grouped]/connection:pt-6 group-[.list]/connection:max-[1050px]:grid-cols-[minmax(70px,0.8fr)_14px_minmax(100px,1.3fr)_30px_minmax(70px,0.8fr)_85px_36px] group-[.list]/connection:max-[1050px]:gap-1.5 group-[.list]/connection:max-[650px]:grid-cols-[minmax(60px,0.9fr)_12px_minmax(100px,1.3fr)_35px] group-[.list]/connection:max-[650px]:min-h-[54px] group-[.list]/connection:max-[650px]:gap-x-1.5 group-[.list]/connection:max-[650px]:gap-y-1 group-[.list]/connection:max-[650px]:px-[9px] group-[.list]/connection:max-[650px]:py-[7px]"
+      :aria-expanded="selected"
+      @click="emit('select', row.id)"
+    >
+      <span
+        class="flow-source min-w-0 truncate tabular-nums group-[.cards]/connection:col-start-1 group-[.cards]/connection:row-start-1 group-[.cards]/connection:flex group-[.cards]/connection:flex-col group-[.cards]/connection:gap-1"
+        :title="endpoint(row.source_ip, row.source_port)"
+      >
         <small v-if="layout === 'cards'">{{ $t('connections.columns.sourcePort') }}</small>
-        <span v-if="layout === 'list' && !grouped">{{ label || row.source_ip }}</span><strong>{{ grouped || layout === 'cards' || label ? `:${row.source_port}` : '' }}</strong>
+        <span v-if="layout === 'list' && !grouped">{{ label || row.source_ip }}</span>
+        <strong>{{ grouped || layout === 'cards' || label ? `:${row.source_port}` : '' }}</strong>
         <small v-if="layout === 'list' && !grouped && !label">:{{ row.source_port }}</small>
       </span>
-      <span class="flow-bridge" aria-hidden="true">→</span>
-      <span class="flow-target"><strong :title="endpoint(hostOf(row), row.destination_port)">{{ endpoint(hostOf(row), row.destination_port) }}</strong><small v-if="layout === 'cards'">{{ endpoint(row.destination_ip, row.destination_port) }}</small></span>
-      <span class="flow-protocol">{{ row.network.toUpperCase() }}</span>
-      <span class="flow-footer"><span class="flow-route" :title="row.chains.join(' → ')">{{ chain() }}</span>
-      <span class="flow-down" :aria-label="$t('connections.columns.downRate')">{{ row.closed ? $t('connections.closedBadge') : `↓ ${formatRate(row.down_rate)}/s` }}</span>
-      <span class="flow-up" :aria-label="$t('connections.columns.upRate')">{{ row.closed ? '' : `↑ ${formatRate(row.up_rate)}/s` }}</span></span>
-      <ChevronRightIcon class="flow-chevron" :class="{ expanded: selected }" />
+      <span
+        class="flow-bridge text-primary group-[.cards]/connection:col-start-2 group-[.cards]/connection:row-start-1 group-[.cards]/connection:self-end"
+        aria-hidden="true"
+      >
+        →
+      </span>
+      <span
+        class="flow-target min-w-0 truncate group-[.cards]/connection:col-[3/5] group-[.cards]/connection:row-start-1 group-[.cards]/connection:flex group-[.cards]/connection:flex-col group-[.cards]/connection:gap-1 [&_strong]:truncate [&_small]:truncate"
+      >
+        <strong :title="endpoint(hostOf(row), row.destination_port)">
+          {{ endpoint(hostOf(row), row.destination_port) }}
+        </strong>
+        <small v-if="layout === 'cards'">
+          {{ endpoint(row.destination_ip, row.destination_port) }}
+        </small>
+      </span>
+      <span
+        class="flow-protocol text-[10px] text-text-secondary group-[.cards]/connection:col-start-2 group-[.cards]/connection:row-start-1 group-[.cards]/connection:text-[8px] group-[.cards]/connection:self-start group-[.list]/connection:max-[650px]:col-start-1 group-[.list]/connection:max-[650px]:row-start-2"
+      >
+        {{ row.network.toUpperCase() }}
+      </span>
+      <span
+        class="flow-footer contents group-[.cards]/connection:col-span-full group-[.cards]/connection:row-start-2 group-[.cards]/connection:flex group-[.cards]/connection:gap-2 group-[.cards]/connection:items-center group-[.cards]/connection:min-w-0"
+      >
+        <span
+          class="flow-route truncate text-primary text-[11px] group-[.cards]/connection:flex-1 group-[.cards]/connection:col-[1/3] group-[.cards]/connection:row-start-2 group-[.cards]/connection:text-[10px] group-[.list]/connection:max-[650px]:hidden"
+          :title="row.chains.join(' → ')"
+        >
+          {{ chain() }}
+        </span>
+        <span
+          class="flow-down text-right whitespace-nowrap text-[11px] tabular-nums group-[.cards]/connection:shrink-0 group-[.cards]/connection:col-start-3 group-[.cards]/connection:row-start-2 group-[.list]/connection:max-[650px]:col-start-3 group-[.list]/connection:max-[650px]:row-start-2"
+          :aria-label="$t('connections.columns.downRate')"
+        >
+          {{ row.closed ? $t('connections.closedBadge') : `↓ ${formatRate(row.down_rate)}/s` }}
+        </span>
+        <span
+          class="flow-up text-right whitespace-nowrap text-[11px] tabular-nums text-text-secondary group-[.cards]/connection:shrink-0 group-[.cards]/connection:col-start-4 group-[.cards]/connection:row-start-2 group-[.list]/connection:max-[1050px]:hidden"
+          :aria-label="$t('connections.columns.upRate')"
+        >
+          {{ row.closed ? '' : `↑ ${formatRate(row.up_rate)}/s` }}
+        </span>
+      </span>
+      <ChevronRightIcon
+        class="flow-chevron justify-self-end size-[13px] text-text-secondary transition-transform duration-[var(--motion-feedback)] ease-[var(--motion-continuous)] [&.expanded]:rotate-90 motion-reduce:transition-none group-[.cards]/connection:hidden group-[.list]/connection:max-[650px]:col-start-4 group-[.list]/connection:max-[650px]:row-start-1"
+        :class="{ expanded: selected }"
+      />
     </button>
-    <p v-if="closeError" role="alert" class="close-error">{{ closeError }}</p>
+    <p
+      v-if="closeError"
+      role="alert"
+      class="close-error px-3 pt-[5px] pb-2.5 text-[12px] text-danger [overflow-wrap:anywhere]"
+    >
+      {{ closeError }}
+    </p>
   </article>
 </template>
-
-<style scoped src="../style/connection-flow-row.css"></style>

@@ -5,17 +5,15 @@
 
 body {
   font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial',
-    'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-    'Noto Color Emoji';
-  color: var(--color-text-primary);
-  background-color: var(--color-bg-primary);
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'Noto Sans',
+    sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  @apply text-text-primary bg-bg-primary;
   /*
    * 1.5 → 1.45. At 13px body copy this is the cheapest vertical win in the
    * file: it removes ~1px per line across every paragraph in the app without
    * changing a single utility class.
    */
-  line-height: 1.45;
+  @apply leading-[1.45];
 }
 
 /* ── Keyframes ───────────────────────────────────────────────────────── */

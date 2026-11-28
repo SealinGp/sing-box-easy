@@ -40,7 +40,8 @@ export default {
     current: '已安装',
     checkFailed: '无法连接 GitHub：{error}',
     confirmTitle: '更新 sing-box-easy？',
-    confirmMessage: '将把正在运行的程序和 Web 界面替换为 {version}，随后重启服务。代理本身不会中断。是否继续？',
+    confirmMessage:
+      '将把正在运行的程序和 Web 界面替换为 {version}，随后重启服务。代理本身不会中断。是否继续？',
     progress: {
       updating: '正在更新...',
       preparing: '正在下载并校验安装包...',
@@ -56,7 +57,8 @@ export default {
         '本实例由 opkg 管理（{arch}）。更新时面板会下载并校验对应的 .ipk，自动安装并重启面板，代理本身不受影响。',
       downloadOnly: '仅下载',
       downloadOnlyHint: '只下载并校验安装包，之后自行执行 opkg',
-      confirmInstall: '将通过 opkg 安装 {version} 并重启面板，本页面会失联几秒，代理本身不受影响。是否继续？',
+      confirmInstall:
+        '将通过 opkg 安装 {version} 并重启面板，本页面会失联几秒，代理本身不受影响。是否继续？',
       installNow: '立即安装',
       orRunThis: '或自行通过 SSH 执行：',
       lastFailedTitle: '上次安装 {version} 失败',
@@ -108,7 +110,8 @@ export default {
       '不申请任何权限——该令牌仅用于提升公开发行版查询的 API 速率限制。你可以随时在此处或 GitHub 的应用设置中断开连接。',
     notConfigured:
       '本实例未配置 OAuth 客户端 ID，因此无法使用 GitHub 登录。请在 GitHub 上注册 OAuth App，勾选 "Enable Device Flow"，然后将 client ID 填入下方。',
-    clientIdHelp: '保存在本实例的数据库中，无需修改配置文件、也无需重启。Device Flow 没有 client secret，因此该 ID 本身就是公开的。',
+    clientIdHelp:
+      '保存在本实例的数据库中，无需修改配置文件、也无需重启。Device Flow 没有 client secret，因此该 ID 本身就是公开的。',
     clientIdSaved: 'Client ID 已保存，现在可以使用 GitHub 登录',
     clientIdSaveFailed: '保存 Client ID 失败',
   },

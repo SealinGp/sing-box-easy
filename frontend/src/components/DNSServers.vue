@@ -19,7 +19,7 @@ import {
   applyTypeDefaults,
   pruneForType,
   resolveDNSServerFields,
-  DNS_TYPES_NEEDING_SERVER,
+  validateDNSServer,
   type DNSServerTypeName,
 } from '../schemas/dnsServerFields'
 import { useDNSStore } from '../stores/dns'
@@ -87,10 +87,12 @@ function changeType(next: unknown) {
 }
 
 const getServerTypeLabel = (type: string) => {
-  return serverTypes.value.find(s => s.value === type)?.label || type
+  return serverTypes.value.find((s) => s.value === type)?.label || type
 }
 
-const getServerBadgeVariant = (type: string): 'primary' | 'success' | 'warning' | 'info' | 'secondary' => {
+const getServerBadgeVariant = (
+  type: string,
+): 'primary' | 'success' | 'warning' | 'info' | 'secondary' => {
   if (type === 'local') return 'success'
   if (type === 'fakeip') return 'warning'
   if (type === 'udp' || type === 'tcp') return 'primary'
@@ -119,36 +121,15 @@ const formatHostsSummary = (server: any): string => {
   }
   const path = server?.path
   if (Array.isArray(path) && path.length > 0) {
-    parts.push(t(path.length === 1 ? 'dns.servers.hostsSummary.file' : 'dns.servers.hostsSummary.files', { n: path.length }))
+    parts.push(
+      t(path.length === 1 ? 'dns.servers.hostsSummary.file' : 'dns.servers.hostsSummary.files', {
+        n: path.length,
+      }),
+    )
   } else if (typeof path === 'string' && path) {
     parts.push(t('dns.servers.hostsSummary.file', { n: 1 }))
   }
   return parts.length > 0 ? parts.join(', ') : t('dns.servers.hostsSummary.empty')
-}
-
-/**
- * Client-side validation, mirroring the rules the backend now enforces in
- * dns_validation.go. Returns an i18n key, or '' when valid.
- *
- * Kept in step with the server deliberately: the backend is the authority (it
- * is what sing-box actually parses), but catching it here means the operator
- * sees the problem next to the field instead of as a toast after a round trip.
- */
-function validateDNSServer(server: Record<string, unknown>): string {
-  const tag = server.tag
-  if (typeof tag !== 'string' || !tag.trim()) return 'dns.servers.validation.tagRequired'
-
-  const type = server.type
-  if (typeof type !== 'string' || !type) return 'dns.servers.validation.typeRequired'
-
-  if (DNS_TYPES_NEEDING_SERVER.includes(type as DNSServerTypeName)) {
-    const address = server.server
-    if (typeof address !== 'string' || !address.trim()) {
-      return 'dns.servers.validation.serverRequired'
-    }
-  }
-
-  return ''
 }
 
 const openAddServerModal = () => {
@@ -173,7 +154,13 @@ const closeServerModal = () => {
 }
 
 const fieldsValid = ref(true)
-watch([showServerModal, currentType], () => { fieldsValid.value = true }, { flush: 'sync' })
+watch(
+  [showServerModal, currentType],
+  () => {
+    fieldsValid.value = true
+  },
+  { flush: 'sync' },
+)
 const handleSaveServer = async () => {
   if (!fieldsValid.value || loading.value) return
   const error = validateDNSServer(currentServer.value)
@@ -197,7 +184,7 @@ const handleSaveServer = async () => {
         severity: 'success',
         summary: t('common.success'),
         detail: t('dns.servers.toast.updatedOk'),
-        life: 3000
+        life: 3000,
       })
     } else {
       await dnsStore.addDNSServer(currentServer.value as unknown as DNSServer)
@@ -205,7 +192,7 @@ const handleSaveServer = async () => {
         severity: 'success',
         summary: t('common.success'),
         detail: t('dns.servers.toast.addedOk'),
-        life: 3000
+        life: 3000,
       })
     }
     closeServerModal()
@@ -214,7 +201,7 @@ const handleSaveServer = async () => {
       severity: 'error',
       summary: t('common.error'),
       detail: err.message || t('dns.servers.toast.saveFailed'),
-      life: 3000
+      life: 3000,
     })
   }
 }
@@ -237,7 +224,7 @@ const handleDeleteServer = async () => {
       severity: 'success',
       summary: t('common.success'),
       detail: t('dns.servers.toast.deletedOk'),
-      life: 3000
+      life: 3000,
     })
     closeDeleteConfirm()
   } catch (err: any) {
@@ -245,7 +232,7 @@ const handleDeleteServer = async () => {
       severity: 'error',
       summary: t('common.error'),
       detail: err.message || t('dns.servers.toast.deleteFailed'),
-      life: 3000
+      life: 3000,
     })
   }
 }
@@ -262,84 +249,127 @@ onMounted(() => {
 <template>
   <div class="space-y-4 pt-2">
     <Card>
-    <header class="section-toolbar">
-      <h1>{{ $t('dns.servers.heading') }}</h1>
-      <div class="section-toolbar-actions">
-        <ModulePresets kind="dns" @applied="dnsStore.fetchDNSServers()" />
-      <Button @click="openAddServerModal" variant="primary">
-        <PlusIcon class="h-4 w-4" />
-        {{ $t('dns.servers.add') }}
-      </Button>
-      </div>
-    </header>
-
-    <!-- DNS Servers Table -->
-    <div class="overflow-hidden rounded-table">
-      <Table :loading="loading && dnsServers.length === 0" :empty="dnsServers.length === 0">
-        <template #empty>
-          <p class="text-gray-500 dark:text-gray-500 mb-3">{{ $t('dns.servers.empty') }}</p>
-          <Button @click="openAddServerModal" variant="primary" size="sm">
+      <header class="section-toolbar">
+        <h1>{{ $t('dns.servers.heading') }}</h1>
+        <div class="section-toolbar-actions">
+          <ModulePresets
+            kind="dns"
+            @applied="dnsStore.fetchDNSServers()"
+          />
+          <Button
+            @click="openAddServerModal"
+            variant="primary"
+          >
             <PlusIcon class="h-4 w-4" />
-            {{ $t('dns.servers.addFirst') }}
+            {{ $t('dns.servers.add') }}
           </Button>
-        </template>
+        </div>
+      </header>
 
-        <template #head>
-          <th>{{ $t('dns.servers.table.tag') }}</th>
-          <th>{{ $t('dns.servers.table.type') }}</th>
-          <th>{{ $t('dns.servers.table.server') }}</th>
-          <th>{{ $t('dns.servers.table.port') }}</th>
-          <th>{{ $t('dns.servers.table.detour') }}</th>
-          <th class="col-actions">{{ $t('dns.servers.table.actions') }}</th>
-        </template>
-
-        <tr v-for="server in dnsServers" :key="server.tag">
-          <td class="font-medium text-gray-900 dark:text-gray-100">{{ server.tag }}</td>
-          <td>
-            <Badge :variant="getServerBadgeVariant((server as any).type || 'udp')">
-              {{ getServerTypeLabel((server as any).type || 'udp') }}
-            </Badge>
-          </td>
-          <td>
-            <!-- For type=hosts, server/port aren't meaningful; show a
-                 summary of predefined hosts + file paths instead. -->
-            <div
-              v-if="(server as any).type === 'hosts'"
-              class="text-gray-600 dark:text-gray-400 italic"
-              :title="(server as any).predefined ? Object.keys((server as any).predefined).join(', ') : ''"
+      <!-- DNS Servers Table -->
+      <div class="overflow-hidden rounded-table">
+        <Table
+          :loading="loading && dnsServers.length === 0"
+          :empty="dnsServers.length === 0"
+        >
+          <template #empty>
+            <p class="text-gray-500 dark:text-gray-500 mb-3">{{ $t('dns.servers.empty') }}</p>
+            <Button
+              @click="openAddServerModal"
+              variant="primary"
+              size="sm"
             >
-              {{ formatHostsSummary(server) }}
-            </div>
-            <div v-else class="text-gray-900 dark:text-gray-100">{{ (server as any).server || '-' }}</div>
-          </td>
-          <td class="text-gray-900 dark:text-gray-100">
-            {{ (server as any).type === 'hosts' ? '—' : ((server as any).server_port || '-') }}
-          </td>
-          <td>
-            <!-- Whether this resolver's queries go through a proxy is the
+              <PlusIcon class="h-4 w-4" />
+              {{ $t('dns.servers.addFirst') }}
+            </Button>
+          </template>
+
+          <template #head>
+            <th>{{ $t('dns.servers.table.tag') }}</th>
+            <th>{{ $t('dns.servers.table.type') }}</th>
+            <th>{{ $t('dns.servers.table.server') }}</th>
+            <th>{{ $t('dns.servers.table.port') }}</th>
+            <th>{{ $t('dns.servers.table.detour') }}</th>
+            <th class="col-actions">{{ $t('dns.servers.table.actions') }}</th>
+          </template>
+
+          <tr
+            v-for="server in dnsServers"
+            :key="server.tag"
+          >
+            <td class="font-medium text-gray-900 dark:text-gray-100">{{ server.tag }}</td>
+            <td>
+              <Badge :variant="getServerBadgeVariant((server as any).type || 'udp')">
+                {{ getServerTypeLabel((server as any).type || 'udp') }}
+              </Badge>
+            </td>
+            <td>
+              <!-- For type=hosts, server/port aren't meaningful; show a
+                 summary of predefined hosts + file paths instead. -->
+              <div
+                v-if="(server as any).type === 'hosts'"
+                class="text-gray-600 dark:text-gray-400 italic"
+                :title="
+                  (server as any).predefined
+                    ? Object.keys((server as any).predefined).join(', ')
+                    : ''
+                "
+              >
+                {{ formatHostsSummary(server) }}
+              </div>
+              <div
+                v-else
+                class="text-gray-900 dark:text-gray-100"
+              >
+                {{ (server as any).server || '-' }}
+              </div>
+            </td>
+            <td class="text-gray-900 dark:text-gray-100">
+              {{ (server as any).type === 'hosts' ? '—' : (server as any).server_port || '-' }}
+            </td>
+            <td>
+              <!-- Whether this resolver's queries go through a proxy is the
                  difference between working and censored foreign DNS, so it
                  belongs in the table rather than only in the modal. -->
-            <div v-if="(server as any).detour" class="text-gray-900 dark:text-gray-100 truncate max-w-[12rem]" :title="(server as any).detour">
-              {{ (server as any).detour }}
-            </div>
-            <div v-else class="text-gray-400 dark:text-gray-500">{{ $t('dns.servers.form.detourDirect') }}</div>
-          </td>
-          <td class="col-actions font-medium">
-            <div class="flex items-center justify-end gap-1">
-              <IconButton action="edit" @click="openEditServerModal(server)" />
-              <IconButton action="delete" @click="openDeleteConfirm(server)" />
-            </div>
-          </td>
-        </tr>
-      </Table>
-    </div>
-
+              <div
+                v-if="(server as any).detour"
+                class="text-gray-900 dark:text-gray-100 truncate max-w-[12rem]"
+                :title="(server as any).detour"
+              >
+                {{ (server as any).detour }}
+              </div>
+              <div
+                v-else
+                class="text-gray-400 dark:text-gray-500"
+              >
+                {{ $t('dns.servers.form.detourDirect') }}
+              </div>
+            </td>
+            <td class="col-actions font-medium">
+              <div class="flex items-center justify-end gap-1">
+                <IconButton
+                  action="edit"
+                  @click="openEditServerModal(server)"
+                />
+                <IconButton
+                  action="delete"
+                  @click="openDeleteConfirm(server)"
+                />
+              </div>
+            </td>
+          </tr>
+        </Table>
+      </div>
     </Card>
 
     <!-- Add/Edit DNS Server Modal -->
     <ContextPanel
       :visible="showServerModal"
-      @update:visible="(v: boolean) => { if (!v) closeServerModal() }"
+      @update:visible="
+        (v: boolean) => {
+          if (!v) closeServerModal()
+        }
+      "
       :header="isEditMode ? $t('dns.servers.modal.edit') : $t('dns.servers.modal.add')"
       modal
       class="w-full max-w-lg"
@@ -353,16 +383,20 @@ onMounted(() => {
         -->
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ $t('dns.servers.form.tag') }}</label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              {{ $t('dns.servers.form.tag') }}
+            </label>
             <Input
-              v-model="(currentServer.tag as string)"
+              v-model="currentServer.tag as string"
               :placeholder="$t('dns.servers.form.tagPlaceholder')"
               :disabled="isEditMode"
             />
           </div>
 
           <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ $t('dns.servers.form.type') }}</label>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              {{ $t('dns.servers.form.type') }}
+            </label>
             <Select
               class="w-full"
               :modelValue="currentServer.type"
@@ -386,7 +420,7 @@ onMounted(() => {
           not have.
         -->
         <SchemaFieldsEditor
-          @validity="valid => fieldsValid = valid"
+          @validity="(valid) => (fieldsValid = valid)"
           v-if="currentType"
           :key="currentType"
           v-model="currentServer"
@@ -396,8 +430,17 @@ onMounted(() => {
       </div>
 
       <template #footer>
-        <Button @click="closeServerModal" variant="secondary">{{ $t('common.cancel') }}</Button>
-        <Button @click="handleSaveServer" variant="primary" :disabled="loading || !fieldsValid">
+        <Button
+          @click="closeServerModal"
+          variant="secondary"
+        >
+          {{ $t('common.cancel') }}
+        </Button>
+        <Button
+          @click="handleSaveServer"
+          variant="primary"
+          :disabled="loading || !fieldsValid"
+        >
           {{ isEditMode ? $t('common.update') : $t('common.add') }}
         </Button>
       </template>
@@ -406,20 +449,38 @@ onMounted(() => {
     <!-- Delete Confirmation Modal -->
     <ContextPanel
       :visible="showDeleteConfirm"
-      @update:visible="(v: boolean) => { if (!v) closeDeleteConfirm() }"
+      @update:visible="
+        (v: boolean) => {
+          if (!v) closeDeleteConfirm()
+        }
+      "
       :header="$t('dns.servers.del.title')"
       modal
       class="w-full max-w-md"
     >
       <p class="text-gray-700 dark:text-gray-300">
-        <i18n-t keypath="dns.servers.del.confirm" scope="global">
-          <template #tag><strong>{{ deletingServer?.tag }}</strong></template>
+        <i18n-t
+          keypath="dns.servers.del.confirm"
+          scope="global"
+        >
+          <template #tag>
+            <strong>{{ deletingServer?.tag }}</strong>
+          </template>
         </i18n-t>
       </p>
 
       <template #footer>
-        <Button @click="closeDeleteConfirm" variant="secondary">{{ $t('common.cancel') }}</Button>
-        <IconButton action="delete" @click="handleDeleteServer" :disabled="loading" />
+        <Button
+          @click="closeDeleteConfirm"
+          variant="secondary"
+        >
+          {{ $t('common.cancel') }}
+        </Button>
+        <IconButton
+          action="delete"
+          @click="handleDeleteServer"
+          :disabled="loading"
+        />
       </template>
     </ContextPanel>
   </div>

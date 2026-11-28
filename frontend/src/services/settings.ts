@@ -12,11 +12,20 @@ export class SettingsService {
   }
 
   async getDeviceLabels(): Promise<BasicResponse<Record<string, string>>> {
-    return (await this.api.get<BasicResponse<Record<string, string>>>('/settings/device-labels')).data
+    return (await this.api.get<BasicResponse<Record<string, string>>>('/settings/device-labels'))
+      .data
   }
 
-  async setDeviceLabel(ip: string, name: string): Promise<BasicResponse<{ ip: string; name: string }>> {
-    return (await this.api.put<BasicResponse<{ ip: string; name: string }>>('/settings/device-labels', { ip, name })).data
+  async setDeviceLabel(
+    ip: string,
+    name: string,
+  ): Promise<BasicResponse<{ ip: string; name: string }>> {
+    return (
+      await this.api.put<BasicResponse<{ ip: string; name: string }>>('/settings/device-labels', {
+        ip,
+        name,
+      })
+    ).data
   }
 
   async getSettings(): Promise<BasicResponse<AppSettings & QualitySettings>> {
@@ -30,7 +39,10 @@ export class SettingsService {
     /** Empty string clears the override and falls back to app.yml. */
     github_oauth_client_id?: string
   }): Promise<BasicResponse<UpdateSettingsResult & QualitySettings>> {
-    const response = await this.api.put<BasicResponse<UpdateSettingsResult & QualitySettings>>('/settings', payload)
+    const response = await this.api.put<BasicResponse<UpdateSettingsResult & QualitySettings>>(
+      '/settings',
+      payload,
+    )
     return response.data
   }
 }

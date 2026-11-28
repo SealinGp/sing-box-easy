@@ -121,7 +121,12 @@ const BY_TYPE: {
   fakeip: {
     // sing-box's documented defaults. Seeded because a fakeip server with no
     // range is valid to parse and useless to run.
-    inet4_range: { tier: 'core', order: 10, default: '198.18.0.0/15', placeholder: '198.18.0.0/15' },
+    inet4_range: {
+      tier: 'core',
+      order: 10,
+      default: '198.18.0.0/15',
+      placeholder: '198.18.0.0/15',
+    },
     inet6_range: { tier: 'core', order: 20, default: 'fc00::/18', placeholder: 'fc00::/18' },
   },
 
@@ -163,3 +168,28 @@ export const DNS_TYPES_NEEDING_SERVER = (
 export { DNS_SERVER_INVENTORY }
 export type { DNSServerTypeName }
 export { DNS_SERVER_TYPE_NAMES } from './dnsServerInventory.generated'
+
+/**
+ * Client-side validation, mirroring the rules the backend now enforces in
+ * dns_validation.go. Returns an i18n key, or '' when valid.
+ *
+ * Kept in step with the server deliberately: the backend is the authority (it
+ * is what sing-box actually parses), but catching it here means the operator
+ * sees the problem next to the field instead of as a toast after a round trip.
+ */
+export function validateDNSServer(server: Record<string, unknown>): string {
+  const tag = server.tag
+  if (typeof tag !== 'string' || !tag.trim()) return 'dns.servers.validation.tagRequired'
+
+  const type = server.type
+  if (typeof type !== 'string' || !type) return 'dns.servers.validation.typeRequired'
+
+  if (DNS_TYPES_NEEDING_SERVER.includes(type as DNSServerTypeName)) {
+    const address = server.server
+    if (typeof address !== 'string' || !address.trim()) {
+      return 'dns.servers.validation.serverRequired'
+    }
+  }
+
+  return ''
+}

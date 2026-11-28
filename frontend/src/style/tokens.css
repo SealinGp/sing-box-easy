@@ -235,7 +235,9 @@
   --control-text: #243448;
 }
 
-:root { color-scheme: light; }
+:root {
+  color-scheme: light;
+}
 
 /* Dark mode uses a plain :root override rather than a second @theme block. */
 /* Automatic dark mode keeps Sandstone's warm mineral neutrals. */
@@ -322,7 +324,9 @@
 }
 
 @media (max-width: 639px) {
-  :root { --space-gutter: 1rem; }
+  :root {
+    --space-gutter: 1rem;
+  }
 }
 
 @utility shadow-surface {

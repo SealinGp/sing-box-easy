@@ -1,0 +1,12 @@
+node_modules/
+../dist/
+components.d.ts
+src/schemas/*.generated.ts
+
+# Standalone, untracked design prototypes are not application source.
+src/lab/connections-preview.js
+src/lab/connections-preview.css
+src/lab/connections-list-preview.css
+src/lab/connections-tiles-preview.css
+src/lab/routing-plans.js
+src/lab/routing-plans.css

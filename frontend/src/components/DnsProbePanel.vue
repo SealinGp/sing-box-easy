@@ -12,10 +12,7 @@ import StatusIndicator from './StatusIndicator.vue'
  */
 import { computed, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  ArrowPathIcon,
-  MagnifyingGlassIcon,
-} from '@heroicons/vue/24/outline'
+import { ArrowPathIcon, MagnifyingGlassIcon } from '@heroicons/vue/24/outline'
 import Button from './Button.vue'
 import Table from './Table.vue'
 import DnsProbeTimeline from './DnsProbeTimeline.vue'
@@ -163,7 +160,9 @@ const stateLabel = (state: MatchState) => t(`dnsProbe.state.${state}`)
 
 /** Why a configured server was left out of the comparison. */
 const skipLabel = (server: DnsServerResult) =>
-  server.skip_reason ? t(`dnsProbe.skip.${server.skip_reason}`, { detail: server.skip_detail ?? '' }) : ''
+  server.skip_reason
+    ? t(`dnsProbe.skip.${server.skip_reason}`, { detail: server.skip_detail ?? '' })
+    : ''
 
 /**
  * Rule sets that could not be read, across every rule.
@@ -204,9 +203,15 @@ const logStatusMessage = computed(() => {
 <template>
   <div class="space-y-3">
     <!-- Query form -->
-    <form class="flex flex-wrap items-end gap-2" @submit.prevent="run">
+    <form
+      class="flex flex-wrap items-end gap-2"
+      @submit.prevent="run"
+    >
       <div class="flex-1 min-w-56">
-        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" for="dns-probe-domain">
+        <label
+          class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+          for="dns-probe-domain"
+        >
           {{ $t('dnsProbe.domain') }}
         </label>
         <input
@@ -221,7 +226,10 @@ const logStatusMessage = computed(() => {
       </div>
 
       <div>
-        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" for="dns-probe-type">
+        <label
+          class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+          for="dns-probe-type"
+        >
           {{ $t('dnsProbe.type') }}
         </label>
         <Select
@@ -234,13 +242,24 @@ const logStatusMessage = computed(() => {
         />
       </div>
 
-      <Button type="submit" size="sm" :disabled="!canRun" :loading="running">
-        <MagnifyingGlassIcon v-if="!running" class="h-4 w-4" />
+      <Button
+        type="submit"
+        size="sm"
+        :disabled="!canRun"
+        :loading="running"
+      >
+        <MagnifyingGlassIcon
+          v-if="!running"
+          class="h-4 w-4"
+        />
         {{ $t('dnsProbe.run') }}
       </Button>
     </form>
 
-    <label v-if="!props.compact" class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+    <label
+      v-if="!props.compact"
+      class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400"
+    >
       <input
         v-model="compareServers"
         type="checkbox"
@@ -249,7 +268,10 @@ const logStatusMessage = computed(() => {
       <span>{{ $t('dnsProbe.compareServers') }}</span>
     </label>
 
-    <div v-if="result" class="space-y-3">
+    <div
+      v-if="result"
+      class="space-y-3"
+    >
       <!--
         The lookup as a sequence. This replaces separate "answer" and "routing"
         blocks: read in order they explain how the result was reached, which is
@@ -262,13 +284,19 @@ const logStatusMessage = computed(() => {
         CSS animation — a class alone only fires on first mount, so a second
         probe would update the numbers in place and silently.
       -->
-      <section :key="`timeline-${runToken}`" class="animate-reveal">
+      <section
+        :key="`timeline-${runToken}`"
+        class="animate-reveal"
+      >
         <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-2">
           {{ $t('dnsTimeline.title') }}
         </h4>
         <DnsProbeTimeline :result="result" />
 
-        <p v-if="logStatusMessage" class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+        <p
+          v-if="logStatusMessage"
+          class="mt-2 text-xs text-gray-500 dark:text-gray-400"
+        >
           {{ logStatusMessage }}
         </p>
       </section>
@@ -295,13 +323,23 @@ const logStatusMessage = computed(() => {
           >
             <div class="flex flex-wrap items-baseline gap-2">
               <span class="text-xs font-mono text-gray-400">#{{ rule.index }}</span>
-              <span class="text-xs font-medium" :class="rule.state === 'matched' ? 'text-primary-700 dark:text-primary-300' : 'text-gray-500 dark:text-gray-400'">
+              <span
+                class="text-xs font-medium"
+                :class="
+                  rule.state === 'matched'
+                    ? 'text-primary-700 dark:text-primary-300'
+                    : 'text-gray-500 dark:text-gray-400'
+                "
+              >
                 {{ stateLabel(rule.state) }}
               </span>
-              <span class="text-sm font-mono text-gray-700 dark:text-gray-300 break-all">{{ rule.summary }}</span>
+              <span class="text-sm font-mono text-gray-700 dark:text-gray-300 break-all">
+                {{ rule.summary }}
+              </span>
             </div>
             <div class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-              {{ rule.action }}<template v-if="rule.server">({{ rule.server }})</template>
+              {{ rule.action }}
+              <template v-if="rule.server">({{ rule.server }})</template>
               <!--
                 A matched rule that handed over rather than deciding. Stated in
                 words because the distinction is invisible otherwise, and on a
@@ -313,7 +351,10 @@ const logStatusMessage = computed(() => {
               >
                 · {{ rule.effect || $t('dnsProbe.continued') }}
               </span>
-              <span v-if="rule.unevaluated?.length" class="ml-2 text-amber-600 dark:text-amber-400">
+              <span
+                v-if="rule.unevaluated?.length"
+                class="ml-2 text-amber-600 dark:text-amber-400"
+              >
                 {{ $t('dnsProbe.cannotEvaluate', { fields: rule.unevaluated.join(', ') }) }}
               </span>
             </div>
@@ -322,17 +363,35 @@ const logStatusMessage = computed(() => {
               nothing on its own — "matched" or "not matched" is the set's
               answer, and which set gave it is the thing worth reading.
             -->
-            <div v-if="rule.rule_sets?.length" class="mt-1 flex flex-wrap gap-1">
+            <div
+              v-if="rule.rule_sets?.length"
+              class="mt-1 flex flex-wrap gap-1"
+            >
               <span
                 v-for="set in rule.rule_sets"
                 :key="set.tag"
                 class="inline-flex items-center gap-2 text-xs font-mono"
               >
                 <span class="rounded-badge border border-border px-1.5 py-0.5">{{ set.tag }}</span>
-                <StatusIndicator :variant="set.state === 'matched' ? 'success' : set.state === 'unevaluated' ? 'warning' : 'secondary'">{{ stateLabel(set.state) }}</StatusIndicator>
+                <StatusIndicator
+                  :variant="
+                    set.state === 'matched'
+                      ? 'success'
+                      : set.state === 'unevaluated'
+                        ? 'warning'
+                        : 'secondary'
+                  "
+                >
+                  {{ stateLabel(set.state) }}
+                </StatusIndicator>
                 <!-- Only the binary tier is marked: an in-process decode is
                      the norm and a badge on every set would say nothing. -->
-                <span v-if="set.tier === 'sing-box'" :title="$t('dnsProbe.ruleSetTier.sing-box')">⎋</span>
+                <span
+                  v-if="set.tier === 'sing-box'"
+                  :title="$t('dnsProbe.ruleSetTier.sing-box')"
+                >
+                  ⎋
+                </span>
               </span>
             </div>
           </li>
@@ -340,8 +399,14 @@ const logStatusMessage = computed(() => {
       </section>
 
       <!-- Upstream comparison -->
-      <section v-if="result.servers.length" :key="`upstreams-${runToken}`" class="animate-reveal">
-        <h4 class="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100 mb-2">
+      <section
+        v-if="result.servers.length"
+        :key="`upstreams-${runToken}`"
+        class="animate-reveal"
+      >
+        <h4
+          class="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100 mb-2"
+        >
           {{ $t('dnsProbe.upstreams') }}
           <StatusIndicator
             v-if="result.disagreement"
@@ -352,17 +417,33 @@ const logStatusMessage = computed(() => {
         </h4>
         <!-- No header: the three columns are self-describing, so no #head slot. -->
         <Table>
-          <tr v-for="server in result.servers" :key="server.tag">
+          <tr
+            v-for="server in result.servers"
+            :key="server.tag"
+          >
             <td class="font-medium text-gray-700 dark:text-gray-300">
               {{ server.tag }}
               <span class="ml-1 text-xs text-gray-400">{{ server.type }}</span>
             </td>
             <td class="cell-wrap text-gray-600 dark:text-gray-400">
-              <span v-if="server.skip_reason" class="text-xs italic">{{ skipLabel(server) }}</span>
-              <span v-else-if="server.error" class="text-xs text-red-600 dark:text-red-400 break-all">
+              <span
+                v-if="server.skip_reason"
+                class="text-xs italic"
+              >
+                {{ skipLabel(server) }}
+              </span>
+              <span
+                v-else-if="server.error"
+                class="text-xs text-red-600 dark:text-red-400 break-all"
+              >
                 {{ server.error }}
               </span>
-              <span v-else class="font-mono text-xs break-all">{{ server.records.join(', ') || '—' }}</span>
+              <span
+                v-else
+                class="font-mono text-xs break-all"
+              >
+                {{ server.records.join(', ') || '—' }}
+              </span>
             </td>
             <td class="col-actions text-xs text-gray-400">
               <span v-if="!server.skip_reason">{{ server.elapsed_ms }} ms</span>
@@ -372,7 +453,10 @@ const logStatusMessage = computed(() => {
       </section>
     </div>
 
-    <p v-else-if="!running" class="text-sm text-gray-500 dark:text-gray-400">
+    <p
+      v-else-if="!running"
+      class="text-sm text-gray-500 dark:text-gray-400"
+    >
       {{ $t('dnsProbe.hint') }}
     </p>
 
@@ -382,7 +466,10 @@ const logStatusMessage = computed(() => {
       while the live query and the upstream comparison are still outstanding.
       Hiding this at the first partial would claim the probe had finished.
     -->
-    <div v-if="running" class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+    <div
+      v-if="running"
+      class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400"
+    >
       <ArrowPathIcon class="h-4 w-4 animate-spin" />
       <span v-if="stage">{{ $t(`dnsProbe.stage.${stage}`) }}</span>
       <span v-else>{{ $t('dnsProbe.running') }}</span>

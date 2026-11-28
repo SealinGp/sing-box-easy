@@ -14,12 +14,18 @@ export class SubscriptionService {
   }
 
   async getSubscriptions(): Promise<BasicResponse<{ subscriptions: Subscription[] }>> {
-    const response = await this.api.get<BasicResponse<{ subscriptions: Subscription[] }>>('/subscriptions')
+    const response =
+      await this.api.get<BasicResponse<{ subscriptions: Subscription[] }>>('/subscriptions')
     return response.data
   }
 
-  async addSubscription(subscription: Partial<Subscription>): Promise<BasicResponse<{ message: string; id: string }>> {
-    const response = await this.api.post<BasicResponse<{ message: string; id: string }>>('/subscriptions', subscription)
+  async addSubscription(
+    subscription: Partial<Subscription>,
+  ): Promise<BasicResponse<{ message: string; id: string }>> {
+    const response = await this.api.post<BasicResponse<{ message: string; id: string }>>(
+      '/subscriptions',
+      subscription,
+    )
     return response.data
   }
 
@@ -28,19 +34,29 @@ export class SubscriptionService {
     return response.data
   }
 
-  async updateSubscription(id: string, subscription: Partial<Subscription>): Promise<BasicResponse<{ message: string; id: string }>> {
-    const response = await this.api.put<BasicResponse<{ message: string; id: string }>>(`/subscriptions/${id}`, subscription)
+  async updateSubscription(
+    id: string,
+    subscription: Partial<Subscription>,
+  ): Promise<BasicResponse<{ message: string; id: string }>> {
+    const response = await this.api.put<BasicResponse<{ message: string; id: string }>>(
+      `/subscriptions/${id}`,
+      subscription,
+    )
     return response.data
   }
 
   // Removes the subscription and its imported nodes, then applies the config to sing-box.
   async deleteSubscription(id: string): Promise<BasicResponse<{ message: string; id: string }>> {
-    const response = await this.api.delete<BasicResponse<{ message: string; id: string }>>(`/subscriptions/${id}`)
+    const response = await this.api.delete<BasicResponse<{ message: string; id: string }>>(
+      `/subscriptions/${id}`,
+    )
     return response.data
   }
 
   async updateSubscriptionContent(id: string): Promise<BasicResponse<SubscriptionUpdateResult>> {
-    const response = await this.api.post<BasicResponse<SubscriptionUpdateResult>>(`/subscriptions/${id}/update`)
+    const response = await this.api.post<BasicResponse<SubscriptionUpdateResult>>(
+      `/subscriptions/${id}/update`,
+    )
     return response.data
   }
 

@@ -47,26 +47,21 @@ export interface ManagedPlan {
 }
 export const trafficPolicyService = {
   async list() {
-    return (
-      await apiService.get<BasicResponse<ManagedSnapshot>>('/traffic-policies')
-    ).data.data
+    return (await apiService.get<BasicResponse<ManagedSnapshot>>('/traffic-policies')).data.data
   },
   async plan(command: ManagedCommand) {
-    return (
-      await apiService.post<BasicResponse<ManagedPlan>>(
-        '/traffic-policies/plan',
-        command
-      )
-    ).data.data
+    return (await apiService.post<BasicResponse<ManagedPlan>>('/traffic-policies/plan', command))
+      .data.data
   },
   async commit(command: ManagedCommand) {
     await apiService.post('/traffic-policies/commit', command)
   },
   async impact(config: unknown) {
     return (
-      await apiService.post<
-        BasicResponse<{ revision: string; policies: ManagedPolicy[] }>
-      >('/traffic-policies/impact', config)
+      await apiService.post<BasicResponse<{ revision: string; policies: ManagedPolicy[] }>>(
+        '/traffic-policies/impact',
+        config,
+      )
     ).data.data
   },
 }

@@ -1,20 +1,59 @@
 import { describe, expect, test } from 'bun:test'
 import {
-  CLOSED_LIMIT, DEFAULT_COLUMNS, compileSearch, durationOf, exitOf, formatDuration, leafOf, moveColumn,
-  normalizeSettings, placeColumn, sourceOptions, trackFrame, viewRows, type TrackedConnection, type ViewOptions,
+  CLOSED_LIMIT,
+  DEFAULT_COLUMNS,
+  compileSearch,
+  durationOf,
+  exitOf,
+  formatDuration,
+  leafOf,
+  moveColumn,
+  normalizeSettings,
+  placeColumn,
+  sourceOptions,
+  trackFrame,
+  viewRows,
+  type TrackedConnection,
+  type ViewOptions,
 } from './connectionsTable'
 import type { ConnectionRow } from '../types/runtime'
 
 const row = (id: string, over: Partial<ConnectionRow> = {}): ConnectionRow => ({
-  id, network: 'tcp', inbound: 'tun/tun-in', source_ip: '192.168.1.2', source_port: '5000',
-  destination_ip: '1.2.3.4', destination_port: '443', host: `${id}.example.com`, process_path: '',
-  rule: 'final', chains: ['direct'], start: 1_000, upload: 0, download: 0, up_rate: 0, down_rate: 0, fresh: false,
+  id,
+  network: 'tcp',
+  inbound: 'tun/tun-in',
+  source_ip: '192.168.1.2',
+  source_port: '5000',
+  destination_ip: '1.2.3.4',
+  destination_port: '443',
+  host: `${id}.example.com`,
+  process_path: '',
+  rule: 'final',
+  chains: ['direct'],
+  start: 1_000,
+  upload: 0,
+  download: 0,
+  up_rate: 0,
+  down_rate: 0,
+  fresh: false,
   ...over,
 })
-const tracked = (id: string, over: Partial<TrackedConnection> = {}): TrackedConnection =>
-  ({ ...row(id), closed: false, closedAt: 0, ...over })
-const options = (over: Partial<ViewOptions> = {}): ViewOptions =>
-  ({ tab: 'active', query: '', source: '', sortKey: 'downRate', ascending: false, labels: {}, now: 10_000, ...over })
+const tracked = (id: string, over: Partial<TrackedConnection> = {}): TrackedConnection => ({
+  ...row(id),
+  closed: false,
+  closedAt: 0,
+  ...over,
+})
+const options = (over: Partial<ViewOptions> = {}): ViewOptions => ({
+  tab: 'active',
+  query: '',
+  source: '',
+  sortKey: 'downRate',
+  ascending: false,
+  labels: {},
+  now: 10_000,
+  ...over,
+})
 
 describe('trackFrame', () => {
   test('a connection missing from the new frame becomes closed with its rates zeroed', () => {
@@ -22,11 +61,19 @@ describe('trackFrame', () => {
     const { active, closed } = trackFrame(previous, [], [row('b')], 5_000)
     expect(active.map((c) => c.id)).toEqual(['b'])
     expect(closed).toHaveLength(1)
-    expect(closed[0]!).toMatchObject({ id: 'a', closed: true, closedAt: 5_000, down_rate: 0, download: 99 })
+    expect(closed[0]!).toMatchObject({
+      id: 'a',
+      closed: true,
+      closedAt: 5_000,
+      down_rate: 0,
+      download: 99,
+    })
     expect(previous[0]!.down_rate).toBe(2_000_000)
   })
   test('newly closed rows go first and history is capped', () => {
-    const history = Array.from({ length: CLOSED_LIMIT }, (_, i) => tracked(`old${i}`, { closed: true, closedAt: 1 }))
+    const history = Array.from({ length: CLOSED_LIMIT }, (_, i) =>
+      tracked(`old${i}`, { closed: true, closedAt: 1 }),
+    )
     const { closed } = trackFrame([row('new')], history, [], 9)
     expect(closed).toHaveLength(CLOSED_LIMIT)
     expect(closed[0]!.id).toBe('new')
@@ -52,7 +99,9 @@ describe('chain helpers', () => {
 describe('durationOf', () => {
   test('an active connection runs to now, a closed one stops at closedAt', () => {
     expect(durationOf(tracked('a', { start: 1_000 }), 61_000)).toBe(60)
-    expect(durationOf(tracked('a', { start: 1_000, closed: true, closedAt: 31_000 }), 999_000)).toBe(30)
+    expect(
+      durationOf(tracked('a', { start: 1_000, closed: true, closedAt: 31_000 }), 999_000),
+    ).toBe(30)
   })
   test('an unknown start is zero, not fifty years', () => {
     expect(durationOf(tracked('a', { start: 0 }), 61_000)).toBe(0)
@@ -89,15 +138,27 @@ describe('viewRows', () => {
     expect(viewRows(active, closed, options({ tab: 'all' }))).toHaveLength(4)
   })
   test('equal rows keep a stable order in both directions', () => {
-    expect(viewRows(active, [], options({ ascending: true })).map((r) => r.id)).toEqual(['a', 'c', 'b'])
+    expect(viewRows(active, [], options({ ascending: true })).map((r) => r.id)).toEqual([
+      'a',
+      'c',
+      'b',
+    ])
   })
   test('device filter is exact, search also matches the device label', () => {
     expect(viewRows(active, [], options({ source: '192.168.1.9' })).map((r) => r.id)).toEqual(['b'])
-    const labelled = viewRows(active, [], options({ query: 'living room', labels: { '192.168.1.9': 'Living Room TV' } }))
+    const labelled = viewRows(
+      active,
+      [],
+      options({ query: 'living room', labels: { '192.168.1.9': 'Living Room TV' } }),
+    )
     expect(labelled.map((r) => r.id)).toEqual(['b'])
   })
   test('sorting by source uses the label when there is one', () => {
-    const rows = viewRows(active, [], options({ sortKey: 'source', ascending: true, labels: { '192.168.1.2': 'zzz' } }))
+    const rows = viewRows(
+      active,
+      [],
+      options({ sortKey: 'source', ascending: true, labels: { '192.168.1.2': 'zzz' } }),
+    )
     expect(rows.map((r) => r.id)).toEqual(['b', 'a', 'c'])
   })
   test('inputs are not reordered', () => {
@@ -108,7 +169,11 @@ describe('viewRows', () => {
 
 describe('sourceOptions', () => {
   test('counts per device, numeric address order, label when set', () => {
-    const rows = [row('a', { source_ip: '192.168.1.10' }), row('b', { source_ip: '192.168.1.9' }), row('c', { source_ip: '192.168.1.10' })]
+    const rows = [
+      row('a', { source_ip: '192.168.1.10' }),
+      row('b', { source_ip: '192.168.1.9' }),
+      row('c', { source_ip: '192.168.1.10' }),
+    ]
     expect(sourceOptions(rows, { '192.168.1.9': 'Phone' })).toEqual([
       { ip: '192.168.1.9', label: 'Phone', count: 1 },
       { ip: '192.168.1.10', label: '192.168.1.10', count: 2 },
@@ -119,10 +184,17 @@ describe('sourceOptions', () => {
 describe('column settings', () => {
   test('normalizeSettings drops unknown and duplicate columns and blank labels', () => {
     const settings = normalizeSettings({
-      columns: ['host', 'bogus', 'host', 'rule'], fullChain: 'yes', dense: true,
+      columns: ['host', 'bogus', 'host', 'rule'],
+      fullChain: 'yes',
+      dense: true,
       labels: { '10.0.0.1': '  TV ', '10.0.0.2': '   ', '10.0.0.3': 7 },
     })
-    expect(settings).toEqual({ columns: ['host', 'rule'], fullChain: false, dense: true, labels: { '10.0.0.1': 'TV' } })
+    expect(settings).toEqual({
+      columns: ['host', 'rule'],
+      fullChain: false,
+      dense: true,
+      labels: { '10.0.0.1': 'TV' },
+    })
   })
   test('garbage and an empty column list fall back to the defaults', () => {
     expect(normalizeSettings(null).columns).toEqual([...DEFAULT_COLUMNS])
@@ -135,8 +207,18 @@ describe('column settings', () => {
     expect(moveColumn(['source', 'host'], 'source', -1)).toEqual(['source', 'host'])
   })
   test('placeColumn drops a column where the target sits', () => {
-    expect(placeColumn(['source', 'host', 'rule', 'chain'], 'chain', 'host')).toEqual(['source', 'chain', 'host', 'rule'])
-    expect(placeColumn(['source', 'host', 'rule', 'chain'], 'source', 'rule')).toEqual(['host', 'rule', 'source', 'chain'])
+    expect(placeColumn(['source', 'host', 'rule', 'chain'], 'chain', 'host')).toEqual([
+      'source',
+      'chain',
+      'host',
+      'rule',
+    ])
+    expect(placeColumn(['source', 'host', 'rule', 'chain'], 'source', 'rule')).toEqual([
+      'host',
+      'rule',
+      'source',
+      'chain',
+    ])
     expect(placeColumn(['source', 'host'], 'source', 'source')).toEqual(['source', 'host'])
   })
 })

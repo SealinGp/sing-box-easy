@@ -28,7 +28,7 @@ const settings = ref<V2RayAPI>({
     inbounds: [],
     outbounds: [],
     users: [],
-  }
+  },
 })
 
 const inboundsText = ref('')
@@ -68,7 +68,7 @@ const fetchV2RayAPI = async () => {
       severity: 'error',
       summary: t('common.error'),
       detail: err.message || t('experimental.v2ray.toast.fetchFailed'),
-      life: 3000
+      life: 3000,
     })
   } finally {
     loading.value = false
@@ -85,7 +85,7 @@ const handleSave = async () => {
       inbounds: [],
       outbounds: [],
       users: [],
-    }
+    },
   }
 
   // Convert text inputs to arrays
@@ -93,31 +93,34 @@ const handleSave = async () => {
     if (inboundsText.value) {
       config.stats.inbounds = inboundsText.value
         .split(',')
-        .map(s => s.trim())
+        .map((s) => s.trim())
         .filter(Boolean)
     }
 
     if (outboundsText.value) {
       config.stats.outbounds = outboundsText.value
         .split(',')
-        .map(s => s.trim())
+        .map((s) => s.trim())
         .filter(Boolean)
     }
 
     if (usersText.value) {
       config.stats.users = usersText.value
         .split(',')
-        .map(s => s.trim())
+        .map((s) => s.trim())
         .filter(Boolean)
     }
   }
 
-  await persist(async () => {
-    snapshot.assertCurrent((await experimentalService.getV2RayAPI()).data)
-    await experimentalService.updateV2RayAPI(config)
-    snapshot.remember((await experimentalService.getV2RayAPI()).data)
-  },
-    t('experimental.v2ray.toast.updatedOk'), t('experimental.v2ray.toast.updateFailed'))
+  await persist(
+    async () => {
+      snapshot.assertCurrent((await experimentalService.getV2RayAPI()).data)
+      await experimentalService.updateV2RayAPI(config)
+      snapshot.remember((await experimentalService.getV2RayAPI()).data)
+    },
+    t('experimental.v2ray.toast.updatedOk'),
+    t('experimental.v2ray.toast.updateFailed'),
+  )
 }
 
 watch([settings, inboundsText, outboundsText, usersText], clearSaveFeedback, { deep: true })
@@ -131,34 +134,65 @@ onMounted(() => {
 <template>
   <div>
     <Card>
-      <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">{{ $t('experimental.v2ray.title') }}</h3>
+      <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
+        {{ $t('experimental.v2ray.title') }}
+      </h3>
 
-      <div v-if="loading" class="flex items-center justify-center py-12">
+      <div
+        v-if="loading"
+        class="flex items-center justify-center py-12"
+      >
         <div class="animate-spin rounded-pill h-8 w-8 border-b-2 border-primary-600"></div>
       </div>
 
-      <div v-else-if="loadError" class="space-y-3">
-        <p role="alert" class="text-sm text-danger">{{ loadError }}</p>
-        <Button variant="secondary" @click="fetchV2RayAPI">{{ $t('common.refresh') }}</Button>
+      <div
+        v-else-if="loadError"
+        class="space-y-3"
+      >
+        <p
+          role="alert"
+          class="text-sm text-danger"
+        >
+          {{ loadError }}
+        </p>
+        <Button
+          variant="secondary"
+          @click="fetchV2RayAPI"
+        >
+          {{ $t('common.refresh') }}
+        </Button>
       </div>
 
-      <fieldset v-else :disabled="saving" @input="clearSaveFeedback" @change="clearSaveFeedback" class="min-w-0 space-y-4">
+      <fieldset
+        v-else
+        :disabled="saving"
+        @input="clearSaveFeedback"
+        @change="clearSaveFeedback"
+        class="min-w-0 space-y-4"
+      >
         <!-- API Listen Address -->
         <div>
-          <div class="flex items-center gap-1"><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-            {{ $t('experimental.v2ray.listen') }}
-          </label><FieldHelp :label="$t('experimental.v2ray.listen')" :text="$t('experimental.v2ray.listenHelp')" /></div>
+          <div class="flex items-center gap-1">
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              {{ $t('experimental.v2ray.listen') }}
+            </label>
+            <FieldHelp
+              :label="$t('experimental.v2ray.listen')"
+              :text="$t('experimental.v2ray.listenHelp')"
+            />
+          </div>
           <Input
             :aria-label="$t('experimental.v2ray.listen')"
             v-model="settings.listen"
             placeholder="127.0.0.1:8080"
           />
-
         </div>
 
         <!-- Stats Service -->
         <div class="border-t border-gray-200 dark:border-gray-700 pt-4">
-          <h4 class="text-sm font-medium text-gray-900 dark:text-gray-100 mb-4">{{ $t('experimental.v2ray.stats.title') }}</h4>
+          <h4 class="text-sm font-medium text-gray-900 dark:text-gray-100 mb-4">
+            {{ $t('experimental.v2ray.stats.title') }}
+          </h4>
 
           <div class="space-y-4">
             <!-- Enable Stats -->
@@ -172,72 +206,110 @@ onMounted(() => {
                 />
               </div>
               <div class="ml-3">
-                <div class="flex items-center gap-1"><label for="stats_enabled" class="text-sm font-medium text-gray-700 dark:text-gray-300">
-                  {{ $t('experimental.v2ray.stats.enable') }}
-                </label><FieldHelp :label="$t('experimental.v2ray.stats.enable')" :text="$t('experimental.v2ray.stats.enableHelp')" /></div>
-
+                <div class="flex items-center gap-1">
+                  <label
+                    for="stats_enabled"
+                    class="text-sm font-medium text-gray-700 dark:text-gray-300"
+                  >
+                    {{ $t('experimental.v2ray.stats.enable') }}
+                  </label>
+                  <FieldHelp
+                    :label="$t('experimental.v2ray.stats.enable')"
+                    :text="$t('experimental.v2ray.stats.enableHelp')"
+                  />
+                </div>
               </div>
             </div>
 
-            <Reveal :open="!!settings.stats?.enabled"><div class="space-y-4">
-            <!-- Monitored Inbounds -->
-            <div>
-              <div class="flex items-center gap-1"><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                {{ $t('experimental.v2ray.stats.inbounds') }}
-              </label><FieldHelp :label="$t('experimental.v2ray.stats.inbounds')" :text="$t('experimental.v2ray.stats.inboundsHelp')" /></div>
-              <Input
-            :aria-label="$t('experimental.v2ray.stats.inbounds')"
-                v-model="inboundsText"
-                :placeholder="$t('experimental.v2ray.stats.inboundsPlaceholder')"
-                :disabled="!settings.stats?.enabled"
-              />
+            <Reveal :open="!!settings.stats?.enabled">
+              <div class="space-y-4">
+                <!-- Monitored Inbounds -->
+                <div>
+                  <div class="flex items-center gap-1">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      {{ $t('experimental.v2ray.stats.inbounds') }}
+                    </label>
+                    <FieldHelp
+                      :label="$t('experimental.v2ray.stats.inbounds')"
+                      :text="$t('experimental.v2ray.stats.inboundsHelp')"
+                    />
+                  </div>
+                  <Input
+                    :aria-label="$t('experimental.v2ray.stats.inbounds')"
+                    v-model="inboundsText"
+                    :placeholder="$t('experimental.v2ray.stats.inboundsPlaceholder')"
+                    :disabled="!settings.stats?.enabled"
+                  />
+                </div>
 
-            </div>
+                <!-- Monitored Outbounds -->
+                <div>
+                  <div class="flex items-center gap-1">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      {{ $t('experimental.v2ray.stats.outbounds') }}
+                    </label>
+                    <FieldHelp
+                      :label="$t('experimental.v2ray.stats.outbounds')"
+                      :text="$t('experimental.v2ray.stats.outboundsHelp')"
+                    />
+                  </div>
+                  <Input
+                    :aria-label="$t('experimental.v2ray.stats.outbounds')"
+                    v-model="outboundsText"
+                    :placeholder="$t('experimental.v2ray.stats.outboundsPlaceholder')"
+                    :disabled="!settings.stats?.enabled"
+                  />
+                </div>
 
-            <!-- Monitored Outbounds -->
-            <div>
-              <div class="flex items-center gap-1"><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                {{ $t('experimental.v2ray.stats.outbounds') }}
-              </label><FieldHelp :label="$t('experimental.v2ray.stats.outbounds')" :text="$t('experimental.v2ray.stats.outboundsHelp')" /></div>
-              <Input
-            :aria-label="$t('experimental.v2ray.stats.outbounds')"
-                v-model="outboundsText"
-                :placeholder="$t('experimental.v2ray.stats.outboundsPlaceholder')"
-                :disabled="!settings.stats?.enabled"
-              />
-
-            </div>
-
-            <!-- Monitored Users -->
-            <div>
-              <div class="flex items-center gap-1"><label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                {{ $t('experimental.v2ray.stats.users') }}
-              </label><FieldHelp :label="$t('experimental.v2ray.stats.users')" :text="$t('experimental.v2ray.stats.usersHelp')" /></div>
-              <Input
-            :aria-label="$t('experimental.v2ray.stats.users')"
-                v-model="usersText"
-                :placeholder="$t('experimental.v2ray.stats.usersPlaceholder')"
-                :disabled="!settings.stats?.enabled"
-              />
-
-            </div>
-            </div></Reveal>
+                <!-- Monitored Users -->
+                <div>
+                  <div class="flex items-center gap-1">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      {{ $t('experimental.v2ray.stats.users') }}
+                    </label>
+                    <FieldHelp
+                      :label="$t('experimental.v2ray.stats.users')"
+                      :text="$t('experimental.v2ray.stats.usersHelp')"
+                    />
+                  </div>
+                  <Input
+                    :aria-label="$t('experimental.v2ray.stats.users')"
+                    v-model="usersText"
+                    :placeholder="$t('experimental.v2ray.stats.usersPlaceholder')"
+                    :disabled="!settings.stats?.enabled"
+                  />
+                </div>
+              </div>
+            </Reveal>
           </div>
         </div>
 
         <!-- Info Box -->
-        <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-surface p-4">
+        <div
+          class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-surface p-4"
+        >
           <p class="text-sm text-blue-700 dark:text-blue-300">
-            <strong>{{ $t('experimental.v2ray.note') }}</strong> {{ $t('experimental.v2ray.noteText') }}
+            <strong>{{ $t('experimental.v2ray.note') }}</strong>
+            {{ $t('experimental.v2ray.noteText') }}
           </p>
         </div>
 
         <!-- Save Button -->
-        <div class="flex items-center justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
-          <SaveFeedback :error="saveError" :message="savedMessage" />
+        <div
+          class="flex items-center justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700"
+        >
+          <SaveFeedback
+            :error="saveError"
+            :message="savedMessage"
+          />
           <!-- `action` drops the drop shadow: the footer sits inside the panel,
                so a raised pill reads as floating above it. -->
-          <Button @click="handleSave" variant="primary" action :loading="saving">
+          <Button
+            @click="handleSave"
+            variant="primary"
+            action
+            :loading="saving"
+          >
             {{ $t('experimental.v2ray.save') }}
           </Button>
         </div>

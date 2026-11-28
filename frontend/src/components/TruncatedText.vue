@@ -10,12 +10,15 @@ function overflows() {
 <template>
   <Tooltip :should-show="overflows">
     <template #default="{ describedBy }">
-      <span ref="anchor" tabindex="0" class="truncated-text" :aria-describedby="describedBy">{{ text }}</span>
+      <span
+        ref="anchor"
+        tabindex="0"
+        class="truncated-text block max-w-full truncate focus-visible:outline-2 focus-visible:outline-primary-500 focus-visible:-outline-offset-2"
+        :aria-describedby="describedBy"
+      >
+        {{ text }}
+      </span>
     </template>
     <template #content>{{ text }}</template>
   </Tooltip>
 </template>
-<style scoped>
-.truncated-text { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.truncated-text:focus-visible { outline: 2px solid var(--color-primary-500); outline-offset: -2px; }
-</style>

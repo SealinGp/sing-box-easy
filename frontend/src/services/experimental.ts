@@ -35,7 +35,10 @@ export class ExperimentalService {
   }
 
   async updateClashAPI(clashAPI: ClashAPI): Promise<BasicResponse<{ message: string }>> {
-    const response = await this.api.put<BasicResponse<{ message: string }>>('/experimental/clash-api', clashAPI)
+    const response = await this.api.put<BasicResponse<{ message: string }>>(
+      '/experimental/clash-api',
+      clashAPI,
+    )
     return response.data
   }
 
@@ -58,7 +61,10 @@ export class ExperimentalService {
   }
 
   async updateV2RayAPI(v2rayAPI: V2RayAPI): Promise<BasicResponse<{ message: string }>> {
-    const response = await this.api.put<BasicResponse<{ message: string }>>('/experimental/v2ray-api', v2rayAPI)
+    const response = await this.api.put<BasicResponse<{ message: string }>>(
+      '/experimental/v2ray-api',
+      v2rayAPI,
+    )
     return response.data
   }
 }

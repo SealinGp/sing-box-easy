@@ -36,7 +36,8 @@ export const subscriptionHealth = (
     // rather than flagging every row when a provider sends an odd format.
     if (!Number.isNaN(lastUpdate)) {
       const hoursSinceUpdate = (now - lastUpdate) / (1000 * 60 * 60)
-      const intervalHours = parseDurationToHours(subscription.update_interval) ?? DEFAULT_INTERVAL_HOURS
+      const intervalHours =
+        parseDurationToHours(subscription.update_interval) ?? DEFAULT_INTERVAL_HOURS
       if (hoursSinceUpdate >= intervalHours) return 'outdated'
     }
   }

@@ -1,33 +1,18 @@
 <script setup lang="ts">
-/**
- * Application self-update panel.
- *
- * Renders "<current> -> <latest> [Update]" and drives the whole update flow:
- * pick a version, confirm, watch progress, then reload once the restarted
- * server answers again. All shared state lives in `useAppUpdate`, so the
- * sidebar badge stays in sync with whatever happens here.
- *
- * `embedded` drops the standalone card chrome so the panel can live inside the
- * Settings "About" card, which already states the running version — the
- * redundant "current version" chip is hidden in that mode.
- */
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
-import { ArrowDownTrayIcon, ArrowPathIcon, ArrowUpCircleIcon, ChevronDownIcon, QuestionMarkCircleIcon, InformationCircleIcon } from '@heroicons/vue/24/outline'
-import { useAppUpdate } from '../composables/useAppUpdate'
+import {
+  ArrowDownTrayIcon,
+  ArrowPathIcon,
+  ArrowUpCircleIcon,
+  ChevronDownIcon,
+  QuestionMarkCircleIcon,
+  InformationCircleIcon,
+} from '@heroicons/vue/24/outline'
 import PopConfirm from './PopConfirm.vue'
 import GitHubAuthCard from './GitHubAuthCard.vue'
-import { isDifferentRelease } from '../utils/appRelease'
-import { useNotify } from '../composables/useNotify'
 import { Select } from '../volt'
 import { FILTER_THRESHOLD } from '../utils/selectFilter'
-import { writeTextToClipboard } from '../utils/clipboard'
-
 withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
-
-const { t } = useI18n()
-const notify = useNotify()
-
+import { useAppUpdatePanel } from '../composables/useAppUpdatePanel'
 const {
   status,
   releases,
@@ -45,184 +30,28 @@ const {
   isOpkgManaged,
   canInstallPackage,
   plan,
-  refreshStatus,
-  loadReleases,
-  startUpdate,
-  preparePackage,
   installPackage,
   reset,
-} = useAppUpdate()
-
-/** Which shell command the operator copied most recently, for the tick mark. */
-const copied = ref('')
-
-const copyCommand = async (command: string) => {
-  try {
-    await writeTextToClipboard(command)
-    copied.value = command
-    setTimeout(() => {
-      if (copied.value === command) copied.value = ''
-    }, 2000)
-  } catch {
-    // Both the Clipboard API and the LAN-HTTP fallback failed. The command
-    // remains selectable, so tell the operator how to recover.
-    notify.error(t('settings.update.opkg.copyFailed'))
-  }
-}
-
-const formatSize = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-
-/** Empty string means "latest release". */
-const selectedTag = ref('')
-const showNotes = ref(false)
-const showGitHubAuth = ref(false)
-const githubTrigger = ref<HTMLButtonElement>()
-watch(showGitHubAuth, async visible => {
-  if (!visible) { await nextTick(); githubTrigger.value?.focus() }
-})
-const githubHelp = computed(() => t(releases.value.length
-  ? 'settings.githubAuth.manageHint' : 'settings.githubAuth.missingReleasesHint'))
-
-onMounted(async () => {
-  const result = await refreshStatus(false)
-  if (!result) {
-    notify.error(t('settings.update.toast.loadFailed'))
-    return
-  }
-  await fetchReleases(false)
-})
-
-const fetchReleases = async (force: boolean) => {
-  try {
-    await loadReleases(force)
-  } catch (err) {
-    // Non-fatal: the "update to latest" path still works without the picker.
-    notify.apiError(err, t('settings.update.toast.releasesFailed'))
-  }
-}
-
-const checkAgain = async () => {
-  const result = await refreshStatus(true)
-  if (!result) {
-    notify.error(t('settings.update.toast.loadFailed'))
-    return
-  }
-  await fetchReleases(true)
-}
-
-/** The tag that will actually be installed — the explicit pick, or latest. */
-const targetVersion = computed(() => selectedTag.value || latestVersion.value)
-
-/** Notes for whatever version is currently selected. */
-const selectedNotes = computed(() => {
-  if (!selectedTag.value) return status.value?.latest_notes ?? ''
-  return releases.value.find((r) => r.tag === selectedTag.value)?.notes ?? ''
-})
-
-/** A selected older release is still allowed; reinstalling the current one is not. */
-const canUpdate = computed(() => !busy.value
-  && isDifferentRelease(currentVersion.value, targetVersion.value)
-  && !releases.value.some(release => release.tag === targetVersion.value && release.is_current))
-
-const progressLabel = computed(() => {
-  switch (phase.value) {
-    case 'updating':
-      return task.value?.message || t('settings.update.progress.updating')
-    case 'preparing':
-      return task.value?.message || t('settings.update.progress.preparing')
-    case 'restarting':
-      return t('settings.update.progress.restarting')
-    case 'waiting':
-      return t('settings.update.progress.waiting')
-    case 'done':
-      return t('settings.update.progress.done')
-    default:
-      return ''
-  }
-})
-
-const formatDate = (iso: string) => {
-  if (!iso) return ''
-  const parsed = new Date(iso)
-  return Number.isNaN(parsed.getTime()) ? '' : parsed.toLocaleDateString()
-}
-
-/**
- * Version picker entries. The leading empty-value entry is "latest release";
- * the rest annotate each tag with its state and publication date, exactly as
- * the previous native <option> markup did.
- */
-// PrimeVue's Select treats an empty model value as "nothing selected" and shows
-// the placeholder instead of the matching option's label, so the default entry's
-// text has to be BOTH an option (so it can be picked again) and the placeholder
-// (so the collapsed control reads correctly at the default value).
-const latestOptionLabel = computed(
-  () => `${t('settings.update.latestOption')}${latestVersion.value ? ` (${latestVersion.value})` : ''}`,
-)
-
-const releaseOptions = computed(() => [
-  {
-    value: '',
-    label: latestOptionLabel.value,
-  },
-  ...releases.value.map((release) => {
-    let label = release.tag
-    if (release.is_current) label += ` — ${t('settings.update.current')}`
-    else if (release.prerelease) label += ` — ${t('settings.update.prerelease')}`
-    if (release.published_at) label += ` (${formatDate(release.published_at)})`
-    return { value: release.tag, label }
-  }),
-])
-
-const runUpdate = async () => {
-  if (!canUpdate.value) return
-  const version = targetVersion.value
-
-  try {
-    await startUpdate(version)
-    notify.success(t('settings.update.toast.started'))
-  } catch (err) {
-    notify.apiError(err, t('settings.update.toast.startFailed'))
-  }
-}
-
-/**
- * opkg path: download + verify only. No confirmation dialog — nothing on the
- * router changes except a file appearing in /tmp.
- */
-const runPrepare = async () => {
-  if (!canUpdate.value) return
-  try {
-    await preparePackage(selectedTag.value || undefined)
-  } catch (err) {
-    notify.apiError(err, t('settings.update.opkg.prepareFailed'))
-  }
-}
-
-/**
- * opkg path, one click: prepare, then install as soon as the package is
- * verified. Confirmed first — this one does restart the panel.
- */
-const runPackageUpdate = async () => {
-  if (!canUpdate.value) return
-  try {
-    await preparePackage(selectedTag.value || undefined, true)
-    notify.success(t('settings.update.toast.started'))
-  } catch (err) {
-    notify.apiError(err, t('settings.update.opkg.prepareFailed'))
-  }
-}
-
-/**
- * A failed install from an earlier visit. The page reloads when the panel
- * returns, so without this a failure that restored the old version would
- * leave no trace on screen.
- */
-const lastFailedInstall = computed(() => {
-  const last = status.value?.last_package_install
-  if (!last || phase.value !== 'idle') return null
-  return last.state === 'failed' || last.state === 'interrupted' ? last : null
-})
+  copied,
+  copyCommand,
+  formatSize,
+  selectedTag,
+  showNotes,
+  showGitHubAuth,
+  githubTrigger,
+  githubHelp,
+  checkAgain,
+  targetVersion,
+  selectedNotes,
+  canUpdate,
+  progressLabel,
+  latestOptionLabel,
+  releaseOptions,
+  runUpdate,
+  runPrepare,
+  runPackageUpdate,
+  lastFailedInstall,
+} = useAppUpdatePanel()
 </script>
 
 <template>
@@ -242,8 +71,13 @@ const lastFailedInstall = computed(() => {
         :disabled="checking || busy"
         class="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-control text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors disabled:opacity-50 cursor-pointer"
       >
-        <ArrowPathIcon class="h-3.5 w-3.5" :class="{ 'animate-spin': checking }" />
-        <span>{{ checking ? $t('settings.update.checking') : $t('settings.update.checkAgain') }}</span>
+        <ArrowPathIcon
+          class="h-3.5 w-3.5"
+          :class="{ 'animate-spin': checking }"
+        />
+        <span>
+          {{ checking ? $t('settings.update.checking') : $t('settings.update.checkAgain') }}
+        </span>
       </button>
     </div>
     <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">{{ $t('settings.update.desc') }}</p>
@@ -252,7 +86,10 @@ const lastFailedInstall = computed(() => {
     <div class="flex flex-wrap items-center gap-3 mb-3">
       <!-- The About card states the running version right above this panel,
            so repeating it there would just be noise. -->
-      <div v-if="!embedded" class="flex items-center gap-2">
+      <div
+        v-if="!embedded"
+        class="flex items-center gap-2"
+      >
         <span class="text-xs text-gray-500 dark:text-gray-400">
           {{ $t('settings.update.currentVersion') }}
         </span>
@@ -262,14 +99,23 @@ const lastFailedInstall = computed(() => {
       </div>
 
       <template v-if="latestVersion && latestVersion !== currentVersion">
-        <span v-if="!embedded" class="text-gray-400 dark:text-gray-500">&rarr;</span>
+        <span
+          v-if="!embedded"
+          class="text-gray-400 dark:text-gray-500"
+        >
+          &rarr;
+        </span>
         <div class="flex items-center gap-2">
           <span class="text-xs text-gray-500 dark:text-gray-400">
             {{ $t('settings.update.latestVersion') }}
           </span>
           <span
             class="font-mono text-sm font-semibold"
-            :class="hasUpdate ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-900 dark:text-gray-100'"
+            :class="
+              hasUpdate
+                ? 'text-emerald-600 dark:text-emerald-400'
+                : 'text-gray-900 dark:text-gray-100'
+            "
           >
             {{ latestVersion }}
           </span>
@@ -283,7 +129,10 @@ const lastFailedInstall = computed(() => {
         an operator who would rather run opkg by hand. Elsewhere only the
         prepare-and-copy path is offered.
       -->
-      <div v-if="canUpdate && isOpkgManaged && canInstallPackage" class="ml-auto flex items-center gap-2">
+      <div
+        v-if="canUpdate && isOpkgManaged && canInstallPackage"
+        class="ml-auto flex items-center gap-2"
+      >
         <button
           @click="runPrepare"
           :title="$t('settings.update.opkg.downloadOnlyHint')"
@@ -311,7 +160,13 @@ const lastFailedInstall = computed(() => {
         class="ml-auto flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-control hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
       >
         <ArrowDownTrayIcon class="h-4 w-4" />
-        <span>{{ targetVersion ? $t('settings.update.opkg.prepareTo', { version: targetVersion }) : $t('settings.update.opkg.prepare') }}</span>
+        <span>
+          {{
+            targetVersion
+              ? $t('settings.update.opkg.prepareTo', { version: targetVersion })
+              : $t('settings.update.opkg.prepare')
+          }}
+        </span>
       </button>
       <PopConfirm
         v-else-if="canUpdate"
@@ -329,26 +184,49 @@ const lastFailedInstall = computed(() => {
     </div>
 
     <!-- How an update works on this host. -->
-    <p v-if="isOpkgManaged" class="text-sm text-gray-500 dark:text-gray-400 mb-3">
-      {{ $t(canInstallPackage ? 'settings.update.opkg.managedAuto' : 'settings.update.opkg.managed', { arch: selfUpdate.architecture || '?' }) }}
+    <p
+      v-if="isOpkgManaged"
+      class="text-sm text-gray-500 dark:text-gray-400 mb-3"
+    >
+      {{
+        $t(
+          canInstallPackage ? 'settings.update.opkg.managedAuto' : 'settings.update.opkg.managed',
+          { arch: selfUpdate.architecture || '?' },
+        )
+      }}
     </p>
 
     <!-- Status line -->
-    <p v-if="status?.check_error" class="text-sm text-amber-600 dark:text-amber-400 mb-3">
+    <p
+      v-if="status?.check_error"
+      class="text-sm text-amber-600 dark:text-amber-400 mb-3"
+    >
       {{ $t('settings.update.checkFailed', { error: status.check_error }) }}
     </p>
-    <p v-else-if="!status?.current_known" class="text-sm text-gray-500 dark:text-gray-400 mb-3">
+    <p
+      v-else-if="!status?.current_known"
+      class="text-sm text-gray-500 dark:text-gray-400 mb-3"
+    >
       {{ $t('settings.update.devBuild') }}
     </p>
-    <p v-else-if="hasUpdate" class="text-sm text-emerald-600 dark:text-emerald-400 mb-3">
+    <p
+      v-else-if="hasUpdate"
+      class="text-sm text-emerald-600 dark:text-emerald-400 mb-3"
+    >
       {{ $t('settings.update.updateAvailable') }}
     </p>
-    <p v-else class="text-sm text-gray-500 dark:text-gray-400 mb-3">
+    <p
+      v-else
+      class="text-sm text-gray-500 dark:text-gray-400 mb-3"
+    >
       {{ $t('settings.update.upToDate') }}
     </p>
 
     <!-- Version picker -->
-    <div v-if="!busy" class="flex flex-wrap items-end gap-3">
+    <div
+      v-if="!busy"
+      class="flex flex-wrap items-end gap-3"
+    >
       <div class="w-full max-w-sm">
         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
           {{ $t('settings.update.chooseVersion') }}
@@ -370,15 +248,25 @@ const lastFailedInstall = computed(() => {
             ref="githubTrigger"
             type="button"
             class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control transition-colors hover:bg-primary-500/10 focus-visible:outline-2 focus-visible:outline-primary-500"
-            :class="releases.length ? 'text-gray-500 dark:text-gray-400' : 'text-amber-700 dark:text-amber-400'"
+            :class="
+              releases.length
+                ? 'text-gray-500 dark:text-gray-400'
+                : 'text-amber-700 dark:text-amber-400'
+            "
             :title="githubHelp"
             :aria-label="githubHelp"
             aria-haspopup="dialog"
             :aria-expanded="showGitHubAuth"
             @click="showGitHubAuth = true"
           >
-            <InformationCircleIcon v-if="releases.length" class="h-5 w-5" />
-            <QuestionMarkCircleIcon v-else class="h-5 w-5" />
+            <InformationCircleIcon
+              v-if="releases.length"
+              class="h-5 w-5"
+            />
+            <QuestionMarkCircleIcon
+              v-else
+              class="h-5 w-5"
+            />
           </button>
         </div>
       </div>
@@ -389,7 +277,10 @@ const lastFailedInstall = computed(() => {
         class="flex items-center gap-1 px-2 py-2 text-sm text-primary-600 dark:text-primary-400 hover:underline cursor-pointer"
       >
         <span>{{ $t('settings.update.releaseNotes') }}</span>
-        <ChevronDownIcon class="h-4 w-4 transition-transform" :class="{ 'rotate-180': showNotes }" />
+        <ChevronDownIcon
+          class="h-4 w-4 transition-transform"
+          :class="{ 'rotate-180': showNotes }"
+        />
       </button>
     </div>
 
@@ -403,10 +294,14 @@ const lastFailedInstall = computed(() => {
     <pre
       v-if="showNotes && selectedNotes && !busy"
       class="mt-3 max-h-64 overflow-auto rounded-control bg-gray-50 dark:bg-gray-900 p-3 text-xs whitespace-pre-wrap text-gray-700 dark:text-gray-300"
-    >{{ selectedNotes }}</pre>
+      >{{ selectedNotes }}</pre
+    >
 
     <!-- Progress -->
-    <div v-if="busy" class="mt-2">
+    <div
+      v-if="busy"
+      class="mt-2"
+    >
       <div class="flex items-center justify-between mb-1.5">
         <span class="text-sm text-gray-700 dark:text-gray-300">{{ progressLabel }}</span>
         <span class="text-xs font-mono text-gray-500 dark:text-gray-400">{{ progress }}%</span>
@@ -418,7 +313,10 @@ const lastFailedInstall = computed(() => {
           :style="{ width: `${progress}%` }"
         ></div>
       </div>
-      <p v-if="task?.to_version" class="mt-1.5 text-xs text-gray-500 dark:text-gray-400 font-mono">
+      <p
+        v-if="task?.to_version"
+        class="mt-1.5 text-xs text-gray-500 dark:text-gray-400 font-mono"
+      >
         {{ task.from_version }} &rarr; {{ task.to_version }}
       </p>
     </div>
@@ -437,7 +335,12 @@ const lastFailedInstall = computed(() => {
       <p class="mt-1 text-xs text-emerald-700 dark:text-emerald-400">
         {{ plan.architecture }} · {{ formatSize(plan.size_bytes) }} ·
         <span v-if="plan.verified">{{ $t('settings.update.opkg.verified') }}</span>
-        <span v-else class="text-amber-700 dark:text-amber-400">{{ $t('settings.update.opkg.unverified') }}</span>
+        <span
+          v-else
+          class="text-amber-700 dark:text-amber-400"
+        >
+          {{ $t('settings.update.opkg.unverified') }}
+        </span>
       </p>
 
       <!-- Not offered for an unverified package: nobody reads the warning
@@ -456,13 +359,20 @@ const lastFailedInstall = computed(() => {
       </PopConfirm>
 
       <p class="mt-3 text-xs font-medium text-gray-700 dark:text-gray-300">
-        {{ $t(canInstallPackage && plan.verified ? 'settings.update.opkg.orRunThis' : 'settings.update.opkg.runThis') }}
+        {{
+          $t(
+            canInstallPackage && plan.verified
+              ? 'settings.update.opkg.orRunThis'
+              : 'settings.update.opkg.runThis',
+          )
+        }}
       </p>
       <div class="mt-1 flex items-stretch gap-2">
         <code
           class="flex-1 min-w-0 overflow-x-auto rounded-control bg-gray-900 dark:bg-black px-3 py-2 text-xs text-gray-100 whitespace-pre"
-          >{{ plan.command }}</code
         >
+          {{ plan.command }}
+        </code>
         <button
           @click="copyCommand(plan.command)"
           class="flex-shrink-0 px-2.5 rounded-control border border-gray-300 dark:border-gray-600 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer"
@@ -479,13 +389,16 @@ const lastFailedInstall = computed(() => {
         <div class="mt-1 flex items-stretch gap-2">
           <code
             class="flex-1 min-w-0 overflow-x-auto rounded-control bg-gray-900 dark:bg-black px-3 py-2 text-xs text-gray-100 whitespace-pre"
-            >{{ plan.feed_command }}</code
           >
+            {{ plan.feed_command }}
+          </code>
           <button
             @click="copyCommand(plan.feed_command)"
             class="flex-shrink-0 px-2.5 rounded-control border border-gray-300 dark:border-gray-600 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer"
           >
-            {{ copied === plan.feed_command ? $t('settings.update.opkg.copied') : $t('common.copy') }}
+            {{
+              copied === plan.feed_command ? $t('settings.update.opkg.copied') : $t('common.copy')
+            }}
           </button>
         </div>
       </template>
@@ -509,7 +422,8 @@ const lastFailedInstall = computed(() => {
       <pre
         v-if="lastFailedInstall.log_tail"
         class="mt-2 max-h-48 overflow-auto rounded-control bg-gray-900 dark:bg-black p-2 text-xs text-gray-100 whitespace-pre-wrap"
-      >{{ lastFailedInstall.log_tail }}</pre>
+        >{{ lastFailedInstall.log_tail }}</pre
+      >
     </div>
 
     <!-- Failure -->
@@ -520,7 +434,9 @@ const lastFailedInstall = computed(() => {
       <p class="text-sm font-medium text-red-700 dark:text-red-300">
         {{ $t('settings.update.progress.failed') }}
       </p>
-      <p class="mt-1 text-xs text-red-600 dark:text-red-400 break-words whitespace-pre-wrap">{{ errorMessage }}</p>
+      <p class="mt-1 text-xs text-red-600 dark:text-red-400 break-words whitespace-pre-wrap">
+        {{ errorMessage }}
+      </p>
       <button
         @click="reset"
         class="mt-2 px-3 py-1.5 text-xs font-medium text-red-700 dark:text-red-300 border border-red-300 dark:border-red-800 rounded-control hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors cursor-pointer"

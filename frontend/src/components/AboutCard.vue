@@ -46,7 +46,6 @@ const layoutOptions: { value: LayoutOverride; label: string }[] = [
 
 const buildVersion = __APP_VERSION__
 
-
 onMounted(async () => {
   try {
     info.value = await systemService.getInfo()
@@ -138,8 +137,18 @@ const rows = computed(() => {
     { key: 'singBox', label: t('settings.about.singBox'), value: singBoxVersion.value, mono: true },
     { key: 'platform', label: t('settings.about.platform'), value: platform.value, mono: false },
     { key: 'arch', label: t('settings.about.architecture'), value: architecture.value, mono: true },
-    { key: 'kernel', label: t('settings.about.kernel'), value: info.value?.kernel ?? '', mono: true },
-    { key: 'hostname', label: t('settings.about.hostname'), value: info.value?.hostname ?? '', mono: true },
+    {
+      key: 'kernel',
+      label: t('settings.about.kernel'),
+      value: info.value?.kernel ?? '',
+      mono: true,
+    },
+    {
+      key: 'hostname',
+      label: t('settings.about.hostname'),
+      value: info.value?.hostname ?? '',
+      mono: true,
+    },
     {
       key: 'serviceBackend',
       label: t('settings.about.serviceBackend'),
@@ -165,7 +174,12 @@ const rows = computed(() => {
         :title="PROJECT_URL"
       >
         <!-- GitHub mark (simple-icons, CC0). Heroicons has no brand icons. -->
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <svg
+          class="h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+        >
           <path
             d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"
           />
@@ -175,7 +189,10 @@ const rows = computed(() => {
     </div>
 
     <!-- Host + version facts -->
-    <div v-if="loading" class="h-10 flex items-center">
+    <div
+      v-if="loading"
+      class="h-10 flex items-center"
+    >
       <div class="animate-spin rounded-pill h-5 w-5 border-b-2 border-primary-600"></div>
     </div>
     <!--
@@ -183,8 +200,15 @@ const rows = computed(() => {
       tried and rejected: the card sits in a grid column roughly 460px wide, so
       halving it truncates hostnames and long kernel strings.
     -->
-    <dl v-else class="space-y-2">
-      <div v-for="row in rows" :key="row.key" class="flex items-baseline justify-between gap-4 min-w-0">
+    <dl
+      v-else
+      class="space-y-2"
+    >
+      <div
+        v-for="row in rows"
+        :key="row.key"
+        class="flex items-baseline justify-between gap-4 min-w-0"
+      >
         <dt class="text-sm text-gray-500 dark:text-gray-400 flex-shrink-0">{{ row.label }}</dt>
         <dd
           class="text-sm text-gray-900 dark:text-gray-100 truncate text-right"
@@ -197,7 +221,10 @@ const rows = computed(() => {
     </dl>
 
     <!-- Storage — dropped entirely when the host reports no filesystems. -->
-    <StorageUsage v-if="!loading" :disks="info?.disks ?? []" />
+    <StorageUsage
+      v-if="!loading"
+      :disks="info?.disks ?? []"
+    />
 
     <!--
       Report a bug. Lives in this card because this card IS the report's
@@ -208,11 +235,16 @@ const rows = computed(() => {
       "Copy" covers what the link cannot: adding the same block to an issue
       that already exists, or to a chat.
     -->
-    <div v-if="!loading" class="mt-5 pt-5 border-t border-gray-200 dark:border-gray-700">
+    <div
+      v-if="!loading"
+      class="mt-5 pt-5 border-t border-gray-200 dark:border-gray-700"
+    >
       <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-1">
         {{ $t('settings.about.report.title') }}
       </h4>
-      <p class="text-sm text-gray-500 dark:text-gray-400 mb-3">{{ $t('settings.about.report.desc') }}</p>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mb-3">
+        {{ $t('settings.about.report.desc') }}
+      </p>
       <div class="flex flex-wrap gap-2">
         <a
           :href="reportUrl"
@@ -239,21 +271,30 @@ const rows = computed(() => {
       <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-1">
         {{ $t('settings.language.title') }}
       </h4>
-      <p class="text-sm text-gray-500 dark:text-gray-400 mb-3">{{ $t('settings.language.desc') }}</p>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mb-3">
+        {{ $t('settings.language.desc') }}
+      </p>
       <LanguageSwitcher variant="full" />
     </div>
 
     <!-- Navigation preference -->
     <div class="mt-5 pt-5 border-t border-gray-200 dark:border-gray-700">
       <div class="flex items-center gap-2 mb-1">
-        <h4 id="navigation-layout-label" class="text-sm font-semibold text-gray-900 dark:text-gray-100">
+        <h4
+          id="navigation-layout-label"
+          class="text-sm font-semibold text-gray-900 dark:text-gray-100"
+        >
           {{ $t('settings.about.layout.title') }}
         </h4>
       </div>
       <p class="text-sm text-gray-500 dark:text-gray-400 mb-3">
         {{ $t('settings.about.layout.desc') }}
       </p>
-      <div role="group" aria-labelledby="navigation-layout-label" class="inline-flex rounded-control border border-gray-300 dark:border-gray-600 overflow-hidden">
+      <div
+        role="group"
+        aria-labelledby="navigation-layout-label"
+        class="inline-flex rounded-control border border-gray-300 dark:border-gray-600 overflow-hidden"
+      >
         <button
           v-for="option in layoutOptions"
           :key="option.value"
@@ -275,6 +316,5 @@ const rows = computed(() => {
     <div class="mt-5 pt-5 border-t border-gray-200 dark:border-gray-700">
       <AppUpdateCard embedded />
     </div>
-
   </div>
 </template>

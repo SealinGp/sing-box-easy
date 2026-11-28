@@ -31,9 +31,7 @@ function browserClipboardWriters(): ClipboardWriters {
   const clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard
 
   return {
-    modern: clipboard?.writeText
-      ? (text) => clipboard.writeText(text)
-      : undefined,
+    modern: clipboard?.writeText ? (text) => clipboard.writeText(text) : undefined,
     legacy: legacyCopy,
   }
 }
