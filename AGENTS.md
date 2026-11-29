@@ -14,11 +14,50 @@ This repository contains a Go backend and a Vue 3 frontend for managing sing-box
 - `cd frontend && bun run dev`: start the Vite development server.
 - `cd frontend && bun run build`: type-check with `vue-tsc` and build the frontend bundle.
 - `cd frontend && bun run preview`: preview the production frontend build.
+- `cd frontend && bun test`: run frontend tests.
+- `cd frontend && bun run format:check`: check source and Vite configuration formatting.
+- `cd frontend && bun run format`: apply the repository's Prettier configuration.
 
 The frontend uses **bun**, not npm — `bun.lock` is the lockfile and there is no
 `package-lock.json`. Do not run `npm`/`npx`/`yarn`/`pnpm` here.
 
 ## Coding Style & Naming Conventions
+
+### Frontend styling and readability (required)
+
+- Use Tailwind utilities for layout, spacing, typography, color, borders,
+  responsive states and ordinary interactions. Do not add handwritten CSS or
+  inline styles that duplicate available utilities. Prefer existing semantic
+  tokens such as `bg-bg-secondary`, `text-text-primary` and `border-border` over
+  repeated literal colors; use the shared spacing and radius scales where possible.
+- Reuse shared components and interaction composables before creating another
+  implementation. Keep genuinely shared selectors in the existing style modules;
+  use Tailwind `@apply` for their utility-based declarations. Do not move all
+  component styles into a new stylesheet merely to avoid utility classes.
+- Custom CSS is appropriate for theme tokens, keyframes, third-party integration
+  and behavior utilities cannot express clearly. Runtime measurements, chart
+  coordinates and user-controlled dimensions may use bound styles or CSS custom
+  properties. Keep these exceptions narrow and explain non-obvious constraints.
+- Keep theme registration in `frontend/src/style.css` and its imported token
+  definitions. Use `@reference` only for independently compiled styles that need
+  access to utilities; do not redundantly reference the theme from files already
+  imported by the main stylesheet. Verify default and dark theme variables in
+  the production build after changing style imports.
+- Follow `frontend/.prettierrc.json` and `.prettierignore`. Write readable,
+  expanded templates and control flow: separate attributes, statements and
+  logical sections instead of packing a component or handler onto one line.
+  Do not compress formatting to satisfy the 500-line limit. Extract substantial
+  template event logic into named functions; avoid multi-statement inline handlers.
+- Keep Vue templates focused on rendering. Extract cohesive state and lifecycle
+  logic into typed composables and reusable UI into components with explicit
+  props and emits. Preserve state ownership, draft lifetime, DOM refs and cleanup
+  behavior when splitting a component.
+- Keep Tailwind class names statically discoverable. Use complete literal class
+  alternatives rather than constructing utility names from string fragments.
+  Keep dynamic values in CSS variables where appropriate.
+- For Vite chunk rules, match dependency package boundaries inside `node_modules`;
+  never classify application `.vue` files by a broad substring such as `vue`.
+  Check production navigation and lazy-loaded pages after changing bundling.
 
 ### File size and reusable design (required)
 
@@ -84,7 +123,20 @@ Format Go code with `gofmt`; keep package names short, lowercase, and domain-foc
 
 ## Testing Guidelines
 
-The backend uses Go's standard `testing` package. Add focused tests for config mutation, subscriptions, node rules, routes, and storage behavior when changing those areas. Run `go test ./...` before submitting backend changes. No dedicated frontend test runner is configured; rely on `npm run build` for TypeScript and production-build validation, and manually verify affected UI flows in Vite.
+The backend uses Go's standard `testing` package. Add focused tests for config mutation, subscriptions, node rules, routes, and storage behavior when changing those areas. Run `go test ./...` before submitting backend changes.
+
+For frontend changes, run `bun test`, `bun run format:check` and `bun run build`
+from `frontend/`. Add focused behavior tests when changing state or data handling.
+Review the diff for unintended behavior changes, especially after extraction or
+bulk formatting, and fix review findings before delivery. Check physical line
+counts of changed non-test code files and run `git diff --check`.
+
+Manually exercise affected flows in the browser. Shared styling or bundling
+changes also require production-preview checks: light and dark themes, narrow
+and wide layouts, keyboard focus, reduced motion, loading/empty/error states and
+layout overflow. For tables, verify sticky headers, scrolling and row actions;
+for animation, verify interruption and reduced motion. Report what was actually
+verified and any remaining limitations; a successful build alone is not UI QA.
 
 ## Commit & Pull Request Guidelines
 
