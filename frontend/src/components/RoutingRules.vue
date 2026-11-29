@@ -17,6 +17,7 @@ const {
   loading,
   submitting,
   formError,
+  outboundsLoading,
   rules,
   coreCapabilities,
   editingRule,
@@ -277,7 +278,7 @@ const {
         <Button
           :label="editingRule ? $t('common.update') : $t('common.add')"
           :loading="submitting"
-          :disabled="submitting"
+          :disabled="submitting || (currentAction === 'route' && outboundsLoading)"
           @click="editingRule ? submitUpdateRule() : submitAddRule()"
         />
       </template>

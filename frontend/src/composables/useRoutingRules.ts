@@ -2,6 +2,7 @@ import { configSnapshot } from '../utils/configSnapshot'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue'
+import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { normalizeRouteRule, copyRouteRule } from '../utils/routeRuleDraft'
 import {
@@ -13,8 +14,9 @@ import {
   isTerminalAction,
   type RouteRuleActionTypeName,
 } from '../schemas/routeRuleActionFields'
-import type { RouteRule, Outbound, EndpointRef, CoreInfo } from '../types/api'
-import { routeService, outboundService, configService } from '../services'
+import type { RouteRule, CoreInfo } from '../types/api'
+import { routeService, configService } from '../services'
+import { useOutboundsStore } from '../stores/outbounds'
 import { useDragReorder } from './useDragReorder'
 import { routeRuleOutcome } from '../utils/routeRulePresentation'
 
@@ -28,8 +30,8 @@ export function useRoutingRules() {
   const submitting = ref(false)
   const formError = ref('')
   const rules = ref<RouteRule[]>([])
-  const outbounds = ref<Outbound[]>([])
-  const endpoints = ref<EndpointRef[]>([])
+  const outboundsStore = useOutboundsStore()
+  const { outbounds, endpoints, loading: outboundsLoading } = storeToRefs(outboundsStore)
 
   /**
    * What the installed sing-box can decode, from `GET /core` — computed on the
@@ -92,16 +94,6 @@ export function useRoutingRules() {
       })
     } finally {
       loading.value = false
-    }
-  }
-
-  const fetchOutbounds = async () => {
-    try {
-      const { data } = await outboundService.getOutbounds()
-      outbounds.value = data.outbounds || []
-      endpoints.value = data.endpoints || []
-    } catch (err: any) {
-      console.error('Failed to fetch outbounds:', err)
     }
   }
 
@@ -313,7 +305,14 @@ export function useRoutingRules() {
   })
 
   watch(dialogVisible, (visible) => {
-    if (visible) formError.value = ''
+    if (!visible) return
+    formError.value = ''
+    // Applying node rules can rebuild Selector groups while this page is open.
+    // Refresh the same store used by the picker and by save validation.
+    void outboundsStore.fetchOutbounds().catch((err: unknown) => {
+      if (dialogVisible.value)
+        formError.value = err instanceof Error ? err.message : t('common.error')
+    })
   })
 
   // Functions
@@ -336,6 +335,7 @@ export function useRoutingRules() {
    * Returns false and shows the reason when the rule cannot be saved.
    */
   function guardAction(rule: RouteRule): boolean {
+    if (outboundsLoading.value && (rule.action || 'route') === 'route') return false
     const invalid = validateRouteRuleAction(
       rule as Record<string, unknown>,
       knownOutboundTags.value,
@@ -428,7 +428,6 @@ export function useRoutingRules() {
   // Load data on mount
   onMounted(() => {
     fetchRouteRules()
-    fetchOutbounds()
     fetchCoreCapabilities()
     consumeSeedFromQuery()
   })
@@ -436,6 +435,7 @@ export function useRoutingRules() {
     loading,
     submitting,
     formError,
+    outboundsLoading,
     rules,
     coreCapabilities,
     editingRule,

@@ -55,7 +55,7 @@ const { t } = useI18n()
  * until the next validate.
  */
 const outboundsStore = useOutboundsStore()
-const { outbounds, endpoints } = storeToRefs(outboundsStore)
+const { outbounds, endpoints, loading: outboundsLoading } = storeToRefs(outboundsStore)
 
 /**
  * DNS server tags for a rule's `server`. Same contract as the outbound store
@@ -71,7 +71,7 @@ const { ruleSets } = storeToRefs(routeStore)
 onMounted(() => {
   const wantsOutbounds =
     props.field.control === 'outbound' || props.field.control === 'outbound-list'
-  if (wantsOutbounds && outbounds.value.length === 0) {
+  if (wantsOutbounds && outbounds.value.length === 0 && !outboundsLoading.value) {
     outboundsStore.fetchOutbounds().catch(() => {
       // Non-fatal: the picker falls back to whatever the record already holds.
     })
@@ -362,6 +362,7 @@ function onNumber(raw: string | number) {
     filter
     :filterPlaceholder="t('route.rules.placeholders.outboundSearch')"
     :emptyFilterMessage="t('route.rules.outboundNoMatch')"
+    :loading="outboundsLoading"
     :disabled="disabled"
     @update:modelValue="(v: unknown) => emit('change', v === '' ? undefined : v)"
   />
