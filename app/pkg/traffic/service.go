@@ -25,6 +25,7 @@ func (s *Service) Prepare(filter Filter) (*Stream, error) {
 	filter.Host = strings.TrimSpace(filter.Host)
 	return &Stream{client, filter}, nil
 }
+
 func (s *Stream) Run(ctx context.Context, emit func(*Frame) error) error {
 	err := Run(ctx, s.client, Options{Filter: s.filter}, emit)
 	if err == nil || errors.Is(err, context.Canceled) {

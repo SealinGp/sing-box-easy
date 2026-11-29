@@ -14,6 +14,7 @@ func (h *Handler) GetTrafficPolicies(ctx context.Context, c *app.RequestContext)
 	}
 	respOK(ctx, c, out)
 }
+
 func (h *Handler) PlanTrafficPolicies(ctx context.Context, c *app.RequestContext) {
 	var cmd trafficpolicy.Command
 	if err := c.Bind(&cmd); err != nil {
@@ -27,6 +28,7 @@ func (h *Handler) PlanTrafficPolicies(ctx context.Context, c *app.RequestContext
 	}
 	respOK(ctx, c, out)
 }
+
 func (h *Handler) CommitTrafficPolicies(ctx context.Context, c *app.RequestContext) {
 	var cmd trafficpolicy.Command
 	if err := c.Bind(&cmd); err != nil {
@@ -39,6 +41,7 @@ func (h *Handler) CommitTrafficPolicies(ctx context.Context, c *app.RequestConte
 	}
 	respOK(ctx, c, map[string]any{"saved": true, "restart_required": true})
 }
+
 func (h *Handler) TrafficPolicyImpact(ctx context.Context, c *app.RequestContext) {
 	out, err := h.trafficPolicies.ImpactPlan(ctx, c.Request.Body())
 	if err != nil {

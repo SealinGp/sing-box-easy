@@ -18,6 +18,7 @@ func Parse(body []byte) ([]*node.SubNode, error) {
 	}
 	return ParsePlain(body)
 }
+
 func ParsePlain(body []byte) ([]*node.SubNode, error) {
 	if clash.Detect(body) {
 		nodes, _, err := clash.Parse(body)
@@ -28,6 +29,7 @@ func ParsePlain(body []byte) ([]*node.SubNode, error) {
 	}
 	return nil, fmt.Errorf("body is neither base64, a clash profile, nor a uri list")
 }
+
 func ParseLines(body []byte) []*node.SubNode {
 	var sub_nodes []*node.SubNode
 	scanner := bufio.NewScanner(bytes.NewReader(body))

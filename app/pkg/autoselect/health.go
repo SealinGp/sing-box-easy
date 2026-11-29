@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"sort"
-	"strings"
 	"sync"
 	"time"
 
@@ -25,7 +24,15 @@ func (m *Manager) probe(ctx context.Context, runtime Runtime, tag string) (int, 
 	if store, ok := m.history.(interface {
 		RecordBatch([]nodehistory.Measurement) error
 	}); ok {
-		err = store.RecordBatch([]nodehistory.Measurement{{Tag: tag, SubID: nodehistory.SubscriptionID(tag), TestURL: clashapi.DefaultDelayURL, Source: "auto-selection", At: time.Now(), Delay: delay, Success: delay > 0}})
+		err = store.RecordBatch([]nodehistory.Measurement{{
+			Tag:     tag,
+			SubID:   nodehistory.SubscriptionID(tag),
+			TestURL: clashapi.DefaultDelayURL,
+			Source:  "auto-selection",
+			At:      time.Now(),
+			Delay:   delay,
+			Success: delay > 0,
+		}})
 		if err != nil {
 			return 0, err
 		}
@@ -33,7 +40,18 @@ func (m *Manager) probe(ctx context.Context, runtime Runtime, tag string) (int, 
 	return delay, nil
 }
 
-func (m *Manager) chooseLive(ctx context.Context, runtime Runtime, group clashapi.Proxy, list []clashapi.Proxy, history map[string][]nodehistory.Point, rules settings.NodeQuality, now time.Time, maxAge time.Duration) (string, string, error) {
+// chooseLive separates emergency failover from performance switches. A healthy
+// incumbent can only be replaced after confirmation on a later check.
+func (m *Manager) chooseLive(
+	ctx context.Context,
+	runtime Runtime,
+	group clashapi.Proxy,
+	list []clashapi.Proxy,
+	history map[string][]nodehistory.Point,
+	rules settings.NodeQuality,
+	now time.Time,
+	maxAge time.Duration,
+) (string, string, error) {
 	current, err := m.probe(ctx, runtime, group.Now)
 	if err != nil {
 		return "", "", err
@@ -48,11 +66,13 @@ func (m *Manager) chooseLive(ctx context.Context, runtime Runtime, group clashap
 		delete(m.pending, group.Name)
 		return m.failover(ctx, runtime, group, list)
 	}
+
 	selected, reason := Decide(group, list, history, rules, now, maxAge)
 	if !isSwitch(reason) {
 		delete(m.pending, group.Name)
 		return group.Now, reason, nil
 	}
+
 	state := m.state(group.Name)
 	if now.Sub(state.LastSwitched) < 5*time.Minute {
 		return group.Now, "cooldown", nil
@@ -61,18 +81,20 @@ func (m *Manager) chooseLive(ctx context.Context, runtime Runtime, group clashap
 		m.pending[group.Name] = selected
 		return group.Now, "confirming", nil
 	}
+
 	delay, err := m.probe(ctx, runtime, selected)
 	if err != nil {
 		return "", "", err
 	}
 	delete(m.pending, group.Name)
+	// Require both an absolute and a relative improvement to reduce churn.
 	if delay <= 0 || current-delay < 50 || delay*100 > current*80 {
 		return group.Now, "no_improvement", nil
 	}
 	return selected, reason, nil
 }
 
-// Probe members concurrently with a bounded fan-out. A fresh successful result
+// failover probes members concurrently with a bounded fan-out. A fresh successful result
 // allows emergency recovery even when a node has insufficient or stale history.
 func (m *Manager) failover(ctx context.Context, runtime Runtime, group clashapi.Proxy, list []clashapi.Proxy) (string, string, error) {
 	members := map[string]bool{}
@@ -89,11 +111,7 @@ func (m *Manager) failover(ctx context.Context, runtime Runtime, group clashapi.
 	var results []result
 	var failure error
 	for _, p := range list {
-		if !members[p.Name] || p.Name == group.Now || len(p.All) > 0 {
-			continue
-		}
-		switch strings.ToLower(p.Type) {
-		case "", "selector", "urltest", "fallback", "direct", "reject", "block", "dns":
+		if !members[p.Name] || p.Name == group.Now || !isCandidateProxy(p) {
 			continue
 		}
 		select {

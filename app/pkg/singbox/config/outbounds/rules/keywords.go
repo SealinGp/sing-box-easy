@@ -17,19 +17,67 @@ type KeywordEntry struct {
 // does not matter (OR semantics). Curated to avoid obvious collisions (e.g. KR
 // uses "韩国/한국/korea", not a bare 2-letter token that would over-match).
 var keywordCatalog = []KeywordEntry{
-	{Code: "HK", Label: "Hong Kong", Synonyms: []string{"香港", "港", "hong kong", "hongkong", "hk", "🇭🇰"}},
-	{Code: "TW", Label: "Taiwan", Synonyms: []string{"台湾", "臺灣", "台灣", "taiwan", "tw", "🇹🇼"}},
-	{Code: "JP", Label: "Japan", Synonyms: []string{"日本", "东京", "大阪", "japan", "tokyo", "osaka", "jp", "🇯🇵"}},
-	{Code: "KR", Label: "South Korea", Synonyms: []string{"韩国", "韓國", "한국", "首尔", "korea", "seoul", "kr", "🇰🇷"}},
-	{Code: "SG", Label: "Singapore", Synonyms: []string{"新加坡", "狮城", "singapore", "sg", "🇸🇬"}},
-	{Code: "US", Label: "United States", Synonyms: []string{"美国", "美國", "united states", "usa", "us", "america", "🇺🇸"}},
+	{
+		Code:     "HK",
+		Label:    "Hong Kong",
+		Synonyms: []string{"香港", "港", "hong kong", "hongkong", "hk", "🇭🇰"},
+	},
+	{
+		Code:     "TW",
+		Label:    "Taiwan",
+		Synonyms: []string{"台湾", "臺灣", "台灣", "taiwan", "tw", "🇹🇼"},
+	},
+	{
+		Code:     "JP",
+		Label:    "Japan",
+		Synonyms: []string{"日本", "东京", "大阪", "japan", "tokyo", "osaka", "jp", "🇯🇵"},
+	},
+	{
+		Code:     "KR",
+		Label:    "South Korea",
+		Synonyms: []string{"韩国", "韓國", "한국", "首尔", "korea", "seoul", "kr", "🇰🇷"},
+	},
+	{
+		Code:     "SG",
+		Label:    "Singapore",
+		Synonyms: []string{"新加坡", "狮城", "singapore", "sg", "🇸🇬"},
+	},
+	{
+		Code:     "US",
+		Label:    "United States",
+		Synonyms: []string{"美国", "美國", "united states", "usa", "us", "america", "🇺🇸"},
+	},
 	{Code: "CA", Label: "Canada", Synonyms: []string{"加拿大", "canada", "ca", "🇨🇦"}},
-	{Code: "UK", Label: "United Kingdom", Synonyms: []string{"英国", "英國", "united kingdom", "britain", "england", "uk", "gb", "🇬🇧"}},
-	{Code: "DE", Label: "Germany", Synonyms: []string{"德国", "德國", "germany", "frankfurt", "de", "🇩🇪"}},
-	{Code: "FR", Label: "France", Synonyms: []string{"法国", "法國", "france", "paris", "fr", "🇫🇷"}},
-	{Code: "NL", Label: "Netherlands", Synonyms: []string{"荷兰", "荷蘭", "netherlands", "nl", "🇳🇱"}},
-	{Code: "RU", Label: "Russia", Synonyms: []string{"俄罗斯", "俄羅斯", "russia", "moscow", "ru", "🇷🇺"}},
-	{Code: "AU", Label: "Australia", Synonyms: []string{"澳大利亚", "澳洲", "australia", "sydney", "au", "🇦🇺"}},
+	{
+		Code:     "UK",
+		Label:    "United Kingdom",
+		Synonyms: []string{"英国", "英國", "united kingdom", "britain", "england", "uk", "gb", "🇬🇧"},
+	},
+	{
+		Code:     "DE",
+		Label:    "Germany",
+		Synonyms: []string{"德国", "德國", "germany", "frankfurt", "de", "🇩🇪"},
+	},
+	{
+		Code:     "FR",
+		Label:    "France",
+		Synonyms: []string{"法国", "法國", "france", "paris", "fr", "🇫🇷"},
+	},
+	{
+		Code:     "NL",
+		Label:    "Netherlands",
+		Synonyms: []string{"荷兰", "荷蘭", "netherlands", "nl", "🇳🇱"},
+	},
+	{
+		Code:     "RU",
+		Label:    "Russia",
+		Synonyms: []string{"俄罗斯", "俄羅斯", "russia", "moscow", "ru", "🇷🇺"},
+	},
+	{
+		Code:     "AU",
+		Label:    "Australia",
+		Synonyms: []string{"澳大利亚", "澳洲", "australia", "sydney", "au", "🇦🇺"},
+	},
 	{Code: "IN", Label: "India", Synonyms: []string{"印度", "india", "mumbai", "in", "🇮🇳"}},
 }
 

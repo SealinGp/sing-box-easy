@@ -210,9 +210,11 @@ type byDown struct {
 	swap func(int, int)
 }
 
-func (b *byDown) Len() int           { return b.n }
+func (b *byDown) Len() int { return b.n }
+
 func (b *byDown) Less(i, j int) bool { return b.down(i) > b.down(j) }
-func (b *byDown) Swap(i, j int)      { b.swap(i, j) }
+
+func (b *byDown) Swap(i, j int) { b.swap(i, j) }
 
 // classifyRule decides which rule row a connection lights, and returns the key
 // the accumulator groups on.

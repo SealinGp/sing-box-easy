@@ -16,10 +16,12 @@ type RulesProvider interface {
 	ListFilters() ([]*noderules.Filter, error)
 	ListGroups() ([]*noderules.Group, error)
 }
+
 type Reconciler struct {
 	configManager *config.Manager
 	nodeRules     RulesProvider
 }
+
 type Changes struct {
 	Delete map[string]struct{}
 	Add    []config.Outbound
@@ -31,6 +33,7 @@ var errUnchanged = errors.New("outbounds unchanged")
 func NewReconciler(cm *config.Manager, rules RulesProvider) *Reconciler {
 	return &Reconciler{cm, rules}
 }
+
 func collectTags(nodes []config.Outbound) []string {
 	tags := make([]string, 0, len(nodes))
 	for _, n := range nodes {

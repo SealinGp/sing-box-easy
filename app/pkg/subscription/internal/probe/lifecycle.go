@@ -20,7 +20,13 @@ func (r *Runner) admitTarget(ctx context.Context, id string) (context.Context, f
 	ctx, cancel := context.WithCancel(ctx)
 	run := &targetRun{cancel: cancel, done: make(chan struct{})}
 	r.targetRuns[id] = run
-	return ctx, func() { r.targetsMu.Lock(); delete(r.targetRuns, id); cancel(); close(run.done); r.targetsMu.Unlock() }, nil
+	return ctx, func() {
+		r.targetsMu.Lock()
+		delete(r.targetRuns, id)
+		cancel()
+		close(run.done)
+		r.targetsMu.Unlock()
+	}, nil
 }
 
 // BeginDelete excludes new measurements and drains any publisher before history deletion.
@@ -42,4 +48,9 @@ func (r *Runner) BeginDelete(id string) {
 	delete(r.snapshots, id)
 	r.mu.Unlock()
 }
-func (r *Runner) Allow(id string) { r.targetsMu.Lock(); delete(r.blocked, id); r.targetsMu.Unlock() }
+
+func (r *Runner) Allow(id string) {
+	r.targetsMu.Lock()
+	delete(r.blocked, id)
+	r.targetsMu.Unlock()
+}

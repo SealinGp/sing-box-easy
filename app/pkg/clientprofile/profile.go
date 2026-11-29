@@ -10,18 +10,28 @@ import (
 )
 
 type Object = map[string]any
+
 type Request struct {
 	Inbound Object `json:"inbound"`
 	Server  string `json:"server"`
 	User    int    `json:"user"`
 }
+
 type Result struct {
 	Node     Object   `json:"node"`
 	Warnings []string `json:"warnings"`
 }
 
-func str(o Object, k string) string { v, _ := o[k].(string); return v }
-func object(v any) Object           { o, _ := v.(map[string]any); return o }
+func str(o Object, k string) string {
+	v, _ := o[k].(string)
+	return v
+}
+
+func object(v any) Object {
+	o, _ := v.(map[string]any)
+	return o
+}
+
 func copyFields(dst, src Object, keys ...string) {
 	for _, k := range keys {
 		if v, ok := src[k]; ok {
@@ -102,7 +112,15 @@ func Generate(r Request) (Result, error) {
 	default:
 		return Result{}, fmt.Errorf("clientExport.unsupported")
 	}
-	required := map[string][]string{"vmess": {"uuid"}, "vless": {"uuid"}, "trojan": {"password"}, "anytls": {"password"}, "tuic": {"uuid", "password"}, "hysteria2": {"password"}, "shadowsocks": {"method", "password"}}
+	required := map[string][]string{
+		"vmess":       {"uuid"},
+		"vless":       {"uuid"},
+		"trojan":      {"password"},
+		"anytls":      {"password"},
+		"tuic":        {"uuid", "password"},
+		"hysteria2":   {"password"},
+		"shadowsocks": {"method", "password"},
+	}
 	for _, key := range required[kind] {
 		if str(node, key) == "" && !(kind == "shadowsocks" && str(node, "method") == "none" && key == "password") {
 			return Result{}, fmt.Errorf("clientExport.credentialsRequired")
@@ -163,7 +181,11 @@ func clientTLS(in Object, server string) (Object, []string, error) {
 				sid, _ = ids[0].(string)
 			}
 		}
-		tls["reality"] = Object{"enabled": true, "public_key": base64.RawURLEncoding.EncodeToString(private.PublicKey().Bytes()), "short_id": sid}
+		tls["reality"] = Object{
+			"enabled":    true,
+			"public_key": base64.RawURLEncoding.EncodeToString(private.PublicKey().Bytes()),
+			"short_id":   sid,
+		}
 		tls["utls"] = Object{"enabled": true, "fingerprint": "chrome"}
 		if str(in, "server_name") == "" {
 			if host := str(object(reality["handshake"]), "server"); host != "" {

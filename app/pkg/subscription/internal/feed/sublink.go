@@ -39,6 +39,7 @@ func (l *SubLink) ListNodes(lines []string) ([]*node.SubNode, error) {
 //     where an operator tops up or renews. Passed through unvalidated; the
 //     subscription package decides what is safe to store and link.
 type FetchMeta = fetch.Meta
+
 type FetchOptions = fetch.FetchOptions
 
 const (
@@ -61,6 +62,7 @@ func (l *SubLink) ListNodesWithMeta(lines []string) ([]*node.SubNode, *FetchMeta
 func (l *SubLink) ListNodesWithMetaOpts(lines []string, opts FetchOptions) ([]*node.SubNode, *FetchMeta, error) {
 	return l.Resolve(context.Background(), lines, opts)
 }
+
 func (l *SubLink) Resolve(ctx context.Context, lines []string, opts FetchOptions) ([]*node.SubNode, *FetchMeta, error) {
 
 	nodes := make([]*node.SubNode, 0)

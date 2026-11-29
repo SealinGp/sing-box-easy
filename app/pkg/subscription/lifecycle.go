@@ -33,6 +33,7 @@ func (s *Service) ConfigureProbes(e *xorm.Engine, settings *settings.ManagerXORM
 	}
 	return nil
 }
+
 func (s *Service) StartBackground(cron string) error {
 	if store, ok := s.repository.(deletionRepository); ok {
 		ids, err := store.PendingDeletions()
@@ -53,6 +54,7 @@ func (s *Service) StartBackground(cron string) error {
 	}
 	return nil
 }
+
 func (s *Service) StopBackground() {
 	s.Stop()
 	if s.probeRunner != nil {

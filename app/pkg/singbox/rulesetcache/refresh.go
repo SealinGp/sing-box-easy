@@ -47,7 +47,10 @@ func EvictMany(path, id string, tags []string) (map[string][]byte, error) {
 
 // ContentHash ignores update timestamps and ETags when reporting a change.
 // Evict validates the record first, so this accepts only its returned bytes.
-func ContentHash(raw []byte) [32]byte { body, _ := content(raw); return sha256.Sum256(body) }
+func ContentHash(raw []byte) [32]byte {
+	body, _ := content(raw)
+	return sha256.Sum256(body)
+}
 
 func content(raw []byte) ([]byte, error) {
 	if len(raw) < 2 || raw[0] > 2 {

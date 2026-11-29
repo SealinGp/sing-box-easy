@@ -20,6 +20,7 @@ func UpdateAs(manager UserManager, actor *User, id int64, username, password, ro
 	}
 	return manager.UpdateUser(id, username, password, role)
 }
+
 func DeleteAs(manager UserManager, actor *User, id int64) error {
 	if actor == nil {
 		return ErrUnauthorized

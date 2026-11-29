@@ -44,8 +44,17 @@ func (s *Service) recoveryPlan(raw []byte, c Command) (Plan, error) {
 	for _, p := range state.Policies {
 		names = append(names, p.Name)
 	}
-	return Plan{Revision: rev, Command: c, Before: ruleView(d), After: ruleView(d), Affected: names, state: state, document: raw}, nil
+	return Plan{
+		Revision: rev,
+		Command:  c,
+		Before:   ruleView(d),
+		After:    ruleView(d),
+		Affected: names,
+		state:    state,
+		document: raw,
+	}, nil
 }
+
 func (s *Service) commitRecovery(ctx context.Context, c Command) error {
 	return s.manager.WithDocumentLock(ctx, func(doc config.ConfigDocument, _ func(config.ConfigDocument) error) error {
 		p, err := s.recoveryPlan(doc.Raw, c)

@@ -15,6 +15,7 @@ func (h *Handler) GetSettings(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) UpdateSettings(ctx context.Context, c *app.RequestContext) {
 	var req settings.UpdateSettingsCommand
 	if err := c.Bind(&req); err != nil {
@@ -28,6 +29,7 @@ func (h *Handler) UpdateSettings(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) GetSubscriptionInfoKeywords(ctx context.Context, c *app.RequestContext) {
 	result, err := h.subscriptions.GetSubscriptionInfoKeywords(ctx)
 	if err != nil {
@@ -36,6 +38,7 @@ func (h *Handler) GetSubscriptionInfoKeywords(ctx context.Context, c *app.Reques
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) UpdateSubscriptionInfoKeywords(ctx context.Context, c *app.RequestContext) {
 	var req subscription.UpdateSubscriptionInfoKeywordsCommand
 	if err := c.Bind(&req); err != nil {

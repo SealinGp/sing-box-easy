@@ -142,6 +142,7 @@ func (r *DNSRun) Close() {
 }
 
 func (r *DNSRun) Run() (*dns.Result, error) { return dns.Run(&r.cfg.Options, r.options) }
+
 func (r *DNSRun) Stream(emit func(dns.Stage, *dns.Result) error) (*dns.Result, error) {
 	return dns.RunStaged(&r.cfg.Options, r.options, emit)
 }

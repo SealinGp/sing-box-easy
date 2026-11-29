@@ -16,12 +16,14 @@ func (s *Service) ReadSection(ctx context.Context, section string) (any, error) 
 	}
 	return raw, nil
 }
+
 func (s *Service) ReplaceSection(ctx context.Context, section string, body []byte) error {
 	if err := requireJSONObject(body); err != nil {
 		return fault.New(fault.Invalid, err.Error())
 	}
 	return s.configManager.UpdateConfigSection(ctx, section, func(json.RawMessage) (json.RawMessage, error) { return cloneRaw(body), nil })
 }
+
 func (s *Service) Experimental(ctx context.Context, name string) (any, error) {
 	raw, _, err := s.configManager.GetConfigSection("experimental")
 	if err != nil {
@@ -36,6 +38,7 @@ func (s *Service) Experimental(ctx context.Context, name string) (any, error) {
 	}
 	return map[string]any{}, nil
 }
+
 func (s *Service) ReplaceExperimental(ctx context.Context, name string, body []byte) error {
 	if name == "cache_file" {
 		body = dropEmptyJSONFields(body, "rdrc_timeout")

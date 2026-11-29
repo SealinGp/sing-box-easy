@@ -12,12 +12,14 @@ import (
 type Service struct{ configManager *config.Manager }
 
 func New(manager *config.Manager) *Service { return &Service{configManager: manager} }
+
 func objectBody(body []byte) ([]byte, error) {
 	if err := requireJSONObject(body); err != nil {
 		return nil, err
 	}
 	return body, nil
 }
+
 func mutationResult(err error, message string, extra map[string]any) (any, error) {
 	if err != nil {
 		return nil, err
@@ -28,6 +30,7 @@ func mutationResult(err error, message string, extra map[string]any) (any, error
 	}
 	return data, nil
 }
+
 func bindInbound(ctx context.Context, body []byte) ([]byte, option.Inbound, error) {
 	var inbound option.Inbound
 	if err := singjson.UnmarshalContext(config.CreateContext(ctx), body, &inbound); err != nil {

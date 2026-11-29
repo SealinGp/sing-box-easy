@@ -107,7 +107,13 @@ func (s *Store) RecordBatch(values []Measurement) error {
 				return err
 			}
 		}
-		row := Sample{TargetID: target.ID, At: value.At.UnixMilli(), Delay: value.Delay, Success: value.Success, Source: value.Source}
+		row := Sample{
+			TargetID: target.ID,
+			At:       value.At.UnixMilli(),
+			Delay:    value.Delay,
+			Success:  value.Success,
+			Source:   value.Source,
+		}
 		if _, err := tx.Insert(&row); err != nil {
 			return err
 		}

@@ -13,6 +13,7 @@ func (h *Handler) GetDNS(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) UpdateDNS(ctx context.Context, c *app.RequestContext) {
 	result, err := h.configuration().UpdateDNS(ctx, c.Request.Body())
 	if err != nil {
@@ -21,6 +22,7 @@ func (h *Handler) UpdateDNS(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) GetDNSServers(ctx context.Context, c *app.RequestContext) {
 	result, err := h.configuration().GetDNSServers(ctx)
 	if err != nil {
@@ -29,6 +31,7 @@ func (h *Handler) GetDNSServers(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) GetDNSServerByTag(ctx context.Context, c *app.RequestContext) {
 	result, err := h.configuration().GetDNSServerByTag(ctx, c.Param("tag"))
 	if err != nil {
@@ -37,6 +40,7 @@ func (h *Handler) GetDNSServerByTag(ctx context.Context, c *app.RequestContext) 
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) AddDNSServer(ctx context.Context, c *app.RequestContext) {
 	result, err := h.configuration().AddDNSServer(ctx, c.Request.Body())
 	if err != nil {
@@ -45,6 +49,7 @@ func (h *Handler) AddDNSServer(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) UpdateDNSServer(ctx context.Context, c *app.RequestContext) {
 	result, err := h.configuration().UpdateDNSServer(ctx, c.Request.Body(), c.Param("tag"))
 	if err != nil {
@@ -53,6 +58,7 @@ func (h *Handler) UpdateDNSServer(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) DeleteDNSServer(ctx context.Context, c *app.RequestContext) {
 	result, err := h.configuration().DeleteDNSServer(ctx, c.Param("tag"))
 	if err != nil {
@@ -61,6 +67,7 @@ func (h *Handler) DeleteDNSServer(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) GetDNSHosts(ctx context.Context, c *app.RequestContext) {
 	result, err := h.configuration().GetDNSHosts(ctx)
 	if err != nil {
@@ -69,6 +76,7 @@ func (h *Handler) GetDNSHosts(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) UpdateDNSHosts(ctx context.Context, c *app.RequestContext) {
 	result, err := h.configuration().UpdateDNSHosts(ctx, c.Request.Body())
 	if err != nil {
@@ -77,6 +85,7 @@ func (h *Handler) UpdateDNSHosts(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) GetDNSRules(ctx context.Context, c *app.RequestContext) {
 	result, err := h.configuration().GetDNSRules(ctx)
 	if err != nil {
@@ -85,6 +94,7 @@ func (h *Handler) GetDNSRules(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) AddDNSRule(ctx context.Context, c *app.RequestContext) {
 	result, err := h.configuration().AddDNSRule(ctx, c.Request.Body())
 	if err != nil {
@@ -93,6 +103,7 @@ func (h *Handler) AddDNSRule(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 // AddDNSRulesBatch appends several rules atomically. See the service method
 // for why a group of rules must not be written one at a time.
 func (h *Handler) AddDNSRulesBatch(ctx context.Context, c *app.RequestContext) {
@@ -112,6 +123,7 @@ func (h *Handler) ReorderDNSRules(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) UpdateDNSRule(ctx context.Context, c *app.RequestContext) {
 	result, err := h.configuration().UpdateDNSRule(ctx, c.Request.Body(), c.Param("index"))
 	if err != nil {
@@ -120,6 +132,7 @@ func (h *Handler) UpdateDNSRule(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) DeleteDNSRule(ctx context.Context, c *app.RequestContext) {
 	result, err := h.configuration().DeleteDNSRule(ctx, c.Param("index"))
 	if err != nil {

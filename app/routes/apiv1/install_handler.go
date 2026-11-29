@@ -19,6 +19,7 @@ func (h *Handler) InstallSingBox(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) GetInstallTask(ctx context.Context, c *app.RequestContext) {
 	result, err := h.installation().GetInstallTask(ctx, c.Param("task_id"))
 	if err != nil {
@@ -27,6 +28,7 @@ func (h *Handler) GetInstallTask(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) GetInstallStatus(ctx context.Context, c *app.RequestContext) {
 	result, err := h.installation().GetInstallStatus(ctx)
 	if err != nil {
@@ -35,6 +37,7 @@ func (h *Handler) GetInstallStatus(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) UpdateSingBox(ctx context.Context, c *app.RequestContext) {
 	var req install.UpdateSingBoxCommand
 	if err := c.Bind(&req); err != nil {
@@ -48,6 +51,7 @@ func (h *Handler) UpdateSingBox(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) DownloadDashboard(ctx context.Context, c *app.RequestContext) {
 	var req install.DownloadDashboardCommand
 	if err := c.Bind(&req); err != nil {
@@ -61,6 +65,7 @@ func (h *Handler) DownloadDashboard(ctx context.Context, c *app.RequestContext) 
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) GetDashboardTask(ctx context.Context, c *app.RequestContext) {
 	result, err := h.installation().GetDashboardTask(ctx, c.Param("task_id"))
 	if err != nil {
@@ -69,6 +74,7 @@ func (h *Handler) GetDashboardTask(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) GetDashboardStatus(ctx context.Context, c *app.RequestContext) {
 	result, err := h.installation().GetDashboardStatus(ctx)
 	if err != nil {
@@ -77,6 +83,7 @@ func (h *Handler) GetDashboardStatus(ctx context.Context, c *app.RequestContext)
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) UploadDashboard(ctx context.Context, c *app.RequestContext) {
 	form, err := c.MultipartForm()
 	if err != nil {

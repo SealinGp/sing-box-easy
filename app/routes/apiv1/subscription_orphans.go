@@ -14,6 +14,7 @@ func (h *Handler) GetOrphanSubscriptions(ctx context.Context, c *app.RequestCont
 	}
 	respOK(ctx, c, plan)
 }
+
 func (h *Handler) CleanupOrphanSubscriptions(ctx context.Context, c *app.RequestContext) {
 	var request struct {
 		Revision string `json:"revision"`

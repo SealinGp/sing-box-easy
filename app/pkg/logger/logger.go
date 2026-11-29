@@ -12,7 +12,9 @@ import (
 )
 
 var Logger *zap.Logger
+
 var Sugar *zap.SugaredLogger
+
 var L *zap.Logger // Alias for Logger for convenience
 
 // ParseLevel converts a string level to zapcore.Level.

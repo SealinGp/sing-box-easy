@@ -14,6 +14,7 @@ type OrphanSubscription struct {
 	ID    string   `json:"id"`
 	Nodes []string `json:"nodes"`
 }
+
 type OrphanPlan struct {
 	Revision      string               `json:"revision"`
 	Subscriptions []OrphanSubscription `json:"subscriptions"`
@@ -36,13 +37,20 @@ func orphanOwner(tag string) string {
 	}
 	return ""
 }
+
 func stringValue(raw json.RawMessage) string {
 	var value string
 	_ = json.Unmarshal(raw, &value)
 	return value
 }
+
 func orphanPlan(sections map[string]json.RawMessage, known map[string]bool) (OrphanPlan, json.RawMessage, error) {
-	plan := OrphanPlan{Subscriptions: []OrphanSubscription{}, UpdatedGroups: []string{}, RemovedGroups: []string{}, Blockers: []string{}}
+	plan := OrphanPlan{
+		Subscriptions: []OrphanSubscription{},
+		UpdatedGroups: []string{},
+		RemovedGroups: []string{},
+		Blockers:      []string{},
+	}
 	raw, err := json.Marshal(sections)
 	if err != nil {
 		return plan, nil, err
@@ -162,6 +170,7 @@ func orphanPlan(sections map[string]json.RawMessage, known map[string]bool) (Orp
 	plan.Blockers = uniqueStrings(plan.Blockers)
 	return plan, outbounds, nil
 }
+
 func findRemovedReferences(value any, path string, deleted map[string]bool, result *[]string) {
 	switch v := value.(type) {
 	case map[string]any:
@@ -178,6 +187,7 @@ func findRemovedReferences(value any, path string, deleted map[string]bool, resu
 		}
 	}
 }
+
 func uniqueStrings(values []string) []string {
 	result := make([]string, 0, len(values))
 	for _, value := range values {

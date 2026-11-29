@@ -115,15 +115,18 @@ func (au *Service) infoLabelKeywords() []string {
 }
 
 func (s *Service) Start(expression string) error { return s.scheduler.Start(expression) }
+
 func (s *Service) Stop() {
 	if s.scheduler != nil {
 		s.scheduler.Stop()
 	}
 }
+
 func (s *Service) IsRunning() bool { return s.scheduler != nil && s.scheduler.Running() }
 
 // CheckSubscriptions checks all subscriptions and updates those that need it
 func (au *Service) CheckSubscriptions() { au.checkSubscriptions(context.Background()) }
+
 func (au *Service) checkSubscriptions(ctx context.Context) {
 	au.mutex.Lock()
 	au.lastCheckTime = time.Now()
@@ -219,6 +222,7 @@ func (au *Service) shouldUpdate(sub *Subscription) bool {
 func (au *Service) RefreshByID(id string) (*UpdateResult, error) {
 	return au.Refresh(context.Background(), id)
 }
+
 func (au *Service) Refresh(ctx context.Context, id string) (*UpdateResult, error) {
 	sub, err := au.repository.Get(id)
 	if err != nil {
@@ -250,6 +254,7 @@ func (au *Service) restartService() error {
 func (au *Service) UpdateSubscription(sub *Subscription) (*UpdateResult, error) {
 	return au.updateSubscription(context.Background(), sub)
 }
+
 func (au *Service) updateSubscription(ctx context.Context, sub *Subscription) (result *UpdateResult, err error) {
 	unlock := au.lockSubscription(sub.ID)
 	defer unlock()
@@ -307,7 +312,11 @@ func (au *Service) updateSubscription(ctx context.Context, sub *Subscription) (r
 	// Compute the diff and rewrite references against the same locked document.
 	err = outbounds.NewReconciler(au.configManager, au.nodeRules).Apply(ctx, sub.ID, func(cfg *config.SingBoxConfig) outbounds.Changes {
 		deleted, added, updated := au.diffNodes(cfg, sub, realNodes)
-		result = &UpdateResult{AddedTags: collectTags(added), UpdatedTags: collectTagsFromMap(updated), DeletedKeys: collectKeys(deleted)}
+		result = &UpdateResult{
+			AddedTags:   collectTags(added),
+			UpdatedTags: collectTagsFromMap(updated),
+			DeletedKeys: collectKeys(deleted),
+		}
 		return outbounds.Changes{Delete: deleted, Add: added, Update: updated}
 	})
 	if err != nil {

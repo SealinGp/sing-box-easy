@@ -22,6 +22,7 @@ func sanitizeFolderName(name string) (string, error) {
 	}
 	return name, nil
 }
+
 func sanitizeTargetDir(dir string) (string, error) {
 	dir = strings.TrimSpace(dir)
 	if dir == "" {
@@ -57,6 +58,7 @@ func (h *Service) InstallSingBox(ctx context.Context, req InstallSingBoxCommand)
 		"task_id": task.ID,
 	}, nil
 }
+
 func (h *Service) GetInstallTask(ctx context.Context, taskID string) (any, error) {
 
 	if taskID == "" {
@@ -75,6 +77,7 @@ func (h *Service) GetInstallTask(ctx context.Context, taskID string) (any, error
 		"error":   task.Error,
 	}, nil
 }
+
 func (h *Service) GetInstallStatus(ctx context.Context) (any, error) {
 	installed, version, err := h.installer.GetInstallStatus()
 	if err != nil {
@@ -147,6 +150,7 @@ func (h *Service) DownloadDashboard(ctx context.Context, req DownloadDashboardCo
 		"task_id": task.ID,
 	}, nil
 }
+
 func (h *Service) GetDashboardTask(ctx context.Context, taskID string) (any, error) {
 
 	if taskID == "" {
@@ -165,6 +169,7 @@ func (h *Service) GetDashboardTask(ctx context.Context, taskID string) (any, err
 		"error":   task.Error,
 	}, nil
 }
+
 func (h *Service) GetDashboardStatus(ctx context.Context) (any, error) {
 	// Get target dir from config
 	targetDir := "/etc/sing-box/ui"

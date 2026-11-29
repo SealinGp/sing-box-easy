@@ -13,6 +13,7 @@ func (h *Handler) GetInitStatus(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) CompleteInit(ctx context.Context, c *app.RequestContext) {
 	result, err := h.installation().CompleteInit(ctx)
 	if err != nil {
@@ -21,6 +22,7 @@ func (h *Handler) CompleteInit(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) ResetInit(ctx context.Context, c *app.RequestContext) {
 	result, err := h.installation().ResetInit(ctx)
 	if err != nil {

@@ -14,6 +14,7 @@ func (s *Service) ReadLocalRuleFile(tag string) (any, error) {
 	}
 	return result, nil
 }
+
 func (s *Service) WriteLocalRuleFile(ctx context.Context, body []byte) (any, error) {
 	var req config.LocalRuleWrite
 	if err := json.Unmarshal(body, &req); err != nil {

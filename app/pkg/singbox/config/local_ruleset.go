@@ -20,6 +20,7 @@ type LocalRuleFile struct {
 	Content   json.RawMessage `json:"content"`
 	Revision  string          `json:"revision"`
 }
+
 type LocalRuleWrite struct {
 	Tag      string          `json:"tag"`
 	Existing bool            `json:"existing"`
@@ -44,10 +45,12 @@ func localRuleFilename(tag string) (string, error) {
 	}
 	return name + ".json", nil
 }
+
 func fileRevision(config, content []byte) string {
 	sum := sha256.Sum256(append(append(append([]byte{}, config...), 0), content...))
 	return hex.EncodeToString(sum[:])
 }
+
 func (m *Manager) localRuleFile(tag string) (LocalRuleFile, []byte, error) {
 	raw, err := os.ReadFile(m.configPath)
 	if err != nil {
@@ -107,12 +110,14 @@ func (m *Manager) localRuleFile(tag string) (LocalRuleFile, []byte, error) {
 	result.Revision = fileRevision(raw, nil)
 	return result, raw, nil
 }
+
 func (m *Manager) ReadLocalRuleFile(tag string) (LocalRuleFile, error) {
 	m.mutationMu.Lock()
 	defer m.mutationMu.Unlock()
 	file, _, err := m.localRuleFile(tag)
 	return file, err
 }
+
 func (m *Manager) WriteLocalRuleFile(ctx context.Context, req LocalRuleWrite) (LocalRuleFile, error) {
 	m.mutationMu.Lock()
 	defer m.mutationMu.Unlock()
@@ -174,7 +179,12 @@ func (m *Manager) WriteLocalRuleFile(ctx context.Context, req LocalRuleWrite) (L
 		return file, errors.New("rule-set name already exists")
 	}
 	if !req.Existing {
-		sets = append(sets, map[string]json.RawMessage{"tag": jsonString(req.Tag), "type": jsonString("local"), "format": jsonString("source"), "path": jsonString(file.Path)})
+		sets = append(sets, map[string]json.RawMessage{
+			"tag":    jsonString(req.Tag),
+			"type":   jsonString("local"),
+			"format": jsonString("source"),
+			"path":   jsonString(file.Path),
+		})
 		index = len(sets) - 1
 	}
 	if err = os.MkdirAll(filepath.Dir(file.Path), 0755); err != nil {
@@ -255,7 +265,12 @@ func (m *Manager) WriteLocalRuleFile(ctx context.Context, req LocalRuleWrite) (L
 	result, _, err := m.localRuleFile(req.Tag)
 	return result, err
 }
-func jsonString(s string) json.RawMessage { data, _ := json.Marshal(s); return data }
+
+func jsonString(s string) json.RawMessage {
+	data, _ := json.Marshal(s)
+	return data
+}
+
 func writeRuleTemp(dir string, content []byte) (string, error) {
 	f, err := os.CreateTemp(dir, ".rules-*.tmp")
 	if err != nil {
@@ -276,6 +291,7 @@ func writeRuleTemp(dir string, content []byte) (string, error) {
 	}
 	return name, err
 }
+
 func validateRuleSource(data []byte) error {
 	if len(data) > 4<<20 {
 		return errors.New("rule-set exceeds 4 MiB")

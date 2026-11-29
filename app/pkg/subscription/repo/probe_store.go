@@ -13,6 +13,7 @@ import (
 // Point is one plotted observation — a Sample with the time it was taken.
 // Series returns these already bucketed; the chart plots them as-is.
 type Point = model.ProbePoint
+
 type Sample = model.Sample
 
 // ProbeStore persists probe samples.

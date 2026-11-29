@@ -16,6 +16,7 @@ type Service struct {
 func New(cm *config.Manager, controller *singbox.Controller) *Service {
 	return &Service{cm, controller}
 }
+
 func (s *Service) readClashAPISettings() (config.ClashAPISettings, error) {
 	return s.configManager.GetClashAPISettings()
 }

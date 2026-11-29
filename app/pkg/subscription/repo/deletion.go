@@ -8,6 +8,7 @@ type PendingDeletion struct {
 }
 
 func (PendingDeletion) TableName() string { return "subscription_pending_deletions" }
+
 func (s *Store) MarkDeleting(id string) error {
 	_, err := s.e.Exec("INSERT OR IGNORE INTO subscription_pending_deletions (id) VALUES (?)", id)
 	return err
@@ -18,6 +19,7 @@ func (s *Store) CancelDeletion(id string) error {
 	_, err := s.e.ID(id).Delete(&PendingDeletion{})
 	return err
 }
+
 func (s *Store) PendingDeletions() ([]string, error) {
 	var rows []PendingDeletion
 	if err := s.e.Find(&rows); err != nil {
@@ -29,6 +31,7 @@ func (s *Store) PendingDeletions() ([]string, error) {
 	}
 	return ids, nil
 }
+
 func (s *Store) IsDeleting(id string) (bool, error) { return s.e.ID(id).Exist(&PendingDeletion{}) }
 
 // FinishDeletion removes both records in the same SQLite transaction.

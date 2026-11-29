@@ -10,7 +10,15 @@ import (
 )
 
 func nodeMeasurement(name string, delay int, success bool, source string) nodehistory.Measurement {
-	return nodehistory.Measurement{Tag: name, SubID: nodehistory.SubscriptionID(name), TestURL: clashapi.DefaultDelayURL, At: time.Now(), Delay: delay, Success: success, Source: source}
+	return nodehistory.Measurement{
+		Tag:     name,
+		SubID:   nodehistory.SubscriptionID(name),
+		TestURL: clashapi.DefaultDelayURL,
+		At:      time.Now(),
+		Delay:   delay,
+		Success: success,
+		Source:  source,
+	}
 }
 
 func (s *Service) recordNode(name string, delay int, success bool, source string) error {

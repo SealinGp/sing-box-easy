@@ -18,8 +18,8 @@ func localSetLoader(t *testing.T, tag string, content []byte) *Loader {
 	}
 	return NewLoader(nil, &option.Options{
 		Route: &option.RouteOptions{RuleSet: []option.RuleSet{{
-			Type: C.RuleSetTypeLocal,
-			Tag:  tag,
+			Type:         C.RuleSetTypeLocal,
+			Tag:          tag,
 			LocalOptions: option.LocalRuleSet{Path: path},
 		}}},
 	})

@@ -12,6 +12,7 @@ import (
 )
 
 type Rule = map[string]any
+
 type Group struct {
 	ID       string   `json:"id"`
 	Name     string   `json:"name"`
@@ -19,10 +20,12 @@ type Group struct {
 	Timeout  int      `json:"timeout"`
 	Fallback string   `json:"fallback"`
 }
+
 type Condition struct {
 	Kind   string   `json:"kind"`
 	Values []string `json:"values"`
 }
+
 type Policy struct {
 	ID         string      `json:"id"`
 	Name       string      `json:"name"`
@@ -41,10 +44,12 @@ type Policy struct {
 	DNS        []Rule `json:"dns_members"`
 	Status     string `json:"status,omitempty"`
 }
+
 type State struct {
 	Groups   []Group  `json:"groups"`
 	Policies []Policy `json:"policies"`
 }
+
 type Snapshot struct {
 	Recovery bool `json:"recovery"`
 	State
@@ -55,6 +60,7 @@ type Snapshot struct {
 	RouteRules []Rule   `json:"route_rules"`
 	DNSRules   []Rule   `json:"dns_rules"`
 }
+
 type Command struct {
 	Action      string  `json:"action"`
 	ID          string  `json:"id"`
@@ -63,6 +69,7 @@ type Command struct {
 	Policy      *Policy `json:"policy,omitempty"`
 	Revision    string  `json:"revision"`
 }
+
 type Plan struct {
 	Revision string   `json:"revision"`
 	Command  Command  `json:"command"`
@@ -81,8 +88,17 @@ func newID() (string, error) {
 	}
 	return base64.RawURLEncoding.EncodeToString(b), nil
 }
-func encoded(v any) []byte { b, _ := json.Marshal(v); return b }
-func hash(v any) string    { b := sha256.Sum256(encoded(v)); return hex.EncodeToString(b[:]) }
+
+func encoded(v any) []byte {
+	b, _ := json.Marshal(v)
+	return b
+}
+
+func hash(v any) string {
+	b := sha256.Sum256(encoded(v))
+	return hex.EncodeToString(b[:])
+}
+
 func decode(raw []byte) (Rule, error) {
 	var d Rule
 	err := json.Unmarshal(raw, &d)
@@ -91,6 +107,7 @@ func decode(raw []byte) (Rule, error) {
 	}
 	return d, err
 }
+
 func section(d Rule, name string) Rule {
 	s, _ := d[name].(map[string]any)
 	if s == nil {
@@ -98,6 +115,7 @@ func section(d Rule, name string) Rule {
 	}
 	return s
 }
+
 func rules(d Rule, name string) []Rule {
 	result := []Rule{}
 	for _, r := range array(section(d, name)["rules"]) {
@@ -107,6 +125,7 @@ func rules(d Rule, name string) []Rule {
 	}
 	return result
 }
+
 func array(v any) []any {
 	switch a := v.(type) {
 	case []any:
@@ -126,6 +145,7 @@ func array(v any) []any {
 	}
 	return nil
 }
+
 func tags(v any) []string {
 	result := []string{}
 	for _, x := range array(v) {
@@ -137,6 +157,7 @@ func tags(v any) []string {
 	}
 	return result
 }
+
 func has(a []string, v string) bool {
 	for _, x := range a {
 		if x == v {
@@ -145,8 +166,19 @@ func has(a []string, v string) bool {
 	}
 	return false
 }
-func putRules(d Rule, name string, r []Rule) { s := section(d, name); s["rules"] = r; d[name] = s }
-func cloneState(s State) State               { var c State; _ = json.Unmarshal(encoded(s), &c); return c }
+
+func putRules(d Rule, name string, r []Rule) {
+	s := section(d, name)
+	s["rules"] = r
+	d[name] = s
+}
+
+func cloneState(s State) State {
+	var c State
+	_ = json.Unmarshal(encoded(s), &c)
+	return c
+}
+
 func ruleView(d Rule) Rule {
 	return Rule{"route": Rule{"rules": rules(d, "route")}, "dns": Rule{"rules": rules(d, "dns")}}
 }

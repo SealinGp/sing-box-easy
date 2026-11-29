@@ -13,13 +13,22 @@ import (
 )
 
 type candidate struct {
-	tag                    string
-	passed, successes, p95 int
+	tag       string
+	passed    int
+	successes int
+	p95       int
 }
 
 // Decide holds a qualified incumbent. It never selects a nested group or an
 // unmeasured/stale node. Below the watermark, it compares measured alternatives.
-func Decide(group clashapi.Proxy, list []clashapi.Proxy, history map[string][]nodehistory.Point, rules settings.NodeQuality, now time.Time, maxAge time.Duration) (string, string) {
+func Decide(
+	group clashapi.Proxy,
+	list []clashapi.Proxy,
+	history map[string][]nodehistory.Point,
+	rules settings.NodeQuality,
+	now time.Time,
+	maxAge time.Duration,
+) (string, string) {
 	known := map[string]clashapi.Proxy{}
 	for _, p := range list {
 		known[p.Name] = p
@@ -28,11 +37,7 @@ func Decide(group clashapi.Proxy, list []clashapi.Proxy, history map[string][]no
 	bestPassed := 0
 	for _, tag := range group.All {
 		p, exists := known[tag]
-		if !exists || len(p.All) > 0 {
-			continue
-		}
-		switch strings.ToLower(p.Type) {
-		case "", "selector", "urltest", "fallback", "direct", "reject", "block", "dns":
+		if !exists || !isCandidateProxy(p) {
 			continue
 		}
 		points := history[tag]
@@ -59,7 +64,14 @@ func Decide(group clashapi.Proxy, list []clashapi.Proxy, history map[string][]no
 			return tag, "retained"
 		}
 		sort.Ints(delays)
-		candidates = append(candidates, candidate{tag: tag, passed: passed, successes: len(delays), p95: delays[(len(delays)*95+99)/100-1]})
+		// Nearest-rank p95 uses successful delays. Failure rate is scored separately.
+		rank := (len(delays)*95 + 99) / 100
+		candidates = append(candidates, candidate{
+			tag:       tag,
+			passed:    passed,
+			successes: len(delays),
+			p95:       delays[rank-1],
+		})
 	}
 	if len(candidates) == 0 {
 		return "", "no_candidate"
@@ -95,4 +107,18 @@ func Decide(group clashapi.Proxy, list []clashapi.Proxy, history map[string][]no
 		return best, "fallback_switched"
 	}
 	return best, "switched"
+}
+
+// isCandidateProxy keeps quality decisions on measurable leaf proxies.
+// Built-in actions and nested groups may be selected manually.
+func isCandidateProxy(proxy clashapi.Proxy) bool {
+	if len(proxy.All) > 0 {
+		return false
+	}
+	switch strings.ToLower(proxy.Type) {
+	case "", "selector", "urltest", "fallback", "direct", "reject", "block", "dns":
+		return false
+	default:
+		return true
+	}
 }

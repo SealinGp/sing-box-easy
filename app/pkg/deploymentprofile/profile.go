@@ -22,6 +22,7 @@ type Request struct {
 	Subscription string `json:"subscription"`
 	LANAddress   string `json:"lan_address"`
 }
+
 type Result struct {
 	Config    map[string]any `json:"config"`
 	NodeCount int            `json:"node_count"`
@@ -60,7 +61,14 @@ func Generate(ctx context.Context, request Request) (Result, error) {
 			return Result{}, err
 		}
 		result.Port = port
-		result.Config["inbounds"] = []any{map[string]any{"type": "shadowsocks", "tag": "ss-in", "listen": listen, "listen_port": port, "method": "2022-blake3-aes-128-gcm", "password": base64.StdEncoding.EncodeToString(key)}}
+		result.Config["inbounds"] = []any{map[string]any{
+			"type":        "shadowsocks",
+			"tag":         "ss-in",
+			"listen":      listen,
+			"listen_port": port,
+			"method":      "2022-blake3-aes-128-gcm",
+			"password":    base64.StdEncoding.EncodeToString(key),
+		}}
 	case "client":
 		if strings.TrimSpace(request.Subscription) == "" {
 			return Result{}, fmt.Errorf("subscription URL or node link is required")
@@ -95,7 +103,13 @@ func Generate(ctx context.Context, request Request) (Result, error) {
 			outbounds = append(outbounds, object)
 			tags = append(tags, node.Tag)
 		}
-		outbounds = append(outbounds, map[string]any{"type": "urltest", "tag": "proxy", "outbounds": tags, "url": "https://www.gstatic.com/generate_204", "interval": "3m"})
+		outbounds = append(outbounds, map[string]any{
+			"type":      "urltest",
+			"tag":       "proxy",
+			"outbounds": tags,
+			"url":       "https://www.gstatic.com/generate_204",
+			"interval":  "3m",
+		})
 		result.NodeCount = len(nodes)
 		result.Config["outbounds"] = outbounds
 		route["final"] = "proxy"
@@ -103,7 +117,15 @@ func Generate(ctx context.Context, request Request) (Result, error) {
 		route["rules"] = []any{map[string]any{"port": 53, "action": "hijack-dns"}, map[string]any{"ip_is_private": true, "action": "route", "outbound": "direct"}}
 		google["detour"] = "proxy"
 		dns["servers"] = []any{map[string]any{"type": "local", "tag": "bootstrap"}, google}
-		inbounds := []any{map[string]any{"type": "tun", "tag": "tun-in", "interface_name": "tun0", "address": []string{"172.16.250.1/30", "fdfe:dcba:9876::1/126"}, "auto_route": true, "strict_route": true, "stack": "system"}}
+		inbounds := []any{map[string]any{
+			"type":           "tun",
+			"tag":            "tun-in",
+			"interface_name": "tun0",
+			"address":        []string{"172.16.250.1/30", "fdfe:dcba:9876::1/126"},
+			"auto_route":     true,
+			"strict_route":   true,
+			"stack":          "system",
+		}}
 		if request.LANAddress != "" {
 			address, err := netip.ParseAddr(request.LANAddress)
 			if err != nil || !address.IsPrivate() {

@@ -30,6 +30,7 @@ func (h *Handler) ProbeDNS(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) StreamProbeDNS(ctx context.Context, c *app.RequestContext) {
 	var req DNSProbeRequest
 	if err := c.Bind(&req); err != nil {

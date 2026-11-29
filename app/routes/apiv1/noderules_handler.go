@@ -14,6 +14,7 @@ func (h *Handler) GetNodeRules(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) GetFilters(ctx context.Context, c *app.RequestContext) {
 	result, err := h.outbounds().GetFilters(ctx)
 	if err != nil {
@@ -22,6 +23,7 @@ func (h *Handler) GetFilters(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) CreateFilter(ctx context.Context, c *app.RequestContext) {
 	var req outbounds.FilterRequest
 	if err := c.Bind(&req); err != nil {
@@ -35,6 +37,7 @@ func (h *Handler) CreateFilter(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) UpdateFilter(ctx context.Context, c *app.RequestContext) {
 	var req outbounds.FilterRequest
 	if err := c.Bind(&req); err != nil {
@@ -48,6 +51,7 @@ func (h *Handler) UpdateFilter(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) DeleteFilter(ctx context.Context, c *app.RequestContext) {
 	result, err := h.outbounds().DeleteFilter(ctx, c.Param("id"))
 	if err != nil {
@@ -56,6 +60,7 @@ func (h *Handler) DeleteFilter(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) GetGroups(ctx context.Context, c *app.RequestContext) {
 	result, err := h.outbounds().GetGroups(ctx)
 	if err != nil {
@@ -64,6 +69,7 @@ func (h *Handler) GetGroups(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) CreateGroup(ctx context.Context, c *app.RequestContext) {
 	var req outbounds.GroupRequest
 	if err := c.Bind(&req); err != nil {
@@ -77,6 +83,7 @@ func (h *Handler) CreateGroup(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) UpdateGroup(ctx context.Context, c *app.RequestContext) {
 	var req outbounds.GroupRequest
 	if err := c.Bind(&req); err != nil {
@@ -90,6 +97,7 @@ func (h *Handler) UpdateGroup(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) DeleteGroup(ctx context.Context, c *app.RequestContext) {
 	result, err := h.outbounds().DeleteGroup(ctx, c.Param("id"))
 	if err != nil {
@@ -98,6 +106,7 @@ func (h *Handler) DeleteGroup(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) GetNodeRuleKeywords(ctx context.Context, c *app.RequestContext) {
 	result, err := h.outbounds().GetNodeRuleKeywords(ctx)
 	if err != nil {
@@ -106,6 +115,7 @@ func (h *Handler) GetNodeRuleKeywords(ctx context.Context, c *app.RequestContext
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) GetNodeRuleTemplates(ctx context.Context, c *app.RequestContext) {
 	result, err := h.outbounds().GetNodeRuleTemplates(ctx)
 	if err != nil {
@@ -114,6 +124,7 @@ func (h *Handler) GetNodeRuleTemplates(ctx context.Context, c *app.RequestContex
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) ApplyNodeRuleTemplate(ctx context.Context, c *app.RequestContext) {
 	result, err := h.outbounds().ApplyNodeRuleTemplate(ctx, c.Param("id"))
 	if err != nil {
@@ -122,6 +133,7 @@ func (h *Handler) ApplyNodeRuleTemplate(ctx context.Context, c *app.RequestConte
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) PreviewNodeRules(ctx context.Context, c *app.RequestContext) {
 	result, err := h.outbounds().PreviewNodeRules(ctx)
 	if err != nil {
@@ -130,6 +142,7 @@ func (h *Handler) PreviewNodeRules(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
 func (h *Handler) ApplyNodeRules(ctx context.Context, c *app.RequestContext) {
 	result, err := h.outbounds().ApplyNodeRules(ctx)
 	if err != nil {

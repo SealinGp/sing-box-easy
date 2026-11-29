@@ -161,7 +161,11 @@ func (c *Controller) waitRuleSetRefresh(ctx context.Context, p ruleSetRefreshPla
 				if entry == nil || len(entry.Content) == 0 || entry.LastUpdated.Unix() < started {
 					break
 				}
-				results = append(results, RuleSetRefreshResult{Tag: tag, UpdatedAt: entry.LastUpdated.Unix(), Changed: rulesetcache.ContentHash(previous[tag]) != sha256.Sum256(entry.Content)})
+				results = append(results, RuleSetRefreshResult{
+					Tag:       tag,
+					UpdatedAt: entry.LastUpdated.Unix(),
+					Changed:   rulesetcache.ContentHash(previous[tag]) != sha256.Sum256(entry.Content),
+				})
 			}
 			cache.Close()
 			if len(results) == len(tags) {

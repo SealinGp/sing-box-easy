@@ -48,4 +48,7 @@ func respondOperationError(ctx context.Context, c *app.RequestContext, err error
 	respErr(ctx, c, code, err.Error())
 }
 
-func isOperationFault(err error) bool { var e *fault.Error; return errors.As(err, &e) }
+func isOperationFault(err error) bool {
+	var e *fault.Error
+	return errors.As(err, &e)
+}

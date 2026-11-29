@@ -35,6 +35,7 @@ func validateGroup(g *Group, d Rule, s State) error {
 	}
 	return nil
 }
+
 func generate(p *Policy, g Group, d Rule) error {
 	if p.DNSServer != "" {
 		if p.GroupID != "" {
@@ -136,10 +137,19 @@ func generate(p *Policy, g Group, d Rule) error {
 		return nil
 	}
 	for i, server := range g.Servers {
-		p.DNS = append(p.DNS, makeRule(Rule{"action": "evaluate", "server": server, "tag": fmt.Sprintf("%s_%d", p.Prefix, i+1), "timeout": fmt.Sprintf("%ds", g.Timeout)}))
+		p.DNS = append(p.DNS, makeRule(Rule{
+			"action":  "evaluate",
+			"server":  server,
+			"tag":     fmt.Sprintf("%s_%d", p.Prefix, i+1),
+			"timeout": fmt.Sprintf("%ds", g.Timeout),
+		}))
 	}
 	for i := range g.Servers {
-		r := Rule{"match_response": fmt.Sprintf("%s_%d", p.Prefix, i+1), "response_rcode": "NOERROR", "action": "respond"}
+		r := Rule{
+			"match_response": fmt.Sprintf("%s_%d", p.Prefix, i+1),
+			"response_rcode": "NOERROR",
+			"action":         "respond",
+		}
 		if len(g.Servers) > 1 {
 			r["race"] = true
 		}
@@ -168,6 +178,7 @@ func locate(all, owned []Rule) int {
 	}
 	return found
 }
+
 func policyStatus(p Policy, d Rule) string {
 	r, dns := rules(d, "route"), rules(d, "dns")
 	if locate(r, p.Route) >= 0 && locate(dns, p.DNS) >= 0 {
@@ -192,6 +203,7 @@ func policyStatus(p Policy, d Rule) string {
 	}
 	return "missing"
 }
+
 func externalReferences(p Policy, d Rule) bool {
 	ownedTags := []string{}
 	for _, r := range p.DNS {
@@ -238,6 +250,7 @@ func externalReferences(p Policy, d Rule) bool {
 	}
 	return false
 }
+
 func removeOwned(d Rule, p Policy) error {
 	if policyStatus(p, d) != "synced" {
 		return fmt.Errorf("policy %s has configuration drift; review or stop managing it first", p.Name)
@@ -258,6 +271,7 @@ func removeOwned(d Rule, p Policy) error {
 	}
 	return nil
 }
+
 func insert(d Rule, p Policy) error {
 	for _, x := range []struct {
 		name    string

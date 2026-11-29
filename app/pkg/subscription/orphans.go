@@ -28,6 +28,7 @@ func (s *Service) knownSubscriptions() (map[string]bool, error) {
 	}
 	return known, nil
 }
+
 func (s *Service) DetectOrphanSubscriptions() (OrphanPlan, error) {
 	if s.configManager == nil {
 		return OrphanPlan{}, errors.New("config manager unavailable")
@@ -47,6 +48,7 @@ func (s *Service) DetectOrphanSubscriptions() (OrphanPlan, error) {
 	plan, _, err := orphanPlan(sections, known)
 	return plan, err
 }
+
 func (s *Service) CleanupOrphanSubscriptions(ctx context.Context, revision string) (OrphanCleanupResult, error) {
 	result := OrphanCleanupResult{}
 	preview, err := s.DetectOrphanSubscriptions()

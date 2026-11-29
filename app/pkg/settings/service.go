@@ -11,6 +11,7 @@ import (
 )
 
 type RetentionPolicy interface{ SetKeepVersions(int) }
+
 type Service struct {
 	settingsManager *ManagerXORM
 	configManager   RetentionPolicy
@@ -20,6 +21,7 @@ type Service struct {
 func NewService(store *ManagerXORM, retention RetentionPolicy, configured func() bool) *Service {
 	return &Service{store, retention, configured}
 }
+
 func (h *Service) GetSettings(ctx context.Context) (any, error) {
 	all, err := h.settingsManager.All()
 	if err != nil {

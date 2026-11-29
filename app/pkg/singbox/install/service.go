@@ -18,6 +18,7 @@ type Service struct {
 func NewService(core *Manager, dashboard *DashboardManager, cm *config.Manager, state initstate.InitStateManager) *Service {
 	return &Service{core, dashboard, cm, state}
 }
+
 func (s *Service) readClashAPISettings() (config.ClashAPISettings, error) {
 	return s.configManager.GetClashAPISettings()
 }

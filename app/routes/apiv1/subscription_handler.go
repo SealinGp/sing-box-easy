@@ -44,6 +44,7 @@ func (h *Handler) AddSubscription(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, map[string]any{"message": "subscription added successfully", "id": sub.ID})
 }
+
 func (h *Handler) UpdateSubscription(ctx context.Context, c *app.RequestContext) {
 	var cmd subscription.EditCommand
 	if err := c.Bind(&cmd); err != nil {

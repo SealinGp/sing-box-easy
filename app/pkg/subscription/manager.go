@@ -19,9 +19,12 @@ func NewService(cm *config.Manager, store repo.Repository, rules NodeRulesProvid
 
 var _ SubscriptionManager = (*Service)(nil)
 
-func (au *Service) Init() error                          { return au.repository.Init() }
-func (au *Service) List() ([]*Subscription, error)       { return au.repository.List() }
+func (au *Service) Init() error { return au.repository.Init() }
+
+func (au *Service) List() ([]*Subscription, error) { return au.repository.List() }
+
 func (au *Service) Get(id string) (*Subscription, error) { return au.repository.Get(id) }
+
 func (au *Service) add(sub Subscription) error {
 	unlock := au.lockSubscription(sub.ID)
 	defer unlock()

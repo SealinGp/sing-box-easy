@@ -60,4 +60,3 @@ func TestLegacyPrefixIsStillServed(t *testing.T) {
 		t.Fatal("the legacy /api/1.12.12 prefix must stay served: operator bookmarks, scripts and LuCI point at it")
 	}
 }
-

@@ -64,6 +64,7 @@ func (c EditCommand) apply(s *Subscription) error {
 	}
 	return nil
 }
+
 func (s *Service) Create(c EditCommand) (*Subscription, error) {
 	id := c.ID
 	if id == "" {
@@ -82,6 +83,7 @@ func (s *Service) Create(c EditCommand) (*Subscription, error) {
 	}
 	return s.Get(id)
 }
+
 func (s *Service) Edit(id string, c EditCommand) (*Subscription, error) {
 	unlock := s.lockSubscription(id)
 	defer unlock()

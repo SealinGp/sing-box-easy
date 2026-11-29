@@ -26,6 +26,7 @@ func (h *Service) GetInitStatus(ctx context.Context) (any, error) {
 		"init_time":        state.InitTime,
 	}, nil
 }
+
 func hasMeaningfulSingBoxConfig(mgr *config.Manager) bool {
 	if mgr == nil {
 		return false
@@ -66,6 +67,7 @@ func hasMeaningfulSingBoxConfig(mgr *config.Manager) bool {
 	}
 	return false
 }
+
 func (h *Service) CompleteInit(ctx context.Context) (any, error) {
 	// Mark initialization as complete (also sets config_generated)
 	if err := h.initStateManager.CompleteInitialization(); err != nil {
@@ -74,6 +76,7 @@ func (h *Service) CompleteInit(ctx context.Context) (any, error) {
 
 	return map[string]any{"message": "initialization completed successfully"}, nil
 }
+
 func (h *Service) ResetInit(ctx context.Context) (any, error) {
 	if err := h.initStateManager.Reset(); err != nil {
 		return nil, fault.New(fault.Internal, err.Error())

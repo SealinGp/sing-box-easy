@@ -36,7 +36,13 @@ WHERE position<=? ORDER BY at ASC,id ASC`
 		return nil, err
 	}
 	for _, row := range rows {
-		result[row.Tag] = append(result[row.Tag], Point{Time: time.UnixMilli(row.At), Delay: row.Delay, Success: row.Success, Source: row.Source, TestURL: row.TestURL})
+		result[row.Tag] = append(result[row.Tag], Point{
+			Time:    time.UnixMilli(row.At),
+			Delay:   row.Delay,
+			Success: row.Success,
+			Source:  row.Source,
+			TestURL: row.TestURL,
+		})
 	}
 	return result, nil
 }

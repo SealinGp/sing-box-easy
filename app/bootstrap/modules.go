@@ -235,6 +235,7 @@ func (h *Modules) Close() {
 	h.SubscriptionManager.StopBackground()
 	h.VersionCleaner.Stop()
 }
+
 func resolveAuthEnabled(mode string, systemType sysinfo.SystemType) bool {
 	switch mode {
 	case appconfig.AuthDisabled:

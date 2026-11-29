@@ -21,6 +21,8 @@ type Error struct {
 	Cause   error
 }
 
-func (e *Error) Error() string            { return e.Message }
-func (e *Error) Unwrap() error            { return e.Cause }
+func (e *Error) Error() string { return e.Message }
+
+func (e *Error) Unwrap() error { return e.Cause }
+
 func New(kind Kind, message string) error { return &Error{Kind: kind, Message: message} }

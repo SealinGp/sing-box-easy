@@ -174,7 +174,15 @@ func (r *Runner) recordNodes(results []NodeResult, target Target, at time.Time) 
 	observations := make([]nodehistory.Measurement, 0, len(results))
 	for _, result := range results {
 		if result.Tag != "" && !result.Skipped {
-			observations = append(observations, nodehistory.Measurement{Tag: result.Tag, SubID: target.SubID, TestURL: target.URL, Source: "subscription", At: at, Delay: result.DelayMs, Success: result.Reachable()})
+			observations = append(observations, nodehistory.Measurement{
+				Tag:     result.Tag,
+				SubID:   target.SubID,
+				TestURL: target.URL,
+				Source:  "subscription",
+				At:      at,
+				Delay:   result.DelayMs,
+				Success: result.Reachable(),
+			})
 		}
 	}
 	if err := r.nodeHistory.RecordBatch(observations); err != nil {

@@ -22,6 +22,7 @@ type Scheduler struct {
 }
 
 func New(run func(context.Context)) *Scheduler { return &Scheduler{run: run} }
+
 func (s *Scheduler) Start(expression string) error {
 	s.lifecycleMu.Lock()
 	defer s.lifecycleMu.Unlock()
@@ -58,6 +59,7 @@ func (s *Scheduler) Start(expression string) error {
 	}()
 	return nil
 }
+
 func (s *Scheduler) Trigger() {
 	s.mu.Lock()
 	if !s.running {
@@ -67,8 +69,12 @@ func (s *Scheduler) Trigger() {
 	ctx := s.ctx
 	s.wg.Add(1)
 	s.mu.Unlock()
-	go func() { defer s.wg.Done(); s.run(ctx) }()
+	go func() {
+		defer s.wg.Done()
+		s.run(ctx)
+	}()
 }
+
 func (s *Scheduler) Stop() {
 	s.lifecycleMu.Lock()
 	defer s.lifecycleMu.Unlock()
@@ -84,5 +90,15 @@ func (s *Scheduler) Stop() {
 	<-done.Done()
 	s.wg.Wait()
 }
-func (s *Scheduler) Running() bool      { s.mu.Lock(); defer s.mu.Unlock(); return s.running }
-func (s *Scheduler) Expression() string { s.mu.Lock(); defer s.mu.Unlock(); return s.expression }
+
+func (s *Scheduler) Running() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.running
+}
+
+func (s *Scheduler) Expression() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.expression
+}

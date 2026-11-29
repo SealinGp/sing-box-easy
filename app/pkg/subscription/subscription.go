@@ -26,6 +26,7 @@ const (
 
 // Subscription and SubInfo are shared with the persistence layer.
 type Subscription = model.Subscription
+
 type SubInfo = model.SubInfo
 
 const (

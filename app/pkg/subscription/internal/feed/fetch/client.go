@@ -257,6 +257,7 @@ func FetchWithClient(ctx context.Context, sub_url string, client *req.Client) ([
 
 	return []byte(respStr), meta, nil
 }
+
 func shouldRetryWithClientUA(statusCode int) bool {
 	if statusCode == http.StatusTooManyRequests {
 		return false
