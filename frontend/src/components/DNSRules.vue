@@ -1,13 +1,22 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+import ListSearch from './ListSearch.vue'
+import { useListSearch } from '../composables/useListSearch'
 import IconButton from './IconButton.vue'
 import Button from './Button.vue'
 import Card from './Card.vue'
+import { computed, ref, watch } from 'vue'
+import { useRuleOwnership } from '../composables/useRuleOwnership'
+import { useDragReorder } from '../composables/useDragReorder'
+import { ruleRows, type RuleRow } from '../utils/policyRuleRows'
+import PolicyRuleBlock from './traffic/PolicyRuleBlock.vue'
+import RuleListHeader from './traffic/RuleListHeader.vue'
 import List from './List.vue'
 import DNSRuleItem from './DNSRuleItem.vue'
 import { ContextPanel, Select } from '../volt'
 import DNSConditionEditor from './DNSConditionEditor.vue'
 import RoutingConditionNode from './RoutingConditionNode.vue'
-import { dnsConditionTree } from '../utils/dnsRulePresentation'
+import { dnsConditionTree, dnsRuleOutcome } from '../utils/dnsRulePresentation'
 import SchemaFieldsEditor from './SchemaFieldsEditor.vue'
 import RuleFlowPreview from './RuleFlowPreview.vue'
 import DNSParallelGroupDialog from './DNSParallelGroupDialog.vue'
@@ -42,8 +51,38 @@ const {
   canBuildParallelGroup,
   handleCreateParallelGroup,
   orphanRespondIndices,
-  reorder,
+  persistOrder,
 } = useDNSRules()
+const { policies, ready: ownersReady, error: ownersError, refreshOwners } = useRuleOwnership()
+const sourceRows = computed(() => ruleRows(dnsRules.value, policies.value, 'dns'))
+const rows = ref<RuleRow[]>([])
+const reorder = useDragReorder(rows, async (order) => {
+  const indices = order.flatMap((position) => {
+    const row = sourceRows.value[position]!
+    return Array.from({ length: row.end - row.index }, (_, i) => row.index + i)
+  })
+  await persistOrder(indices)
+})
+watch(
+  sourceRows,
+  (next) => {
+    rows.value = next
+    reorder.syncKeys(next.length)
+  },
+  { immediate: true },
+)
+const { t } = useI18n()
+const { query, results } = useListSearch(
+  () => rows.value,
+  (row) => [
+    dnsRules.value.slice(row.index, row.end),
+    row.owner?.name,
+    t(row.owner ? 'lab.trafficPolicies' : 'managed.configRule'),
+    row.servers.length > 1
+      ? t('managed.parallelVia', { servers: row.servers.join(' + ') })
+      : dnsRuleOutcome(dnsRules.value[row.index]!, t),
+  ],
+)
 </script>
 
 <template>
@@ -77,7 +116,7 @@ const {
           </template>
 
           <Button
-            v-else-if="dnsRules.length > 1"
+            v-else-if="dnsRules.length > 1 && !query.trim()"
             @click="reorder.start()"
             variant="secondary"
           >
@@ -119,28 +158,84 @@ const {
         </span>
       </p>
 
-      <List
-        :loading="loading && !dnsRules.length"
-        :empty="!dnsRules.length"
-        transition
+      <p
+        v-if="ownersError"
+        role="alert"
+        class="text-sm text-danger"
       >
-        <template #empty>
-          <p class="mb-3">{{ $t('dns.rules.empty') }}</p>
-          <Button @click="openAddRuleModal">{{ $t('dns.rules.addFirst') }}</Button>
-        </template>
-        <DNSRuleItem
-          v-for="(rule, index) in dnsRules"
-          :key="reorder.keyAt(index)"
-          :rule="rule"
-          :index="index"
-          :reorderable="reorder.enabled.value"
-          :row-attrs="reorder.rowAttrs(index)"
-          :handle-attrs="reorder.handleAttrs(index)"
-          :orphan="orphanRespondIndices.has(index)"
-          @edit="openEditRuleModal(index, rule)"
-          @delete="openDeleteConfirm(index)"
+        {{ ownersError }}
+        <Button
+          variant="secondary"
+          @click="refreshOwners"
+        >
+          {{ $t('managed.refresh') }}
+        </Button>
+      </p>
+      <div
+        v-if="ownersReady"
+        class="rule-list-region"
+      >
+        <ListSearch
+          v-if="!reorder.enabled.value"
+          v-model="query"
+          :label="$t('managed.search.dns')"
         />
-      </List>
+        <RuleListHeader v-if="results.length" />
+        <List
+          :loading="loading && !dnsRules.length"
+          :empty="!results.length"
+          transition
+        >
+          <template #empty>
+            <p class="mb-3">{{ $t(query.trim() ? 'common.noMatch' : 'dns.rules.empty') }}</p>
+            <Button
+              v-if="!query.trim()"
+              @click="openAddRuleModal"
+            >
+              {{ $t('dns.rules.addFirst') }}
+            </Button>
+          </template>
+          <template
+            v-for="{ item: row, index: position } in results"
+            :key="reorder.keyAt(position)"
+          >
+            <PolicyRuleBlock
+              v-if="row.owner || row.end - row.index > 1"
+              :row="row"
+              v-bind="reorder.rowAttrs(position)"
+              :handle="reorder.enabled.value ? reorder.handleAttrs(position) : undefined"
+              :rules="dnsRules"
+              @adopted="refreshOwners"
+            >
+              <template #native>
+                <DNSRuleItem
+                  v-for="i in row.end - row.index"
+                  :key="i"
+                  :rule="dnsRules[row.index + i - 1]!"
+                  :index="row.index + i - 1"
+                  :reorderable="false"
+                  :orphan="false"
+                  :row-attrs="{}"
+                  :handle-attrs="{}"
+                  @edit="openEditRuleModal(row.index + i - 1, dnsRules[row.index + i - 1]!)"
+                  @delete="openDeleteConfirm(row.index + i - 1)"
+                />
+              </template>
+            </PolicyRuleBlock>
+            <DNSRuleItem
+              v-else
+              :rule="dnsRules[row.index]!"
+              :index="row.index"
+              :reorderable="reorder.enabled.value"
+              :row-attrs="reorder.rowAttrs(position)"
+              :handle-attrs="reorder.handleAttrs(position)"
+              :orphan="orphanRespondIndices.has(row.index)"
+              @edit="openEditRuleModal(row.index, dnsRules[row.index]!)"
+              @delete="openDeleteConfirm(row.index)"
+            />
+          </template>
+        </List>
+      </div>
     </Card>
 
     <!-- Add/Edit DNS Rule Modal -->

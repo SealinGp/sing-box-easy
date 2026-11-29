@@ -45,6 +45,13 @@ export function dnsRuleOutcome(
         ? t('dns.rules.flow.then.rejectDrop')
         : t('dns.rules.flow.then.reject')
     case 'predefined':
+      if (
+        (r.rcode == null || r.rcode === 'NOERROR' || r.rcode === 0) &&
+        [r.answer, r.ns, r.extra].every(
+          (records) => records == null || (Array.isArray(records) && !records.length),
+        )
+      )
+        return t('managed.emptyDnsAnswer')
       return r.rcode
         ? t('dns.rules.flow.then.predefinedRcode', { rcode: String(r.rcode) })
         : t('dns.rules.flow.then.predefined')

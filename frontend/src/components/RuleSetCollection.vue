@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import ListSearch from './ListSearch.vue'
+import { useListSearch } from '../composables/useListSearch'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Table from './Table.vue'
 import IconButton from './IconButton.vue'
@@ -16,6 +18,25 @@ const props = defineProps<{
 defineEmits<{ edit: [ruleSet: RuleSet]; delete: [tag: string]; references: [tag: string] }>()
 const { t } = useI18n()
 const selectedKeys = ref<string[]>([])
+const { query, results } = useListSearch(
+  () => props.ruleSets,
+  (set) => [
+    set.tag,
+    set.type,
+    set.format,
+    set.path,
+    set.url,
+    set.download_detour,
+    set.update_interval,
+  ],
+)
+watch(
+  query,
+  () => {
+    selectedKeys.value = []
+  },
+  { flush: 'sync' },
+)
 const busy = ref(false)
 const remote = computed(
   () => new Set(props.ruleSets.filter((set) => set.type === 'remote').map((set) => set.tag)),
@@ -33,17 +54,21 @@ const columns = computed(() => [
 </script>
 
 <template>
+  <ListSearch
+    v-model="query"
+    :label="$t('managed.search.sets')"
+  />
   <Table
     v-model:selected-keys="selectedKeys"
     :columns="columns"
     :loading="loading"
-    :empty="!ruleSets.length"
+    :empty="!results.length"
     :is-row-selectable="isSelectable"
     :selection-disabled="busy"
     column-storage-key="route-rule-sets"
     class="table-surface"
   >
-    <template #empty>{{ t('route.ruleSets.empty') }}</template>
+    <template #empty>{{ t(query.trim() ? 'common.noMatch' : 'route.ruleSets.empty') }}</template>
     <template #selectionActions="{ selectedKeys: selected }">
       <RuleSetRefreshAction
         :tags="selected"
@@ -51,7 +76,7 @@ const columns = computed(() => [
       />
     </template>
     <tr
-      v-for="ruleSet in ruleSets"
+      v-for="{ item: ruleSet } in results"
       :key="ruleSet.tag"
       :class="{ 'focus-target': isFocused(ruleSet.tag) }"
     >

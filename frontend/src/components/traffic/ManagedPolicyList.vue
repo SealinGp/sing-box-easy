@@ -76,7 +76,10 @@ const conditionLabel = (kind: string) =>
             </template>
           </div>
           <dl class="min-w-0 space-y-2 text-xs">
-            <div class="flex min-w-0 items-start gap-2">
+            <div
+              v-if="!p.dns_only"
+              class="flex min-w-0 items-start gap-2"
+            >
               <dt class="flex shrink-0 items-center gap-1 text-text-secondary">
                 <ArrowRightIcon class="h-3.5 w-3.5" />
                 {{ t('lab.outbound') }}
@@ -100,7 +103,15 @@ const conditionLabel = (kind: string) =>
                   v-if="p.group_id"
                   class="mt-0.5 block text-text-secondary"
                 >
-                  {{ snapshot.groups.find((g) => g.id === p.group_id)?.servers.join(' + ') }}
+                  {{
+                    snapshot.groups
+                      .find((g) => g.id === p.group_id)
+                      ?.servers.map(
+                        (tag) =>
+                          tag + ' → ' + (snapshot.dns_paths?.[tag] || t('managed.defaultDial')),
+                      )
+                      .join(' · ')
+                  }}
                 </span>
               </dd>
             </div>
@@ -116,6 +127,7 @@ const conditionLabel = (kind: string) =>
             />
             <Button
               v-if="p.status !== 'synced'"
+              data-review-policy
               size="sm"
               variant="secondary"
               :disabled="busy || editingId !== undefined"
@@ -139,10 +151,12 @@ const conditionLabel = (kind: string) =>
       >
         {{ feedback }}
       </p>
-      <slot
-        v-if="editingId === p.id"
-        name="editor"
-      />
+      <Transition
+        name="ui-row"
+        appear
+      >
+        <div v-if="editingId === p.id"><slot name="editor" /></div>
+      </Transition>
     </article>
   </div>
 </template>

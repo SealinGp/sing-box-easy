@@ -144,5 +144,13 @@ func (m *Manager) UpdateConfigSections(
 	if err != nil {
 		return fmt.Errorf("failed to marshal config document: %w", err)
 	}
+	if m.sectionGuard != nil {
+		if err := m.sectionGuard(raw, updated); err != nil {
+			return err
+		}
+	}
 	return m.saveDocumentLocked(ctx, ConfigDocument{Raw: updated})
 }
+
+// SetSectionGuard installs the ownership check used by structured config editors.
+func (m *Manager) SetSectionGuard(fn func([]byte, []byte) error) { m.sectionGuard = fn }

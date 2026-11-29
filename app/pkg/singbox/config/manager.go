@@ -55,6 +55,7 @@ type Manager struct {
 	// replacement. Validation also uses that path, so it participates in the
 	// same lock even though it does not modify the active file.
 	mutationMu   sync.Mutex
+	sectionGuard func([]byte, []byte) error
 	writeBarrier func([]byte) error
 
 	// keepVersions (how many historical versions to retain) is read by

@@ -1,0 +1,125 @@
+.rule-columns {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1.4fr) minmax(0, 1fr) minmax(6.75rem, 0.54fr) 4.25rem;
+  align-items: center;
+  column-gap: calc(2 * var(--table-cell-px));
+  padding: 2px var(--table-edge-px);
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+.rule-list-heading {
+  color: var(--color-text-secondary);
+  padding-block: var(--table-head-py);
+  font-size: 12px;
+  background: var(--table-head-bg);
+  border-bottom: 1px solid var(--color-border);
+  font-weight: 500;
+}
+.rule-number,
+.rule-list-heading > span:first-child {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.rule-number {
+  color: var(--color-text-secondary);
+}
+.rule-list-row {
+  container-type: inline-size;
+  min-width: 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.rule-disclosure {
+  grid-column: 2 / 5;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-width: 0;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 0.25rem;
+  font: inherit;
+}
+.rule-disclosure:focus-visible {
+  outline: 2px solid var(--color-primary);
+}
+.rule-match,
+.rule-source {
+  min-width: 0;
+}
+.rule-match,
+.rule-source,
+.rule-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.rule-chevron {
+  width: 0.8rem;
+  flex: none;
+  color: var(--color-text-secondary);
+  transition: transform 0.15s ease;
+}
+.rule-source {
+  flex-wrap: wrap;
+  gap: 0.15rem 0.35rem;
+}
+.rule-actions {
+  grid-column: 5;
+  justify-content: flex-start;
+  gap: 0.1rem;
+}
+.rule-actions .semantic-action-label {
+  display: none;
+}
+.rule-actions .icon-action {
+  width: 2rem;
+  min-width: 2rem;
+  padding: 0;
+}
+.rule-expanded {
+  padding: 0.65rem 0.75rem 0.85rem;
+  margin: 0 0.5rem;
+  background: var(--color-bg-secondary);
+  border-radius: 0.4rem;
+  overflow-wrap: anywhere;
+}
+.rule-list-region {
+  container-type: inline-size;
+}
+.rule-list-region .list-rows {
+  gap: 0;
+}
+@media (hover: hover) {
+  .rule-list-row:hover {
+    background: var(--color-bg-secondary);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rule-chevron {
+    transition: none;
+  }
+}
+@container (max-width:680px) {
+  .rule-list-heading {
+    display: none;
+  }
+  .rule-columns:not(.rule-list-heading) {
+    grid-template-columns: 2.1rem minmax(0, 1fr) auto;
+    column-gap: 0.4rem;
+    align-items: start;
+  }
+  .rule-disclosure {
+    grid-column: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.22rem;
+  }
+  .rule-result-flow,
+  .rule-source {
+    margin-left: 1.2rem;
+  }
+  .rule-actions {
+    grid-column: 3;
+  }
+}

@@ -21,6 +21,7 @@ func groupByID(state State, id string) (Group, error) {
 
 // planDraft owns the mutable copies used to preview one command.
 type planDraft struct {
+	kinds    map[string]string
 	document Rule
 	state    State
 	plan     Plan
@@ -42,6 +43,12 @@ func build(raw []byte, state State, c Command) (Plan, error) {
 	}
 
 	switch c.Action {
+	case "normalize_dns":
+		err = draft.normalizeDNS()
+	case "import_dns":
+		err = draft.importDNS(&c)
+	case "repair_policy":
+		err = draft.repair(&c)
 	case "save_group":
 		err = draft.saveGroup(&c)
 	case "delete_group", "detach_group":
@@ -57,12 +64,19 @@ func build(raw []byte, state State, c Command) (Plan, error) {
 		return draft.plan, err
 	}
 
+	// A command must not split or duplicate a different policy's owned block.
+	for _, old := range state.Policies {
+		if i := draft.findPolicy(old.ID); i >= 0 && policyStatus(old, before) == "synced" && policyStatus(draft.state.Policies[i], d) != "synced" {
+			return draft.plan, fmt.Errorf("change would split rules managed by %s", old.Name)
+		}
+	}
 	p := draft.plan
 	p.Command = c
 	p.Command.Revision = p.Revision
 	p.After = ruleView(d)
 	p.state = draft.state
 	p.document = encoded(d)
+	p.Command.CandidateHash = hash([]any{d, p.state})
 	return p, nil
 }
 
@@ -96,7 +110,7 @@ func (draft *planDraft) rebuildPolicy(index int) error {
 	}
 	old.RouteIndex = r
 	old.DNSIndex = n
-	if err = generate(&old, g, d); err != nil {
+	if err = generate(&old, g, d, draft.setKinds()); err != nil {
 		return err
 	}
 	if err = insert(d, old); err != nil {
@@ -200,6 +214,8 @@ func (draft *planDraft) savePolicy(c *Command) error {
 		return fmt.Errorf("policy required")
 	}
 	next := *c.Policy
+	next.CanAdopt = false
+	next.Status = ""
 	index := draft.findPolicy(next.ID)
 	if next.ID == "" {
 		id, err := newID()
@@ -229,7 +245,7 @@ func (draft *planDraft) savePolicy(c *Command) error {
 			return err
 		}
 	}
-	if err := generate(&next, g, d); err != nil {
+	if err := generate(&next, g, d, draft.setKinds()); err != nil {
 		return err
 	}
 	for _, r := range rules(d, "dns") {
@@ -283,7 +299,7 @@ func (draft *planDraft) changePolicyOwnership(c *Command) error {
 				return err
 			}
 		}
-		if err := generate(&old, g, d); err != nil {
+		if err := generate(&old, g, d, draft.setKinds()); err != nil {
 			return err
 		}
 		if err := insert(d, old); err != nil {

@@ -27,15 +27,19 @@ type Condition struct {
 }
 
 type Policy struct {
-	ID         string      `json:"id"`
-	Name       string      `json:"name"`
-	GroupID    string      `json:"group_id"`
-	DNSServer  string      `json:"dns_server,omitempty"`
-	Timeout    int         `json:"timeout,omitempty"`
-	Fallback   string      `json:"fallback,omitempty"`
-	Outbound   string      `json:"outbound"`
-	Mode       string      `json:"mode"`
-	Conditions []Condition `json:"conditions"`
+	DNSMatch      Rule        `json:"dns_match,omitempty"`
+	CanAdopt      bool        `json:"can_adopt,omitempty"`
+	DNSOnly       bool        `json:"dns_only,omitempty"`
+	ID            string      `json:"id"`
+	Name          string      `json:"name"`
+	GroupID       string      `json:"group_id"`
+	DNSServer     string      `json:"dns_server,omitempty"`
+	Timeout       int         `json:"timeout,omitempty"`
+	Fallback      string      `json:"fallback,omitempty"`
+	Outbound      string      `json:"outbound"`
+	Mode          string      `json:"mode"`
+	RouteOnlySets []string    `json:"route_only_sets,omitempty"`
+	Conditions    []Condition `json:"conditions"`
 	// Explicit insertion positions: priority must be reviewed, never guessed.
 	RouteIndex int    `json:"route_index"`
 	DNSIndex   int    `json:"dns_index"`
@@ -51,23 +55,35 @@ type State struct {
 }
 
 type Snapshot struct {
-	Recovery bool `json:"recovery"`
+	DNSRepairs []string `json:"dns_repairs,omitempty"`
+	Recovery   bool     `json:"recovery"`
 	State
-	Revision   string   `json:"revision"`
-	Servers    []string `json:"servers"`
-	Outbounds  []string `json:"outbounds"`
-	RuleSets   []string `json:"rule_sets"`
-	RouteRules []Rule   `json:"route_rules"`
-	DNSRules   []Rule   `json:"dns_rules"`
+	Revision   string            `json:"revision"`
+	SetKinds   map[string]string `json:"set_kinds"`
+	DNSPaths   map[string]string `json:"dns_paths"`
+	IPOnlySets []string          `json:"ip_only_sets"`
+	Servers    []string          `json:"servers"`
+	Outbounds  []string          `json:"outbounds"`
+	RuleSets   []string          `json:"rule_sets"`
+	RouteRules []Rule            `json:"route_rules"`
+	DNSRules   []Rule            `json:"dns_rules"`
 }
 
+type Selection struct {
+	Start int `json:"start"`
+	Count int `json:"count"`
+}
 type Command struct {
-	Action      string  `json:"action"`
-	ID          string  `json:"id"`
-	Replacement string  `json:"replacement"`
-	Group       *Group  `json:"group,omitempty"`
-	Policy      *Policy `json:"policy,omitempty"`
-	Revision    string  `json:"revision"`
+	CandidateHash  string     `json:"candidate_hash,omitempty"`
+	SourceDNS      []Rule     `json:"source_dns,omitempty"`
+	DNSSelection   *Selection `json:"dns_selection,omitempty"`
+	RouteSelection *Selection `json:"route_selection,omitempty"`
+	Action         string     `json:"action"`
+	ID             string     `json:"id"`
+	Replacement    string     `json:"replacement"`
+	Group          *Group     `json:"group,omitempty"`
+	Policy         *Policy    `json:"policy,omitempty"`
+	Revision       string     `json:"revision"`
 }
 
 type Plan struct {

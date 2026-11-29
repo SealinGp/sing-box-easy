@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Button, Card, Skeleton, IconButton } from '../../components'
+import { Button, Card, Skeleton } from '../../components'
 import Select from '../../volt/Select.vue'
 import Popover from '../../volt/Popover.vue'
 import DNSGroupForm from '../../lab/DNSGroupForm.vue'
+import PolicyRepair from '../../components/traffic/PolicyRepair.vue'
 import ManagedPolicyEditor from '../../components/traffic/ManagedPolicyEditor.vue'
+import ManagedGroupList from '../../components/traffic/ManagedGroupList.vue'
 import ManagedPolicyList from '../../components/traffic/ManagedPolicyList.vue'
 import ManagedPlanPreview from '../../components/traffic/ManagedPlanPreview.vue'
 import { useManagedTraffic } from '../../composables/useManagedTraffic'
@@ -26,6 +28,7 @@ const {
   panel,
   panelKind,
   groupDraft,
+  inlineGroupId,
   targetGroup,
   targetPolicy,
   replacement,
@@ -82,6 +85,7 @@ function createGroup(event: Event) {
         </Button>
         <Button
           v-if="groupsPage"
+          :disabled="busy || !!inlineGroupId"
           @click="openGroup($event)"
         >
           {{ t('lab.createDnsGroup') }}
@@ -103,7 +107,7 @@ function createGroup(event: Event) {
       {{ feedback }}
     </p>
     <p
-      v-if="error && !policy && !panelOpen"
+      v-if="error && !policy && !panelOpen && !inlineGroupId"
       role="alert"
       class="text-sm text-danger"
     >
@@ -121,6 +125,17 @@ function createGroup(event: Event) {
       />
     </div>
     <template v-else-if="snapshot">
+      <Card v-if="!groupsPage && snapshot.dns_repairs?.length && !snapshot.recovery && !policy">
+        <p class="text-sm">{{ t('managed.legacyIP') }} · {{ snapshot.dns_repairs.join('、') }}</p>
+        <Button
+          size="sm"
+          variant="secondary"
+          :disabled="busy"
+          @click="preview({ action: 'normalize_dns' })"
+        >
+          {{ t('managed.normalize') }}
+        </Button>
+      </Card>
       <Card v-if="snapshot.recovery">
         <h2 class="font-semibold">{{ t('managed.recovery') }}</h2>
         <p class="my-3 text-sm">{{ t('managed.recoveryHelp') }}</p>
@@ -141,53 +156,37 @@ function createGroup(event: Event) {
         </div>
       </Card>
       <template v-if="groupsPage">
-        <Card v-if="!snapshot.groups.length">
-          <p>{{ t('managed.noGroups') }}</p>
-        </Card>
-        <Card
-          v-for="g in snapshot.groups"
-          :key="g.id"
+        <ManagedGroupList
+          :snapshot="snapshot"
+          :editing-id="inlineGroupId"
+          :busy="busy"
+          :missing-servers="missingServers"
+          @edit="openGroup"
+          @remove="deleteGroup"
         >
-          <div class="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 class="font-semibold">{{ g.name }}</h2>
-              <p class="mt-2 text-sm text-text-secondary">
-                {{ g.servers.join(' + ') }} ·
-                {{ t('lab.seconds', { n: g.timeout }) }}
-              </p>
-              <p class="mt-2 text-sm">
-                {{
-                  t('managed.usedBy', {
-                    n: snapshot.policies.filter((p) => p.group_id === g.id).length,
-                  })
-                }}
-              </p>
+          <template #editor>
+            <Card v-if="groupDraft">
+              <DNSGroupForm
+                :key="groupDraft.id"
+                :initial="groupDraft"
+                :groups="snapshot.groups"
+                :servers="snapshot.servers"
+                mode="edit"
+                live
+                :busy="busy || !!plan"
+                @cancel="cancelGroup"
+                @save="previewGroup"
+              />
               <p
-                v-if="missingServers(g).length"
-                role="status"
-                class="mt-2 text-sm text-danger"
+                v-if="error"
+                role="alert"
+                class="text-sm text-danger"
               >
-                {{
-                  t('managed.missingServers', {
-                    names: missingServers(g).join(', '),
-                  })
-                }}
+                {{ error }}
               </p>
-            </div>
-            <div class="flex gap-1">
-              <IconButton
-                action="edit"
-                :label="t('lab.editNamed', { name: g.name })"
-                @click="openGroup($event, g)"
-              />
-              <IconButton
-                action="delete"
-                :label="t('managed.deleteNamed', { name: g.name })"
-                @click="deleteGroup($event, g)"
-              />
-            </div>
-          </div>
-        </Card>
+            </Card>
+          </template>
+        </ManagedGroupList>
         <RouterLink
           class="inline-block text-sm text-primary underline"
           to="/dashboard/route/policies"
@@ -347,6 +346,13 @@ function createGroup(event: Event) {
         <template v-if="panelKind === 'policyAction' && targetPolicy && !plan">
           <h2 class="font-semibold">{{ targetPolicy.name }}</h2>
           <p class="text-sm">{{ t('managed.driftHelp') }}</p>
+          <PolicyRepair
+            v-if="snapshot && targetPolicy.status === 'modified'"
+            :snapshot="snapshot"
+            :policy="targetPolicy"
+            :busy="busy"
+            @preview="preview"
+          />
           <details class="text-xs">
             <summary>{{ t('managed.savedRules') }}</summary>
             <pre class="max-h-64 overflow-auto">{{
@@ -365,7 +371,7 @@ function createGroup(event: Event) {
               {{ t('managed.removeOwned') }}
             </Button>
             <Button
-              v-if="targetPolicy.status === 'modified'"
+              v-if="targetPolicy.can_adopt"
               :disabled="busy"
               @click="preview({ action: 'accept_policy', id: targetPolicy.id })"
             >

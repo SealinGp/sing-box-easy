@@ -3,7 +3,13 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Select from '../../volt/Select.vue'
 
-const props = defineProps<{ rules: Record<string, unknown>[]; label: string }>()
+const props = defineProps<{
+  placement: {
+    options: { value: number; rule: Record<string, unknown>; name?: string }[]
+    end: number
+  }
+  label: string
+}>()
 const model = defineModel<number>({ required: true })
 const { t } = useI18n()
 function describe(rule: Record<string, unknown>) {
@@ -20,11 +26,11 @@ function describe(rule: Record<string, unknown>) {
     .join(' · ')
 }
 const options = computed(() => [
-  ...props.rules.map((rule, value) => ({
+  ...props.placement.options.map(({ rule, value, name }) => ({
     value,
-    label: t('managed.beforeRule', { rule: describe(rule) }),
+    label: t('managed.beforeRule', { rule: name || describe(rule) }),
   })),
-  { value: props.rules.length, label: t('managed.afterAllRules') },
+  { value: props.placement.end, label: t('managed.afterAllRules') },
 ])
 </script>
 

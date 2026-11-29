@@ -8,7 +8,12 @@ import { humanizeFieldName } from '../utils/fieldLabels'
 import { FOCUS_PAGES, focusLink } from '../utils/focusTarget'
 
 const props = withDefaults(
-  defineProps<{ node: RoutingCondition; compact?: boolean; labelPrefix?: string }>(),
+  defineProps<{
+    node: RoutingCondition
+    compact?: boolean
+    full?: boolean
+    labelPrefix?: string
+  }>(),
   { labelPrefix: 'route.rules.fields' },
 )
 const { t, te } = useI18n()
@@ -26,6 +31,7 @@ const label = computed(() => {
   const path = `${props.labelPrefix}.${key}`
   return (te(path) ? t(path) : humanizeFieldName(key)).replace(/[:：]\s*$/, '')
 })
+const positiveFlag = computed(() => field.value?.value === true)
 const operator = computed(() => {
   if (!values.value.length) return ''
   if (field.value?.key === 'rule_set') return t('route.rules.sentence.matches')
@@ -61,7 +67,7 @@ const groupLabel = computed(() =>
         v-if="group.mode === 'not'"
         class="font-medium text-text-secondary"
       >
-        {{ t('route.rules.sentence.not') }}
+        {{ t('managed.logic.not') }}
       </span>
       <template v-if="!group.children.length">{{ t('route.rules.sentence.remaining') }}</template>
       <template v-else>
@@ -79,11 +85,12 @@ const groupLabel = computed(() =>
             v-if="index"
             class="mx-1 text-xs font-medium text-primary-600 dark:text-primary-400"
           >
-            {{ connector }}
+            {{ group.mode === 'configured' ? ' · ' : t('managed.logic.' + group.mode) }}
           </span>
           <RoutingConditionNode
             :node="child"
             :label-prefix="labelPrefix"
+            :full="full"
             compact
           />
         </template>
@@ -97,37 +104,31 @@ const groupLabel = computed(() =>
     </template>
     <template v-else-if="field">
       <span class="text-text-secondary">{{ label }}</span>
-      <code class="mx-1 text-[11px] font-medium text-text-secondary">{{ operator }}</code>
-      <span
-        v-if="groupedValues"
-        class="text-text-secondary"
-      >
-        (
-      </span>
-      <template
-        v-for="(value, index) in values.slice(0, 2)"
-        :key="index"
-      >
+      <template v-if="!positiveFlag">
+        <span class="mx-1 text-text-secondary">
+          {{ values.length > 1 || field.key === 'rule_set' ? '∈' : '=' }}
+        </span>
         <span
-          v-if="index"
+          v-for="(value, index) in full ? values : values.slice(0, 2)"
+          :key="index"
+          class="me-1 inline-block max-w-full break-all rounded bg-bg-tertiary px-1 font-medium text-text-primary"
+        >
+          <RouterLink
+            v-if="full && field.key === 'rule_set'"
+            :to="focusLink(FOCUS_PAGES.ruleSets, value)"
+            class="text-primary underline"
+          >
+            {{ value }}
+          </RouterLink>
+          <template v-else>{{ value }}</template>
+        </span>
+        <span
+          v-if="!full && values.length > 2"
           class="text-text-secondary"
         >
-          ,
+          +{{ values.length - 2 }}
         </span>
-        <span class="font-medium text-text-primary">{{ value }}</span>
       </template>
-      <span
-        v-if="values.length > 2"
-        class="text-xs text-text-secondary"
-      >
-        , +{{ values.length - 2 }}
-      </span>
-      <span
-        v-if="groupedValues"
-        class="text-text-secondary"
-      >
-        )
-      </span>
     </template>
   </span>
   <div

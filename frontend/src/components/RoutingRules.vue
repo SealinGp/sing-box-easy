@@ -1,10 +1,18 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+import ListSearch from './ListSearch.vue'
+import { useListSearch } from '../composables/useListSearch'
+import { routeRuleOutcome } from '../utils/routeRulePresentation'
 import ModulePresets from './ModulePresets.vue'
 import { ArrowsUpDownIcon } from '@heroicons/vue/24/outline'
 import Card from './Card.vue'
 import { ContextPanel, Select } from '../volt'
 import Button from './Button.vue'
 import RoutingRuleItem from './RoutingRuleItem.vue'
+import { computed } from 'vue'
+import { useRuleOwnership } from '../composables/useRuleOwnership'
+import { ruleRows } from '../utils/policyRuleRows'
+import RuleListHeader from './traffic/RuleListHeader.vue'
 import List from './List.vue'
 import RouteRuleMatchers from './RouteRuleMatchers.vue'
 import SchemaFieldsEditor from './SchemaFieldsEditor.vue'
@@ -40,6 +48,18 @@ const {
   changeAction,
   fetchRouteRules,
 } = useRoutingRules()
+const { policies, ready: ownersReady, error: ownersError, refreshOwners } = useRuleOwnership()
+const rows = computed(() => ruleRows(rules.value, policies.value, 'route'))
+const { t } = useI18n()
+const { query, results } = useListSearch(
+  () => rules.value,
+  (rule, index) => [
+    rule,
+    rows.value[index]?.owner?.name,
+    routeRuleOutcome(rule, t),
+    t(rows.value[index]?.owner ? 'lab.trafficPolicies' : 'managed.configRule'),
+  ],
+)
 </script>
 
 <template>
@@ -81,7 +101,7 @@ const {
           </template>
 
           <button
-            v-else
+            v-else-if="!query.trim()"
             @click="reorder.start()"
             :disabled="rules.length < 2"
             class="px-3 py-1.5 text-sm font-medium rounded-control border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors inline-flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -120,28 +140,55 @@ const {
         />
       </div>
 
-      <List
-        :loading="loading"
-        :empty="rules.length === 0"
-        transition
+      <p
+        v-if="ownersError"
+        role="alert"
+        class="text-sm text-danger"
       >
-        <template #empty>{{ $t('route.rules.empty') }}</template>
+        {{ ownersError }}
+        <Button
+          variant="secondary"
+          @click="refreshOwners"
+        >
+          {{ $t('managed.refresh') }}
+        </Button>
+      </p>
+      <div
+        v-if="ownersReady"
+        class="rule-list-region"
+      >
+        <ListSearch
+          v-if="!reorder.enabled.value"
+          v-model="query"
+          :label="$t('managed.search.routes')"
+        />
+        <RuleListHeader v-if="results.length" />
+        <List
+          :loading="loading"
+          :empty="!results.length"
+          transition
+        >
+          <template #empty>
+            {{ $t(query.trim() ? 'common.noMatch' : 'route.rules.empty') }}
+          </template>
 
-        <!-- Keyed by rule identity, not by index — index keys would make every
+          <!-- Keyed by rule identity, not by index — index keys would make every
              reorder a text patch, which cannot animate. `rowAttrs` carries the
              drag handlers; it is empty off reorder mode. -->
-        <RoutingRuleItem
-          v-for="(rule, index) in rules"
-          :key="reorder.keyAt(index)"
-          :rule="rule"
-          :index="index"
-          :reorderable="reorder.enabled.value"
-          :row-attrs="reorder.rowAttrs(index)"
-          :handle-attrs="reorder.handleAttrs(index)"
-          @edit="startEditRule"
-          @delete="submitDeleteRule"
-        />
-      </List>
+          <RoutingRuleItem
+            v-for="{ item: rule, index } in results"
+            :key="reorder.keyAt(index)"
+            :rule="rule"
+            :owner="rows[index]?.owner"
+            :index="index"
+            :reorderable="reorder.enabled.value"
+            :row-attrs="reorder.rowAttrs(index)"
+            :handle-attrs="reorder.handleAttrs(index)"
+            @edit="startEditRule"
+            @delete="submitDeleteRule"
+          />
+        </List>
+      </div>
     </Card>
 
     <!-- Add/Edit Rule Dialog -->

@@ -75,7 +75,7 @@ const error = computed(() =>
       : draft.value.servers.length < 2
         ? t('lab.chooseAtLeastTwoResolversForAParallelGroup')
         : !Number.isInteger(Number(draft.value.timeout)) ||
-            Number(draft.value.timeout) < 1 ||
+            Number(draft.value.timeout) < 0 ||
             Number(draft.value.timeout) > 30
           ? t('lab.setATimeoutBetween1And30Seconds')
           : '',
@@ -195,7 +195,7 @@ function save() {
             v-model="draft.timeout"
             type="number"
             :label="t('lab.timeoutSeconds')"
-            :min="1"
+            :min="0"
             :max="30"
             :disabled="locked"
           />

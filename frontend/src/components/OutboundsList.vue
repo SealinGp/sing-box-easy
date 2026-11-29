@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import ListSearch from './ListSearch.vue'
+import { useListSearch } from '../composables/useListSearch'
+import { computed, ref, watch } from 'vue'
 import OutboundJsonInput from './OutboundJsonInput.vue'
 import SaveFeedback from './SaveFeedback.vue'
 import IconButton from './IconButton.vue'
 import SubscriptionSource from './SubscriptionSource.vue'
-import { nodeNameWithoutSubscription } from '../utils/nodeSubscription'
+import { useSubscriptionNames } from '../composables/useSubscriptionNames'
+import { nodeSubscriptionId, nodeNameWithoutSubscription } from '../utils/nodeSubscription'
 import Button from './Button.vue'
 import Input from './Input.vue'
 import Badge from './Badge.vue'
@@ -47,6 +50,24 @@ const {
   outbounds,
   loading,
 } = useOutboundsPage()
+const names = useSubscriptionNames()
+const { query, results } = useListSearch(
+  () => outbounds.value,
+  (node) => [
+    node.tag,
+    node.type,
+    getOutboundTypeLabel(node.type),
+    'server' in node ? node.server : '',
+    'server_port' in node ? node.server_port : '',
+    names.value[nodeSubscriptionId(node.tag) || ''],
+  ],
+)
+watch(query, () => selectedOutbounds.value.clear(), { flush: 'sync' })
+const allSelected = computed(
+  () =>
+    results.value.length > 0 &&
+    results.value.every(({ item }) => selectedOutbounds.value.has(item.tag)),
+)
 const importPanel = ref<InstanceType<typeof OutboundImportPanel>>()
 const jsonInvalid = ref(false)
 watch(showModal, () => {
@@ -106,6 +127,10 @@ watch(showModal, () => {
       </div>
     </div>
 
+    <ListSearch
+      v-model="query"
+      :label="$t('managed.search.outbounds')"
+    />
     <div class="table-surface">
       <!--
         The select-all checkbox means this header needs markup, not just
@@ -114,11 +139,12 @@ watch(showModal, () => {
       <Table
         table-class="table-fixed min-w-5xl"
         :loading="loading && outbounds.length === 0"
-        :empty="outbounds.length === 0"
+        :empty="!results.length"
       >
         <template #empty>
-          <p class="mb-3">{{ $t('outbounds.empty') }}</p>
+          <p class="mb-3">{{ $t(query.trim() ? 'common.noMatch' : 'outbounds.empty') }}</p>
           <Button
+            v-if="!query.trim()"
             @click="openAddModal"
             variant="primary"
             size="sm"
@@ -133,13 +159,11 @@ watch(showModal, () => {
             <label class="table-checkbox">
               <input
                 type="checkbox"
-                :checked="selectedOutbounds.size === outbounds.length && outbounds.length > 0"
-                :indeterminate="
-                  selectedOutbounds.size > 0 && selectedOutbounds.size < outbounds.length
-                "
+                :checked="allSelected"
+                :indeterminate="selectedOutbounds.size > 0 && !allSelected"
                 :aria-label="$t('outbounds.selectAll')"
                 class="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
-                @change="toggleSelectAllOutbounds"
+                @change="toggleSelectAllOutbounds(results.map(({ item }) => item.tag))"
               />
             </label>
           </th>
@@ -153,7 +177,7 @@ watch(showModal, () => {
         </template>
 
         <tr
-          v-for="(outbound, i) in outbounds"
+          v-for="{ item: outbound, index: i } in results"
           :key="outbound.tag"
           :data-selected="selectedOutbounds.has(outbound.tag)"
         >

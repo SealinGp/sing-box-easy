@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { DNSRule } from '../types/api'
 import { configService, dnsService } from '../services'
 import { useToast } from 'primevue'
-import { useDragReorder } from '../composables/useDragReorder'
+
 import { useDNSStore } from '../stores/dns'
 import { useRouteStore } from '../stores/route'
 import { storeToRefs } from 'pinia'
@@ -114,7 +114,6 @@ export function useDNSRules() {
       const { data } = await dnsService.getDNSRules()
       dnsRules.value = data.rules || []
       snapshot.remember(data.rules || [])
-      reorder.syncKeys(dnsRules.value.length)
     } catch (err: any) {
       toast.add({
         severity: 'error',
@@ -396,7 +395,6 @@ export function useDNSRules() {
    * too — a `geosite-cn -> local` rule under a catch-all never runs. Same
    * composable, same live-sorting drag; only the endpoint differs.
    */
-  const reorder = useDragReorder(dnsRules, persistOrder)
 
   /**
    * Sends the permutation. The table already shows the result, so this only has
@@ -407,7 +405,7 @@ export function useDNSRules() {
     try {
       snapshot.assertCurrent((await dnsService.getDNSRules()).data.rules || [])
       await dnsService.reorderDNSRules(order)
-      snapshot.remember((await dnsService.getDNSRules()).data.rules || [])
+      await fetchDNSRules()
       toast.add({
         severity: 'success',
         summary: t('common.success'),
@@ -462,6 +460,6 @@ export function useDNSRules() {
     canBuildParallelGroup,
     handleCreateParallelGroup,
     orphanRespondIndices,
-    reorder,
+    persistOrder,
   }
 }

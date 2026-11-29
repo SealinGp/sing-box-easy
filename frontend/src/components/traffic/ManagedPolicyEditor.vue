@@ -2,8 +2,13 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button, Card, Input, Textarea, IconButton } from '..'
+import DNSConditionEditor from '../DNSConditionEditor.vue'
+import { readDNSRuleDraft } from '../../utils/dnsRuleDraft'
 import RulePositionSelect from './RulePositionSelect.vue'
 import Select from '../../volt/Select.vue'
+import { ruleRows } from '../../utils/policyRuleRows'
+import { matchValues } from '../../lab/trafficPolicyConfig'
+import MultiSelect from '../../volt/MultiSelect.vue'
 import PolicyRuleSetSelect from './PolicyRuleSetSelect.vue'
 import ManagedPlanPreview from './ManagedPlanPreview.vue'
 import type { ManagedPolicy, ManagedSnapshot, ManagedPlan } from '../../services/trafficPolicy'
@@ -33,6 +38,50 @@ const groupOptions = computed(() => [
   ...props.snapshot.groups,
   ...props.snapshot.servers.map((tag) => ({ id: 'server:' + tag, name: tag })),
 ])
+const tags = computed(() => [
+  ...new Set(
+    conditions.value.filter((c) => c.kind === 'rule_set').flatMap((c) => matchValues(c.value)),
+  ),
+])
+const customDraft = ref<ManagedPolicy['dns_match']>()
+function toggleDNSMatch() {
+  if (policy.value.dns_match) {
+    customDraft.value = policy.value.dns_match
+    policy.value.dns_match = undefined
+  } else {
+    policy.value.dns_match =
+      customDraft.value ??
+      readDNSRuleDraft({ rule_set: tags.value.filter((tag) => !ipTags.value.has(tag)) })
+  }
+}
+const uncertainSets = computed(() =>
+  tags.value.filter((tag) =>
+    ['unknown', 'mixed', 'other'].includes(props.snapshot.set_kinds?.[tag] ?? 'unknown'),
+  ),
+)
+const ipTags = computed(
+  () => new Set([...(props.snapshot.ip_only_sets ?? []), ...(policy.value.route_only_sets ?? [])]),
+)
+const needsDNS = computed(() =>
+  conditions.value.some(
+    (c) =>
+      c.kind !== 'ip_cidr' &&
+      (c.kind !== 'rule_set' || matchValues(c.value).some((tag) => !ipTags.value.has(tag))),
+  ),
+)
+function placement(section: 'dns' | 'route') {
+  const all = props.snapshot[section === 'dns' ? 'dns_rules' : 'route_rules']
+  const rows = ruleRows(all, props.snapshot.policies, section)
+  let position = 0
+  const options = rows
+    .filter((row) => row.owner?.id !== policy.value.id)
+    .map((row) => {
+      const option = { value: position, rule: all[row.index]!, name: row.owner?.name }
+      position += row.end - row.index
+      return option
+    })
+  return { options, end: position }
+}
 const kinds = computed(() =>
   ['domain_suffix', 'domain', 'rule_set', 'ip_cidr'].map((value, i) => ({
     value,
@@ -79,62 +128,78 @@ function dnsCreateKeydown(event: KeyboardEvent) {
               :label="t('managed.policyName')"
               required
             />
-            <Select
-              v-model="policy.mode"
-              :aria-label="t('lab.conditionLogic')"
-              :options="[
-                { label: t('lab.matchAnyRowOr'), value: 'or' },
-                { label: t('lab.matchAllRowsAnd'), value: 'and' },
-              ]"
-              option-label="label"
-              option-value="value"
-              class="w-full"
-            />
-            <div
-              v-for="(c, i) in conditions"
-              :key="i"
-              class="space-y-2 rounded-control border border-border p-3"
-            >
-              <div class="flex gap-2">
-                <Select
-                  :model-value="c.kind"
-                  @update:model-value="changeConditionKind(c, $event)"
-                  :options="kinds"
-                  option-label="label"
-                  option-value="value"
-                  :aria-label="t('lab.numberedCondition', { n: i + 1 })"
-                  class="min-w-0 flex-1"
+            <template v-if="!policy.dns_only">
+              <Select
+                v-model="policy.mode"
+                :aria-label="t('lab.conditionLogic')"
+                :options="[
+                  { label: t('lab.matchAnyRowOr'), value: 'or' },
+                  { label: t('lab.matchAllRowsAnd'), value: 'and' },
+                ]"
+                option-label="label"
+                option-value="value"
+                class="w-full"
+              />
+              <div
+                v-for="(c, i) in conditions"
+                :key="i"
+                class="space-y-2 rounded-control border border-border p-3"
+              >
+                <div class="flex gap-2">
+                  <Select
+                    :model-value="c.kind"
+                    @update:model-value="changeConditionKind(c, $event)"
+                    :options="kinds"
+                    option-label="label"
+                    option-value="value"
+                    :aria-label="t('lab.numberedCondition', { n: i + 1 })"
+                    class="min-w-0 flex-1"
+                  />
+                  <IconButton
+                    v-if="conditions.length > 1"
+                    action="delete"
+                    :label="t('lab.removeCondition', { n: i + 1 })"
+                    @click="conditions.splice(i, 1)"
+                  />
+                </div>
+                <PolicyRuleSetSelect
+                  v-if="c.kind === 'rule_set'"
+                  v-model="c.value"
+                  :options="snapshot.rule_sets"
+                  :label="t('lab.matchValues', { n: i + 1 })"
                 />
-                <IconButton
-                  v-if="conditions.length > 1"
-                  action="delete"
-                  :label="t('lab.removeCondition', { n: i + 1 })"
-                  @click="conditions.splice(i, 1)"
+                <Textarea
+                  v-else
+                  v-model="c.value"
+                  :label="t('lab.matchValues', { n: i + 1 })"
+                  :rows="3"
+                  :hint="t('lab.oneValuePerLineOrSeparateWithCommasMatchesAny')"
                 />
               </div>
-              <PolicyRuleSetSelect
-                v-if="c.kind === 'rule_set'"
-                v-model="c.value"
-                :options="snapshot.rule_sets"
-                :label="t('lab.matchValues', { n: i + 1 })"
-              />
-              <Textarea
-                v-else
-                v-model="c.value"
-                :label="t('lab.matchValues', { n: i + 1 })"
-                :rows="3"
-                :hint="t('lab.oneValuePerLineOrSeparateWithCommasMatchesAny')"
+              <Button
+                variant="ghost"
+                @click="conditions.push({ kind: 'domain_suffix', value: '' })"
+              >
+                {{ t('managed.addCondition') }}
+              </Button>
+            </template>
+            <div v-if="policy.dns_match">
+              <strong>{{ t('managed.dnsMatch') }}</strong>
+              <DNSConditionEditor
+                v-model="policy.dns_match"
+                :rule-set-options="
+                  snapshot.rule_sets
+                    .filter((s) => !snapshot.ip_only_sets?.includes(s))
+                    .map((value) => ({ value, label: value }))
+                "
               />
             </div>
-            <Button
-              variant="ghost"
-              @click="conditions.push({ kind: 'domain_suffix', value: '' })"
-            >
-              {{ t('managed.addCondition') }}
-            </Button>
           </div>
           <div class="space-y-4">
-            <label class="block text-sm font-medium">
+            <label
+              v-if="!policy.dns_only"
+              class="block text-sm font-medium"
+            >
               {{ t('lab.outbound') }}
               <Select
                 v-model="policy.outbound"
@@ -144,7 +209,52 @@ function dnsCreateKeydown(event: KeyboardEvent) {
                 class="mt-2 w-full"
               />
             </label>
-            <div ref="dnsAnchor">
+            <p
+              v-if="tags.some((tag) => ipTags.has(tag))"
+              class="text-xs text-text-secondary"
+            >
+              {{ t('managed.routeOnly') }} · {{ tags.filter((tag) => ipTags.has(tag)).join(', ') }}
+            </p>
+            <details
+              v-if="
+                !policy.dns_only &&
+                (policy.dns_match ||
+                  customDraft ||
+                  tags.length ||
+                  conditions.some((c) => c.kind === 'ip_cidr'))
+              "
+            >
+              <summary class="cursor-pointer text-xs">{{ t('managed.customScope') }}</summary>
+              <p
+                v-if="uncertainSets.length"
+                class="my-2 text-xs text-text-secondary"
+              >
+                {{ t('managed.checkScope') }} · {{ uncertainSets.join(', ') }}
+              </p>
+              <MultiSelect
+                v-if="tags.some((tag) => !snapshot.ip_only_sets?.includes(tag))"
+                v-model="policy.route_only_sets"
+                :options="tags.filter((tag) => !snapshot.ip_only_sets?.includes(tag))"
+                :aria-label="t('managed.routeOnly')"
+                :placeholder="t('managed.routeOnly')"
+                class="w-full"
+              />
+              <label
+                v-if="!policy.dns_only"
+                class="mt-2 flex gap-2"
+              >
+                <input
+                  type="checkbox"
+                  :checked="!!policy.dns_match"
+                  @change="toggleDNSMatch"
+                />
+                {{ t('managed.dnsMatch') }}
+              </label>
+            </details>
+            <div
+              v-if="needsDNS || policy.dns_match"
+              ref="dnsAnchor"
+            >
               <label class="mb-2 block text-sm font-medium">{{ t('managed.resolveWith') }}</label>
               <Select
                 ref="dnsSelect"
@@ -190,7 +300,7 @@ function dnsCreateKeydown(event: KeyboardEvent) {
               </button>
             </div>
             <div
-              v-if="policy.dns_server"
+              v-if="(needsDNS || policy.dns_match) && policy.dns_server"
               class="space-y-3"
             >
               <Input
@@ -220,14 +330,15 @@ function dnsCreateKeydown(event: KeyboardEvent) {
             </div>
 
             <RulePositionSelect
+              v-if="!policy.dns_only"
               v-model="policy.route_index"
-              :rules="snapshot.route_rules"
+              :placement="placement('route')"
               :label="t('managed.routeOrder')"
             />
             <RulePositionSelect
-              v-if="policy.group_id || policy.dns_server"
+              v-if="(needsDNS || policy.dns_match) && (policy.group_id || policy.dns_server)"
               v-model="policy.dns_index"
-              :rules="snapshot.dns_rules"
+              :placement="placement('dns')"
               :label="t('managed.dnsOrder')"
             />
           </div>

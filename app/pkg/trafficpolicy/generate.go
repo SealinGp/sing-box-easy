@@ -27,8 +27,8 @@ func validateGroup(g *Group, d Rule, s State) error {
 		}
 		seen[server] = true
 	}
-	if g.Timeout < 1 || g.Timeout > 30 {
-		return fmt.Errorf("timeout must be between 1 and 30 seconds")
+	if g.Timeout < 0 || g.Timeout > 30 {
+		return fmt.Errorf("timeout must be between 0 (core default) and 30 seconds")
 	}
 	if g.Fallback != "strict" && g.Fallback != "general" {
 		return fmt.Errorf("invalid DNS fallback behavior")
@@ -36,7 +36,7 @@ func validateGroup(g *Group, d Rule, s State) error {
 	return nil
 }
 
-func generate(p *Policy, g Group, d Rule) error {
+func generate(p *Policy, g Group, d Rule, metadata ...map[string]string) error {
 	if p.DNSServer != "" {
 		if p.GroupID != "" {
 			return fmt.Errorf("choose either a DNS group or a single server")
@@ -57,18 +57,17 @@ func generate(p *Policy, g Group, d Rule) error {
 	if p.Name == "" || len(p.Name) > 120 {
 		return fmt.Errorf("policy name is required (maximum 120 characters)")
 	}
-	if !has(tags(d["outbounds"]), p.Outbound) {
+	if !p.DNSOnly && !has(tags(d["outbounds"]), p.Outbound) {
 		return fmt.Errorf("outbound does not exist: %s", p.Outbound)
 	}
 	if p.Mode != "or" && p.Mode != "and" {
 		return fmt.Errorf("invalid condition logic")
 	}
-	if len(p.Conditions) == 0 || len(p.Conditions) > 32 {
+	if (len(p.Conditions) == 0 && !(p.DNSOnly && len(p.DNSMatch) > 0)) || len(p.Conditions) > 32 {
 		return fmt.Errorf("choose between 1 and 32 match conditions")
 	}
 	branches := []Rule{}
 	merged := map[string]int{}
-	hasIP := false
 	for i, c := range p.Conditions {
 		if !has([]string{"domain", "domain_suffix", "rule_set", "ip_cidr"}, c.Kind) {
 			return fmt.Errorf("unsupported matcher: %s", c.Kind)
@@ -86,7 +85,6 @@ func generate(p *Policy, g Group, d Rule) error {
 				if _, err := netip.ParsePrefix(v); err != nil {
 					return fmt.Errorf("invalid IP range: %s", v)
 				}
-				hasIP = true
 			}
 			if c.Kind == "rule_set" && !has(tags(section(d, "route")["rule_set"]), v) {
 				return fmt.Errorf("rule set does not exist: %s", v)
@@ -112,15 +110,7 @@ func generate(p *Policy, g Group, d Rule) error {
 			branches = append(branches, Rule{c.Kind: values})
 		}
 	}
-	if hasIP && (p.GroupID != "" || p.DNSServer != "") {
-		return fmt.Errorf("IP conditions cannot select DNS before resolution; leave DNS unchanged")
-	}
-	match := Rule{}
-	if len(branches) == 1 {
-		match = branches[0]
-	} else {
-		match = Rule{"type": "logical", "mode": p.Mode, "rules": branches}
-	}
+	match := matchBranches(branches, p.Mode)
 	makeRule := func(fields Rule) Rule {
 		r := Rule{}
 		for k, v := range match {
@@ -132,10 +122,39 @@ func generate(p *Policy, g Group, d Rule) error {
 		return r
 	}
 	p.Route = []Rule{makeRule(Rule{"action": "route", "outbound": p.Outbound})}
+	if p.DNSOnly {
+		p.Route = nil
+		if p.GroupID == "" && p.DNSServer == "" {
+			return fmt.Errorf("DNS-only rules need a resolver")
+		}
+	}
 	p.DNS = []Rule{}
 	if p.GroupID == "" && p.DNSServer == "" {
 		return nil
 	}
+	var kinds map[string]string
+	if len(metadata) > 0 {
+		kinds = metadata[0]
+	} else {
+		kinds = contentKinds(d)
+	}
+	var dns []Rule
+	var err error
+	if p.DNSMatch != nil {
+		if err = validateDNSMatch(p.DNSMatch, kinds); err != nil {
+			return err
+		}
+		dns = []Rule{p.DNSMatch}
+	} else {
+		dns, err = dnsBranches(branches, p, kinds)
+	}
+	if err != nil {
+		return err
+	}
+	if len(dns) == 0 {
+		return fmt.Errorf("IP-only policies do not need a DNS resolver")
+	}
+	match = matchBranches(dns, p.Mode)
 	for i, server := range g.Servers {
 		p.DNS = append(p.DNS, makeRule(Rule{
 			"action":  "evaluate",
@@ -143,6 +162,11 @@ func generate(p *Policy, g Group, d Rule) error {
 			"tag":     fmt.Sprintf("%s_%d", p.Prefix, i+1),
 			"timeout": fmt.Sprintf("%ds", g.Timeout),
 		}))
+	}
+	if g.Timeout == 0 {
+		for _, r := range p.DNS {
+			delete(r, "timeout")
+		}
 	}
 	for i := range g.Servers {
 		r := Rule{
@@ -300,7 +324,7 @@ func reportedStatus(p Policy, state State, d Rule) string {
 	if status != "synced" {
 		return status
 	}
-	if !has(tags(d["outbounds"]), p.Outbound) {
+	if !p.DNSOnly && !has(tags(d["outbounds"]), p.Outbound) {
 		return "missing_dependency"
 	}
 	if p.GroupID != "" {

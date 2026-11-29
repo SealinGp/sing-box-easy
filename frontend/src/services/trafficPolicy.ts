@@ -6,6 +6,10 @@ export interface ManagedPolicy {
   id: string
   name: string
   group_id: string
+  can_adopt?: boolean
+  dns_match?: Record<string, unknown>
+  dns_only?: boolean
+  route_only_sets?: string[]
   dns_server?: string
   timeout?: number
   fallback?: 'strict' | 'general'
@@ -20,6 +24,10 @@ export interface ManagedPolicy {
   status?: 'synced' | 'modified' | 'missing' | 'missing_dependency'
 }
 export interface ManagedSnapshot {
+  dns_repairs?: string[]
+  set_kinds?: Record<string, string>
+  ip_only_sets?: string[]
+  dns_paths?: Record<string, string>
   recovery?: boolean
   revision: string
   groups: ManagedGroup[]
@@ -33,6 +41,9 @@ export interface ManagedSnapshot {
 export interface ManagedCommand {
   action: string
   id?: string
+  source_dns?: Record<string, unknown>[]
+  dns_selection?: { start: number; count: number }
+  route_selection?: { start: number; count: number }
   replacement?: string
   group?: ManagedGroup
   policy?: ManagedPolicy

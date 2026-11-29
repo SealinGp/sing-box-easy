@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ArrowRightIcon, Bars3Icon, ChevronDownIcon } from '@heroicons/vue/24/outline'
+
 import type { DNSRule } from '../types/api'
-import ListRow from './ListRow.vue'
+import RuleListRow from './traffic/RuleListRow.vue'
+import DNSResolverDetail from './DNSResolverDetail.vue'
 import ListField from './ListField.vue'
 import IconButton from './IconButton.vue'
 import StatusIndicator from './StatusIndicator.vue'
@@ -28,7 +29,7 @@ const props = defineProps<{
 }>()
 defineEmits<{ edit: []; delete: [] }>()
 const { t, te } = useI18n()
-const expanded = ref(false)
+
 const record = computed(() => props.rule as Record<string, unknown>)
 const condition = computed(() => dnsConditionTree(record.value))
 const action = computed(() => actionOf(record.value))
@@ -50,109 +51,72 @@ const options = computed(() =>
   resolveDNSRuleActionFields(action.value)
     .filter(
       (field) =>
-        !RESPONSE_CONDITION_KEYS.includes(field.key) && isFieldFilled(record.value[field.key]),
+        !(field.key === 'server' && action.value === 'route') &&
+        !RESPONSE_CONDITION_KEYS.includes(field.key) &&
+        isFieldFilled(record.value[field.key]),
     )
     .map((field) => ({
       key: field.key,
       label: te(field.labelKey) ? t(field.labelKey) : humanizeFieldName(field.key),
       value:
-        typeof record.value[field.key] === 'object'
-          ? JSON.stringify(record.value[field.key])
-          : String(record.value[field.key]),
+        typeof record.value[field.key] === 'boolean'
+          ? record.value[field.key]
+            ? ''
+            : t('managed.off')
+          : typeof record.value[field.key] === 'object'
+            ? JSON.stringify(record.value[field.key])
+            : String(record.value[field.key]),
     })),
 )
 </script>
 
 <template>
-  <ListRow v-bind="rowAttrs">
-    <template #leading>
-      <span
-        class="inline-flex min-w-8 justify-center text-sm font-semibold tabular-nums text-text-secondary"
-        :aria-label="t('route.rules.priority.position', { position: index + 1 })"
-      >
-        {{ index + 1 }}
-      </span>
-      <button
-        v-if="reorderable"
-        v-bind="handleAttrs"
-        class="list-drag-handle"
-        :aria-label="t('dns.rules.reorder.handle', { position: index + 1 })"
-      >
-        <Bars3Icon
-          class="h-4 w-4"
-          aria-hidden="true"
+  <RuleListRow
+    v-bind="rowAttrs"
+    :index="index"
+    :node="condition"
+    label-prefix="dns.rules.form.fields"
+    :result="outcome"
+    :result-note="continues ? t('route.rules.sentence.continue') : undefined"
+    :handle="reorderable ? handleAttrs : undefined"
+  >
+    <div class="space-y-2">
+      <p class="text-xs">
+        <RoutingConditionNode
+          compact
+          full
+          :node="condition"
+          label-prefix="dns.rules.form.fields"
         />
-      </button>
-    </template>
-    <div class="sentence-shell @container col-span-2 min-w-0">
-      <details
-        :open="expanded"
-        @toggle="expanded = ($event.target as HTMLDetailsElement).open"
+      </p>
+      <DNSResolverDetail
+        v-if="action === 'route' && rule.server"
+        :tag="String(rule.server)"
+      />
+      <p
+        v-else
+        class="break-words text-xs"
       >
-        <summary
-          class="rule-summary grid grid-cols-[minmax(0,1fr)_minmax(12rem,0.75fr)_3.5rem] items-center gap-4 min-h-7 cursor-pointer list-none [&::-webkit-details-marker]:hidden @max-[600px]:grid-cols-[minmax(0,1fr)_3.5rem] @max-[600px]:gap-x-3 @max-[600px]:gap-y-1.5 rounded-control focus-visible:outline-2 focus-visible:outline-primary-500"
+        {{ outcome }}
+      </p>
+      <div
+        v-if="options.length"
+        class="space-y-1 break-all text-xs"
+      >
+        <div
+          v-for="field in options"
+          :key="field.key"
         >
-          <span
-            class="condition-summary @max-[600px]:col-start-1 min-w-0 truncate text-sm"
-            :aria-label="t('dns.rules.table.conditions')"
-          >
-            <RoutingConditionNode
-              :node="condition"
-              label-prefix="dns.rules.form.fields"
-              compact
-            />
-          </span>
-          <span
-            class="outcome-summary @max-[600px]:col-start-1 @max-[600px]:row-start-2 flex min-w-0 items-start gap-2 text-sm"
-            :aria-label="t('dns.rules.table.action')"
-          >
-            <ArrowRightIcon
-              class="mt-1 h-3.5 w-3.5 shrink-0 text-text-secondary"
-              aria-hidden="true"
-            />
-            <span class="min-w-0 break-words font-medium text-text-primary">
-              {{ outcome }}
-              <span
-                v-if="continues"
-                class="block text-xs font-normal text-text-secondary"
-              >
-                {{ t('route.rules.sentence.continue') }}
-              </span>
-            </span>
-          </span>
-          <span
-            class="expand-control @max-[600px]:col-start-2 @max-[600px]:row-[1/3] flex items-center justify-end gap-1 text-[11px] text-text-secondary"
-          >
-            {{ t(expanded ? 'route.rules.sentence.collapse' : 'route.rules.sentence.expand') }}
-            <ChevronDownIcon
-              class="h-3.5 w-3.5 shrink-0"
-              :class="{ 'rotate-180': expanded }"
-              aria-hidden="true"
-            />
-          </span>
-        </summary>
-        <div class="mt-2 space-y-3 border-t border-border py-3">
-          <RoutingConditionNode
-            :node="condition"
-            label-prefix="dns.rules.form.fields"
+          <span v-if="!field.value">{{ field.label }}</span>
+          <ListField
+            v-else
+            :label="field.label"
+            :value="field.value"
           />
-          <p class="break-words text-sm font-medium">{{ outcome }}</p>
-          <div
-            v-if="options.length"
-            class="space-y-1 break-all text-xs"
-          >
-            <ListField
-              v-for="field in options"
-              :key="field.key"
-              :label="field.label"
-              :value="field.value"
-            />
-          </div>
-          <p class="text-xs text-text-secondary">
-            {{ t(continues ? 'route.rules.sentence.continue' : 'route.rules.sentence.stop') }}
-          </p>
         </div>
-      </details>
+      </div>
+    </div>
+    <template #status>
       <StatusIndicator
         v-if="orphan"
         variant="danger"
@@ -160,11 +124,8 @@ const options = computed(() =>
       >
         {{ t('dns.rules.parallel.orphan') }} · {{ t('dns.rules.parallel.orphanHint') }}
       </StatusIndicator>
-    </div>
-    <template
-      v-if="!reorderable"
-      #actions
-    >
+    </template>
+    <template #actions>
       <IconButton
         action="edit"
         @click="$emit('edit')"
@@ -174,5 +135,5 @@ const options = computed(() =>
         @click="$emit('delete')"
       />
     </template>
-  </ListRow>
+  </RuleListRow>
 </template>

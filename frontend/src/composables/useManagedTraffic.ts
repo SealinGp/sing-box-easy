@@ -1,4 +1,4 @@
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import Select from '../volt/Select.vue'
@@ -11,6 +11,7 @@ import {
   type ManagedCommand,
   type ManagedPlan,
 } from '../services/trafficPolicy'
+import { readDNSRuleDraft, writeDNSRuleDraft } from '../utils/dnsRuleDraft'
 import { managedPolicyDraft } from '../utils/managedPolicyDraft'
 import { matchValues } from '../lab/trafficPolicyConfig'
 
@@ -30,6 +31,7 @@ export function useManagedTraffic() {
   const panelOpen = ref(false)
   const panel = ref<InstanceType<typeof Popover>>()
   const panelKind = ref<'group' | 'deleteGroup' | 'policyAction'>('group')
+  const inlineGroupId = ref<string>()
   const groupDraft = ref<ManagedGroup>()
   const targetGroup = ref<ManagedGroup>()
   const targetPolicy = ref<ManagedPolicy>()
@@ -104,6 +106,7 @@ export function useManagedTraffic() {
           route_index: snapshot.value?.route_rules.length ?? 0,
           dns_index: snapshot.value?.dns_rules.length ?? 0,
         }
+    if (policy.value.dns_match) policy.value.dns_match = readDNSRuleDraft(policy.value.dns_match)
     conditions.value = p
       ? p.conditions.map((c) => ({ kind: c.kind, value: c.values.join('\n') }))
       : [{ kind: 'domain_suffix', value: '' }]
@@ -120,6 +123,11 @@ export function useManagedTraffic() {
           timeout: 3,
           fallback: 'strict',
         }
+    if (g && groupsPage.value && !isQuick) {
+      feedback.value = ''
+      inlineGroupId.value = g.id
+      return
+    }
     panelKind.value = 'group'
     panelOpen.value = true
     panel.value?.showAt((isQuick ? dnsAnchor.value : event.currentTarget) as HTMLElement)
@@ -140,7 +148,11 @@ export function useManagedTraffic() {
     panelKind.value = 'group'
   }
   function cancelGroup() {
-    if (creatingReplacement.value) {
+    if (inlineGroupId.value) {
+      inlineGroupId.value = undefined
+      groupDraft.value = undefined
+      clearPlan()
+    } else if (creatingReplacement.value) {
       creatingReplacement.value = false
       panelKind.value = 'deleteGroup'
       clearPlan()
@@ -172,7 +184,7 @@ export function useManagedTraffic() {
     clearPlan()
     try {
       const generation = previewGeneration
-      const result = await service.plan(command)
+      const result = await service.plan({ ...command, revision: snapshot.value?.revision })
       if (generation === previewGeneration) plan.value = result
     } catch (e) {
       fail(e)
@@ -180,12 +192,26 @@ export function useManagedTraffic() {
       busy.value = false
     }
   }
+  const routeOnly = computed(
+    () =>
+      new Set([...(snapshot.value?.ip_only_sets ?? []), ...(policy.value?.route_only_sets ?? [])]),
+  )
+  const needsDNS = computed(() =>
+    conditions.value.some(
+      (c) =>
+        c.kind !== 'ip_cidr' &&
+        (c.kind !== 'rule_set' || matchValues(c.value).some((tag) => !routeOnly.value.has(tag))),
+    ),
+  )
   async function previewPolicy() {
     if (!policy.value) return
     await preview({
       action: 'save_policy',
       policy: {
         ...policy.value,
+        dns_match: policy.value.dns_match ? writeDNSRuleDraft(policy.value.dns_match) : undefined,
+        group_id: policy.value.dns_match || needsDNS.value ? policy.value.group_id : '',
+        dns_server: policy.value.dns_match || needsDNS.value ? policy.value.dns_server : '',
         route_index: Number(policy.value.route_index),
         dns_index: Number(policy.value.dns_index),
         timeout: Number(policy.value.timeout || 3),
@@ -217,6 +243,10 @@ export function useManagedTraffic() {
         feedback.value = t('managed.saved')
         return
       }
+      if (command.action === 'save_group' && inlineGroupId.value) {
+        inlineGroupId.value = undefined
+        groupDraft.value = undefined
+      }
       if (command.action === 'save_policy') policy.value = null
       plan.value = null
       panel.value?.hide()
@@ -236,7 +266,23 @@ export function useManagedTraffic() {
     error.value = ''
     if (quick.value) dnsAnchor.value?.querySelector<HTMLElement>('[role="combobox"]')?.focus()
   }
-  onMounted(load)
+  async function openLinkedPolicy() {
+    const linked = snapshot.value?.policies.find((p) => p.id === route.query.policy)
+    if (!linked) return
+    if (linked.status === 'synced' || linked.status === 'missing_dependency') openPolicy(linked)
+    await nextTick()
+    const row = document.querySelector<HTMLElement>(
+      '[data-policy-id="' + CSS.escape(linked.id) + '"]',
+    )
+    row?.scrollIntoView({ block: 'start' })
+    if (linked.status === 'modified' || linked.status === 'missing')
+      row?.querySelector<HTMLElement>('[data-review-policy]')?.click()
+  }
+  watch(() => route.query.policy, openLinkedPolicy)
+  onMounted(async () => {
+    await load()
+    openLinkedPolicy()
+  })
 
   return {
     groupsPage,
@@ -253,6 +299,7 @@ export function useManagedTraffic() {
     panel,
     panelKind,
     groupDraft,
+    inlineGroupId,
     targetGroup,
     targetPolicy,
     replacement,

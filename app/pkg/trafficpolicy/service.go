@@ -40,6 +40,7 @@ func New(db *xorm.Engine, m *config.Manager) (*Service, error) {
 		}
 		return s.recover(raw)
 	})
+	m.SetSectionGuard(s.guardRules)
 	// Reconcile pending operations at startup, including interrupted finalization.
 	if raw, err := os.ReadFile(m.GetConfigPath()); err == nil {
 		if err = s.recover(raw); err != nil && !errors.Is(err, ErrRecovery) {
@@ -139,8 +140,28 @@ func (s *Service) Snapshot(ctx context.Context) (Snapshot, error) {
 			RouteRules: rules(d, "route"),
 			DNSRules:   rules(d, "dns"),
 		}
+		out.DNSPaths = map[string]string{}
+		for _, item := range array(section(d, "dns")["servers"]) {
+			server, _ := item.(map[string]any)
+			tag, _ := server["tag"].(string)
+			detour, _ := server["detour"].(string)
+			out.DNSPaths[tag] = detour
+		}
+		out.SetKinds = contentKinds(d)
+		for _, tag := range out.RuleSets {
+			if kind := out.SetKinds[tag]; kind == "ip" || kind == "ip-source" {
+				out.IPOnlySets = append(out.IPOnlySets, tag)
+			}
+		}
 		for i := range out.Policies {
 			out.Policies[i].Status = reportedStatus(out.Policies[i], state, d)
+			if out.Policies[i].Status == "synced" && hasLegacyIPMatch(out.Policies[i], out.SetKinds) {
+				out.DNSRepairs = append(out.DNSRepairs, out.Policies[i].Name)
+			}
+			if out.Policies[i].Status == "modified" {
+				_, _, err := acceptSettings(out.Policies[i], state, d)
+				out.Policies[i].CanAdopt = err == nil
+			}
 		}
 		return nil
 	})
@@ -159,6 +180,15 @@ func (s *Service) Plan(ctx context.Context, c Command) (Plan, error) {
 		state, err := s.load(doc.Raw)
 		if err != nil {
 			return err
+		}
+		if c.Revision != "" {
+			current, err := decode(doc.Raw)
+			if err != nil {
+				return err
+			}
+			if revision(current, state) != c.Revision {
+				return fmt.Errorf("configuration changed; refresh before previewing")
+			}
 		}
 		p, err = build(doc.Raw, state, c)
 		return err
@@ -187,6 +217,9 @@ func (s *Service) Commit(ctx context.Context, c Command) error {
 		p, err := build(doc.Raw, state, c)
 		if err != nil {
 			return err
+		}
+		if c.CandidateHash == "" || c.CandidateHash != p.Command.CandidateHash {
+			return fmt.Errorf("proposed rules changed; preview again before saving")
 		}
 		next, _ := decode(p.document)
 		if hash(d) == hash(next) {
@@ -240,7 +273,7 @@ func addsDNS(p Plan) bool {
 		return false
 	}
 	switch p.Command.Action {
-	case "save_policy", "save_group", "delete_group", "restore_policy", "accept_policy":
+	case "normalize_dns", "repair_policy", "save_policy", "save_group", "delete_group", "restore_policy", "accept_policy":
 		return true
 	default:
 		return false

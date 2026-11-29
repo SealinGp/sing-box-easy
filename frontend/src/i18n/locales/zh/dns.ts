@@ -175,7 +175,7 @@ export default {
         route: '交给 {server} 解析',
         routeIncomplete: '交给 …（请选择 DNS 服务器）解析',
         routeOptions: '应用以下解析选项',
-        reject: '拒绝（返回空响应）',
+        reject: '拒绝查询',
         rejectDrop: '静默丢弃',
         predefined: '直接应答',
         predefinedRcode: '直接以 {rcode} 应答',

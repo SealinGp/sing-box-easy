@@ -121,11 +121,11 @@ export function useOutboundsPage() {
     selectedOutbounds.value = next
   }
 
-  const toggleSelectAllOutbounds = () => {
-    if (selectedOutbounds.value.size === outbounds.value.length) {
+  const toggleSelectAllOutbounds = (tags: string[]) => {
+    if (tags.every((tag) => selectedOutbounds.value.has(tag))) {
       selectedOutbounds.value = new Set()
     } else {
-      selectedOutbounds.value = new Set(outbounds.value.map((o) => o.tag))
+      selectedOutbounds.value = new Set(tags)
     }
   }
 
