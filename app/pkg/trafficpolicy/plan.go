@@ -43,6 +43,8 @@ func build(raw []byte, state State, c Command) (Plan, error) {
 	}
 
 	switch c.Action {
+	case "rename_rule_set":
+		err = draft.renameRuleSet(c.ID, c.Replacement)
 	case "normalize_dns":
 		err = draft.normalizeDNS()
 	case "import_dns":

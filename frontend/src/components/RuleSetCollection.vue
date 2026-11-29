@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import RuleSetRename from './rulesets/RuleSetRename.vue'
+import Button from './Button.vue'
 import ListSearch from './ListSearch.vue'
 import { useListSearch } from '../composables/useListSearch'
 import { computed, ref, watch } from 'vue'
@@ -17,6 +19,7 @@ const props = defineProps<{
 }>()
 defineEmits<{ edit: [ruleSet: RuleSet]; delete: [tag: string]; references: [tag: string] }>()
 const { t } = useI18n()
+const renaming = ref('')
 const selectedKeys = ref<string[]>([])
 const { query, results } = useListSearch(
   () => props.ruleSets,
@@ -91,6 +94,14 @@ const columns = computed(() => [
           class="flex items-center justify-end gap-1"
           :inert="busy"
         >
+          <Button
+            variant="ghost"
+            size="sm"
+            :aria-label="t('managed.renameSet') + ' ' + ruleSet.tag"
+            @click="renaming = ruleSet.tag"
+          >
+            {{ t('managed.renameSet') }}
+          </Button>
           <RuleSetRefreshAction
             v-if="ruleSet.type === 'remote'"
             :tag="ruleSet.tag"
@@ -120,4 +131,10 @@ const columns = computed(() => [
       </td>
     </tr>
   </Table>
+  <RuleSetRename
+    v-if="renaming"
+    :tag="renaming"
+    :sets="ruleSets"
+    @close="renaming = ''"
+  />
 </template>

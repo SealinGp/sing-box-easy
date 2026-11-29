@@ -1,4 +1,9 @@
 export default {
+  renameSet: 'Rename',
+  newSetName: 'New name',
+  setNameTaken: 'This rule-set name is already in use',
+  renameSetHint: 'References in routing, DNS and traffic policies will be updated.',
+
   logic: { and: 'and', or: 'or', not: 'not' },
   search: {
     outbounds: 'Search nodes, protocols, addresses or subscriptions',

@@ -1,4 +1,9 @@
 export default {
+  renameSet: '改名',
+  newSetName: '新名称',
+  setNameTaken: '规则集已使用此名称',
+  renameSetHint: '路由、DNS 和流量策略中的引用会一起更新。',
+
   logic: { and: '且', or: '或', not: '不满足' },
   search: {
     outbounds: '搜索节点、协议、地址或订阅',

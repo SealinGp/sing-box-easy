@@ -141,6 +141,7 @@ declare module 'vue' {
     RuleSetIssues: typeof import('./src/components/RuleSetIssues.vue')['default']
     RuleSetPresets: typeof import('./src/components/presets/RuleSetPresets.vue')['default']
     RuleSetRefreshAction: typeof import('./src/components/RuleSetRefreshAction.vue')['default']
+    RuleSetRename: typeof import('./src/components/rulesets/RuleSetRename.vue')['default']
     RuleSets: typeof import('./src/components/RuleSets.vue')['default']
     SaveFeedback: typeof import('./src/components/SaveFeedback.vue')['default']
     SchemaFieldControl: typeof import('./src/components/SchemaFieldControl.vue')['default']
