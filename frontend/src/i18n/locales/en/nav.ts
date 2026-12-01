@@ -59,5 +59,6 @@ export default {
   liveProxies: 'Nodes',
   liveConnections: 'Connections',
   serviceStatusHint: 'Live sing-box service status — click for details',
+  confirmSignOut: 'Sign out of this account?',
   signOut: 'Sign Out',
 }

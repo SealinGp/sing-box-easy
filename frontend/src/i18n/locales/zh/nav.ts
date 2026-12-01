@@ -58,5 +58,6 @@ export default {
   liveProxies: '节点',
   liveConnections: '连接',
   serviceStatusHint: 'sing-box 实时运行状态 —— 点击查看详情',
+  confirmSignOut: '退出当前账号?',
   signOut: '退出登录',
 }

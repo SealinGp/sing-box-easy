@@ -27,7 +27,7 @@ var (
 // UserManager defines interface for managing users and sessions
 type UserManager interface {
 	Init() error
-	Authenticate(username, password string) (*repo.User, string, error)
+	Authenticate(username, password string, rememberMe bool) (*repo.User, string, error)
 	ValidateSession(token string) (*repo.User, error)
 	Logout(token string) error
 	CreateUser(username, password, role string) (*repo.User, error)
@@ -111,7 +111,7 @@ func (m *ManagerXORM) seedDefaultAdmin() error {
 }
 
 // Authenticate verifies password and creates a new session token
-func (m *ManagerXORM) Authenticate(username, password string) (*repo.User, string, error) {
+func (m *ManagerXORM) Authenticate(username, password string, rememberMe bool) (*repo.User, string, error) {
 	var u repo.User
 	has, err := m.e.Where("username = ?", username).Get(&u)
 	if err != nil {
@@ -131,11 +131,14 @@ func (m *ManagerXORM) Authenticate(username, password string) (*repo.User, strin
 		return nil, "", fmt.Errorf("failed to generate session token: %w", err)
 	}
 
-	// Session expires in 24 hours
+	lifetime := 24 * time.Hour
+	if rememberMe {
+		lifetime = 7 * 24 * time.Hour
+	}
 	session := &repo.UserSession{
 		Token:     token,
 		UserID:    u.ID,
-		ExpiresAt: time.Now().Add(24 * time.Hour),
+		ExpiresAt: time.Now().Add(lifetime),
 	}
 
 	if _, err := m.e.Insert(session); err != nil {

@@ -291,3 +291,31 @@ tr.ui-row-leave-active {
     opacity: 0;
   }
 }
+
+/* Keep the old page still while the dashboard opens from the submit position. */
+.login-reveal::view-transition-old(root),
+.login-reveal::view-transition-new(root),
+.logout-reveal::view-transition-new(root),
+.logout-reveal::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .logout-reveal::view-transition-old(root) {
+    z-index: 1;
+    animation: login-iris 240ms var(--motion-exit, ease-in) reverse both;
+  }
+  .login-reveal::view-transition-new(root) {
+    animation: login-iris 420ms var(--motion-enter) both;
+  }
+}
+
+@keyframes login-iris {
+  from {
+    clip-path: var(--login-reveal-from);
+  }
+  to {
+    clip-path: var(--login-reveal-to);
+  }
+}

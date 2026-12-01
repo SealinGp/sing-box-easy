@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { userService } from '../services'
@@ -7,15 +7,28 @@ import { EyeIcon, EyeSlashIcon } from '@heroicons/vue/24/outline'
 import Button from '../components/Button.vue'
 import LanguageSwitcher from '../components/LanguageSwitcher.vue'
 
+import { transitionDashboard } from '../utils/loginReveal'
+
+let clickPoint: { x: number; y: number } | undefined
+function captureOrigin(event: MouseEvent) {
+  clickPoint = event.detail > 0 ? { x: event.clientX, y: event.clientY } : undefined
+}
+
 const props = defineProps<{ preview?: boolean }>()
 const router = useRouter()
 const { t } = useI18n()
 const username = ref('')
 const password = ref('')
+const rememberMe = ref(false)
 const error = ref('')
 const loading = ref(false)
 const showPassword = ref(false)
-async function handleLogin() {
+async function handleLogin(event: SubmitEvent) {
+  const bounds = event.submitter?.getBoundingClientRect()
+  const origin =
+    clickPoint ??
+    (bounds && { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 })
+  clickPoint = undefined
   if (loading.value) return
   if (!username.value.trim() || !password.value) {
     error.value = t('workspace.login.required')
@@ -28,8 +41,15 @@ async function handleLogin() {
   error.value = ''
   loading.value = true
   try {
-    await userService.login(username.value.trim(), password.value)
-    await router.push('/dashboard')
+    await userService.login(username.value.trim(), password.value, rememberMe.value)
+    await transitionDashboard(
+      origin,
+      async () => {
+        await router.push('/dashboard')
+        await nextTick()
+      },
+      'enter',
+    )
   } catch (err) {
     error.value = err instanceof Error ? err.message : t('workspace.login.failed')
   } finally {
@@ -77,6 +97,7 @@ async function handleLogin() {
       <p class="mt-2 text-sm text-text-secondary">{{ t('workspace.login.description') }}</p>
       <form
         class="mt-7 space-y-5"
+        @invalid.capture="clickPoint = undefined"
         @submit.prevent="handleLogin"
         :aria-busy="loading"
       >
@@ -136,6 +157,18 @@ async function handleLogin() {
             </button>
           </div>
         </div>
+        <label
+          class="inline-flex min-h-10 cursor-pointer items-center gap-2 text-sm text-text-primary"
+        >
+          <input
+            v-model="rememberMe"
+            type="checkbox"
+            name="remember_me"
+            class="size-4 accent-primary focus-visible:outline-primary"
+            :disabled="loading"
+          />
+          {{ t('workspace.login.rememberMe') }}
+        </label>
         <p
           v-if="error"
           :role="preview ? 'status' : 'alert'"
@@ -150,6 +183,7 @@ async function handleLogin() {
         </p>
         <Button
           type="submit"
+          @click="captureOrigin"
           full-width
           :loading="loading"
           class="min-h-11"

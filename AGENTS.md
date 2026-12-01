@@ -6,12 +6,16 @@ This repository contains a Go backend and a Vue 3 frontend for managing sing-box
 
 ## Build, Test, and Development Commands
 
-- `go run . -c app.yml`: run the backend with the root config file.
-- `./dev.sh`: run the backend with `DEBUG=true` and `bin/app.yml`.
+Use `scripts/dev-local.sh` from the repository root to manage local development
+services. Run `scripts/dev-local.sh up` for development and interactive UI
+checks. Open `http://localhost:5179`; Vite proxies API requests to the backend
+on port 5100. Use `status` to check both services, `logs backend` or
+`logs frontend` to follow logs, `restart backend` after Go changes, and
+`down` to stop the stack.
+
 - `go test ./...`: run all Go unit and integration tests.
 - `go build -o bin/sing-box-easy ./main.go`: build the backend binary.
 - `cd frontend && bun install`: install frontend dependencies.
-- `cd frontend && bun run dev`: start the Vite development server.
 - `cd frontend && bun run build`: type-check with `vue-tsc` and build the frontend bundle.
 - `cd frontend && bun run preview`: preview the production frontend build.
 - `cd frontend && bun test`: run frontend tests.

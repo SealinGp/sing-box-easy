@@ -45,7 +45,7 @@ func TestPreferencesIsolationAndPersistence(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(unchanged, got) {
 		t.Fatalf("invalid update changed preferences: %+v, %v", unchanged, err)
 	}
-	u, _, err := m.Authenticate("first", "password")
+	u, _, err := m.Authenticate("first", "password", false)
 	if err != nil || u.Role != "viewer" {
 		t.Fatalf("profile changed: %+v, %v", u, err)
 	}

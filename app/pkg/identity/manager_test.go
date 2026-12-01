@@ -1,9 +1,11 @@
 package identity
 
 import (
+	"github.com/SealinGp/sing-box-easy/app/pkg/identity/repo"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/SealinGp/sing-box-easy/app/pkg/database"
 	"github.com/SealinGp/sing-box-easy/app/pkg/logger"
@@ -61,7 +63,7 @@ func TestCreateAndAuthenticateUser(t *testing.T) {
 	}
 
 	// Authenticate success
-	authenticatedUser, token, err := m.Authenticate("bob", "secret123")
+	authenticatedUser, token, err := m.Authenticate("bob", "secret123", false)
 	if err != nil {
 		t.Fatalf("failed to authenticate: %v", err)
 	}
@@ -82,13 +84,13 @@ func TestCreateAndAuthenticateUser(t *testing.T) {
 	}
 
 	// Authenticate fail (wrong password)
-	_, _, err = m.Authenticate("bob", "wrongpassword")
+	_, _, err = m.Authenticate("bob", "wrongpassword", false)
 	if err != ErrInvalidPassword {
 		t.Errorf("expected ErrInvalidPassword, got %v", err)
 	}
 
 	// Authenticate fail (non-existent user)
-	_, _, err = m.Authenticate("nobody", "secret123")
+	_, _, err = m.Authenticate("nobody", "secret123", false)
 	if err != ErrUserNotFound {
 		t.Errorf("expected ErrUserNotFound, got %v", err)
 	}
@@ -159,7 +161,7 @@ func TestSeedCustomAdmin(t *testing.T) {
 	}
 
 	// Verify custom admin can authenticate
-	u, token, err := m.Authenticate("myadmin", "mypass123")
+	u, token, err := m.Authenticate("myadmin", "mypass123", false)
 	if err != nil {
 		t.Fatalf("failed to authenticate custom admin: %v", err)
 	}
@@ -168,5 +170,30 @@ func TestSeedCustomAdmin(t *testing.T) {
 	}
 	if token == "" {
 		t.Errorf("expected non-empty token")
+	}
+}
+
+func TestRememberedSessionLifetime(t *testing.T) {
+	m := newTestManager(t)
+	if _, err := m.CreateUser("remember", "password", "viewer"); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		remember bool
+		lifetime time.Duration
+	}{{false, 24 * time.Hour}, {true, 7 * 24 * time.Hour}} {
+		start := time.Now().Truncate(time.Second)
+		_, token, err := m.Authenticate("remember", "password", tc.remember)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var session repo.UserSession
+		found, err := m.e.ID(token).Get(&session)
+		if err != nil || !found {
+			t.Fatalf("missing session: %v", err)
+		}
+		if session.ExpiresAt.Before(start.Add(tc.lifetime)) || session.ExpiresAt.After(time.Now().Add(tc.lifetime)) {
+			t.Errorf("remember=%v: unexpected expiry %v", tc.remember, session.ExpiresAt)
+		}
 	}
 }

@@ -139,8 +139,8 @@ function move(event: KeyboardEvent, index: number) {
     <Popover
       ref="menu"
       interaction="menu"
-      panel-class="workspace-actions w-72"
-      content-class="p-2"
+      :panel-class="contextOnly ? 'workspace-actions w-max' : 'workspace-actions w-72'"
+      :content-class="contextOnly ? 'p-2 [container-type:normal]!' : 'p-2'"
     >
       <div
         v-if="!contextOnly"
@@ -167,7 +167,7 @@ function move(event: KeyboardEvent, index: number) {
           />
         </button>
       </div>
-      <div class="mt-1 border-t border-border pt-1">
+      <div :class="{ 'mt-1 border-t border-border pt-1': !contextOnly && tabs.length }">
         <button
           type="button"
           class="workspace-menu-item"

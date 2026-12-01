@@ -1,10 +1,10 @@
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { transitionDashboard } from '../utils/loginReveal'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useServiceStore } from '../stores'
 import { userService } from '../services'
 import { useAppUpdate } from './useAppUpdate'
-import { useConfirm } from './useConfirm'
 import type { User } from '../types/api'
 
 /**
@@ -21,9 +21,8 @@ import type { User } from '../types/api'
  * tears it down on unmount.
  */
 export const useNavChrome = () => {
-  const { t, locale } = useI18n()
+  const { t } = useI18n()
   const router = useRouter()
-  const { confirm } = useConfirm()
 
   // App version. The bundle carries a build-time stamp (see vite.config.ts
   // `define`), but the backend is the authority once it reports its own
@@ -97,26 +96,25 @@ export const useNavChrome = () => {
   })
 
   const handleLogout = async () => {
-    const ok = await confirm({
-      title: t('common.confirmTitle'),
-      message: locale.value.startsWith('zh')
-        ? '确定要退出登录吗？'
-        : 'Are you sure you want to sign out?',
-      confirmLabel: t('common.confirm'),
-      cancelLabel: t('common.cancel'),
-      tone: 'danger',
-    })
-    if (!ok) return
-
+    const bounds = document.activeElement?.getBoundingClientRect()
+    const origin = bounds && {
+      x: bounds.left + bounds.width / 2,
+      y: bounds.top + bounds.height / 2,
+    }
     try {
       await userService.logout()
-      router.push('/login')
     } catch (err) {
+      // logout() also clears the local token when the server is unavailable.
       console.error('Logout failed:', err)
-      // Force local clean up on error
-      localStorage.removeItem('sb_token')
-      window.location.href = '/login'
     }
+    await transitionDashboard(
+      origin,
+      async () => {
+        await router.replace('/login')
+        await nextTick()
+      },
+      'exit',
+    )
   }
 
   return {

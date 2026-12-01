@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useDeployment } from '../composables/useDeployment'
 import { useNavChrome } from '../composables/useNavChrome'
+import PopConfirm from './PopConfirm.vue'
 import LanguageSwitcher from './LanguageSwitcher.vue'
 import { ArrowLeftOnRectangleIcon, ArrowUpRightIcon } from '@heroicons/vue/24/outline'
 defineProps<{ compact?: boolean; hideVersion?: boolean }>()
@@ -61,14 +62,17 @@ const {
         >
           {{ userInitial }}
         </router-link>
-        <button
-          class="nav-icon-button"
-          @click="handleLogout"
-          :aria-label="$t('nav.signOut')"
-          :title="$t('nav.signOut')"
+        <PopConfirm
+          compact
+          tone="primary"
+          trigger-class="nav-icon-button"
+          :trigger-label="$t('nav.signOut')"
+          :message="$t('nav.confirmSignOut')"
+          :confirm-label="$t('nav.signOut')"
+          @confirm="handleLogout"
         >
           <ArrowLeftOnRectangleIcon class="h-4 w-4" />
-        </button>
+        </PopConfirm>
       </template>
     </div>
   </div>

@@ -19,10 +19,11 @@ export class UserService {
     return data.data
   }
 
-  async login(username: string, password: string): Promise<LoginResponse> {
+  async login(username: string, password: string, rememberMe = false): Promise<LoginResponse> {
     const { data } = await this.api.post<BasicResponse<LoginResponse>>('/user/login', {
       username,
       password,
+      remember_me: rememberMe,
     })
     this.api.setToken(data.data.token)
     return data.data

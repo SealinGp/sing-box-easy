@@ -28,6 +28,8 @@ const props = withDefaults(
     loadingLabel?: string
     tone?: 'danger' | 'primary'
     /** Classes for the trigger button. Overrides the default ghost styling. */
+    compact?: boolean
+    triggerLabel?: string
     triggerClass?: string
     /** Which side of the trigger the panel opens toward. */
     align?: 'left' | 'right'
@@ -62,6 +64,8 @@ function confirm() {
     <button
       v-else
       type="button"
+      :aria-label="triggerLabel"
+      :title="triggerLabel"
       :class="triggerClass || 'icon-action'"
       :aria-expanded="open"
       aria-haspopup="dialog"
@@ -72,6 +76,9 @@ function confirm() {
     <Popover
       ref="panel"
       :aria-label="message"
+      :panel-class="compact ? 'w-44' : undefined"
+      :content-class="compact ? 'p-3' : undefined"
+      :interaction="compact ? 'menu' : 'form'"
       @show="
         () => {
           open = true
@@ -106,7 +113,10 @@ function confirm() {
         >
           {{ details }}
         </p>
-        <div class="mt-4 flex items-center justify-end gap-2">
+        <div
+          class="flex items-center justify-end gap-2"
+          :class="compact ? 'mt-2' : 'mt-4'"
+        >
           <Button
             variant="ghost"
             size="sm"

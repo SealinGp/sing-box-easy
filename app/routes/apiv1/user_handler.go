@@ -12,8 +12,9 @@ import (
 
 // LoginRequest defines parameters for logging in
 type LoginRequest struct {
-	Username string `json:"username"`
-	Password string `json:"password"`
+	Username   string `json:"username"`
+	Password   string `json:"password"`
+	RememberMe bool   `json:"remember_me"`
 }
 
 // CreateUserRequest defines parameters for creating a new user
@@ -63,7 +64,7 @@ func (h *Handler) Login(ctx context.Context, c *app.RequestContext) {
 		return
 	}
 
-	u, token, err := h.userManager.Authenticate(req.Username, req.Password)
+	u, token, err := h.userManager.Authenticate(req.Username, req.Password, req.RememberMe)
 	if err != nil {
 		if errors.Is(err, identity.ErrUserNotFound) || errors.Is(err, identity.ErrInvalidPassword) {
 			respErr(ctx, c, CodeUnauthorized, "Incorrect username or password")

@@ -12,6 +12,7 @@ export default {
     failed: 'Could not sign in. Check your credentials and try again.',
     help: 'Use the account configured for this panel.',
     preview: 'This is a design preview; no sign-in request is sent.',
+    rememberMe: 'Keep me signed in for 7 days',
     backToLab: 'Back to design lab',
   },
   core: {

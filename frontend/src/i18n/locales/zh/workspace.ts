@@ -12,6 +12,7 @@ export default {
     failed: '登录失败，请检查账号信息后重试。',
     help: '使用此面板配置的账号登录。',
     preview: '这是外观预览，不会发送登录请求。',
+    rememberMe: '记住我 7 天',
     backToLab: '返回设计实验室',
   },
   core: {
