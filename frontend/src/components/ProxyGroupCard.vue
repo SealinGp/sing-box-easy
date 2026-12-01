@@ -30,6 +30,7 @@ import {
 } from '@heroicons/vue/24/outline'
 import { FOCUS_PAGES, focusLink } from '../utils/focusTarget'
 import {
+  type MemberSort,
   displayName,
   latencyTier,
   stripFitsOneLine,
@@ -39,10 +40,13 @@ import {
 } from '../utils/proxyGroups'
 import type { RuntimeGroup, RuntimeMember } from '../types/runtime'
 
+import { useQualitySwitchMotion } from '../composables/useQualitySwitchMotion'
+
 const props = defineProps<{
   group: RuntimeGroup
   /** Already filtered and sorted by the page. */
   members: RuntimeMember[]
+  memberSort?: MemberSort
   open: boolean
   testing: boolean
   /** Names of single nodes with a latency test in flight. */
@@ -82,11 +86,12 @@ const query = ref('')
 const memberGrid = ref<HTMLElement>()
 const searchInput = ref<HTMLInputElement | null>(null)
 
+const orderedMembers = useQualitySwitchMotion(memberGrid, props)
 const shownMembers = computed(() => {
   const needle = query.value.trim().toLowerCase()
-  if (needle === '') return props.members
+  if (needle === '') return orderedMembers.value
   // The whole tag, not just the display name, so a fingerprint finds its node.
-  return props.members.filter((member) => member.name.toLowerCase().includes(needle))
+  return orderedMembers.value.filter((member) => member.name.toLowerCase().includes(needle))
 })
 
 /**
@@ -401,6 +406,8 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
           <ProxyMemberCard
             v-for="member in shownMembers"
             :key="member.name"
+            :data-member="member.name"
+            :class="{ 'relative z-10': group.auto_selection?.enabled && member.name === group.now }"
             :group="group"
             :member="member"
             :testing="testing || testingNodes.has(member.name)"

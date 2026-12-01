@@ -372,6 +372,7 @@ const onTestAll = async () => {
             :key="entry.group.name"
             :group="entry.group"
             :members="entry.members"
+            :member-sort="sort"
             :open="isOpen(entry.group.name, entry.group.switchable)"
             :testing="testingAll || testing.has(entry.group.name)"
             :testing-nodes="testingNodes"
