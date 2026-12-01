@@ -20,7 +20,6 @@ const snapshot = configSnapshot(() => t('nav.stalePage'))
 // Local state
 const loading = ref(false)
 const loadError = ref('')
-const { saving, saveError, savedMessage, clearSaveFeedback, persist } = useInlineSave()
 const settings = ref<V2RayAPI>({
   listen: '',
   stats: {
@@ -34,6 +33,11 @@ const settings = ref<V2RayAPI>({
 const inboundsText = ref('')
 const outboundsText = ref('')
 const usersText = ref('')
+
+const { saving, saveError, savedMessage, clearSaveFeedback, persist } = useInlineSave(
+  () => [settings.value, inboundsText.value, outboundsText.value, usersText.value],
+  () => !loading.value && !loadError.value,
+)
 
 // Fetch V2Ray API config
 const fetchV2RayAPI = async () => {

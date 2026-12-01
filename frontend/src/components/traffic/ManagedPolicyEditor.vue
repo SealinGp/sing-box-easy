@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWorkspaceDraft } from '../../composables/workspaceContext'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button, Card, Input, Textarea, IconButton } from '..'
@@ -111,6 +112,10 @@ function dnsCreateKeydown(event: KeyboardEvent) {
     dnsAnchor.value?.querySelector<HTMLElement>('[role="combobox"]')?.focus()
   }
 }
+useWorkspaceDraft(
+  () => [policy.value, conditions.value, dnsChoice.value],
+  () => policy.value.id || 'new',
+)
 </script>
 
 <template>

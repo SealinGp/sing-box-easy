@@ -245,6 +245,7 @@ watch(showModal, () => {
     <!-- Add/Edit Modal -->
     <ContextPanel
       :visible="showModal"
+      :draft="currentOutbound"
       :closable="!localLoading"
       :dismissable="!localLoading"
       :close-on-escape="!localLoading"

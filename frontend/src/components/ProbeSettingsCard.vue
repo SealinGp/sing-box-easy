@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWorkspaceDraft } from '../composables/workspaceContext'
 import FieldHelp from './FieldHelp.vue'
 /**
  * How often subscription nodes are URL-tested, and how much history is kept.
@@ -48,6 +49,11 @@ const storedSize = computed(() =>
   formatBytes(sampleCount.value * BYTES_PER_SAMPLE + nodeSampleCount.value * 96),
 )
 
+const form = useWorkspaceDraft(
+  () => [intervalMinutes.value, timeoutMs.value, retentionDays.value, maxPoints.value],
+  () => !loading.value,
+)
+
 async function load() {
   loading.value = true
   try {
@@ -87,6 +93,7 @@ async function save() {
     // Tightening retention trims immediately server-side, so this number moves.
     sampleCount.value = data.sample_count
     nodeSampleCount.value = data.node_sample_count ?? 0
+    form.accept(form.signature.value)
     notify.success(t('subProbe.notify.settingsSaved'))
   } catch (err) {
     notify.apiError(err, t('subProbe.notify.settingsFailed'))

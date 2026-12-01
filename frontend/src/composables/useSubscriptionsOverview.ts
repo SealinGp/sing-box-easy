@@ -168,6 +168,9 @@ export function useSubscriptionsOverview() {
     })
     try {
       const response = await subscriptionService.updateSubscriptionContent(subscription.id)
+      await subProbeService.runAfterRefresh(subscription, (error) => {
+        notify.apiError(error, t('subProbe.notify.probeFailed'), t('subProbe.notify.probeFailed'))
+      })
       setRowStatus(
         subscription.id,
         { state: 'ok', message: summarizeUpdate(response.data, t) },
@@ -197,7 +200,7 @@ export function useSubscriptionsOverview() {
     updating.value = true
     try {
       await refreshOne(subscription)
-      await load(true)
+      await Promise.all([load(true), loadProbe()])
     } finally {
       updating.value = false
     }

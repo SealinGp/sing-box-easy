@@ -74,7 +74,7 @@ const expiryTitle = computed(() =>
     >
       <template #default="{ describedBy }">
         <div
-          class="relative w-full min-w-0 cursor-default overflow-hidden rounded-md border border-border bg-bg-tertiary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+          class="w-full min-w-0 cursor-default rounded-control focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
           role="progressbar"
           tabindex="0"
           :aria-valuenow="usagePercent ?? undefined"
@@ -84,16 +84,20 @@ const expiryTitle = computed(() =>
           :aria-describedby="describedBy"
         >
           <div
-            class="quota-fill motion-reduce:transition-none after:absolute after:inset-y-0 after:left-0 after:-right-8 after:content-[''] after:bg-[repeating-linear-gradient(135deg,transparent_0_11.3137px,rgb(255_255_255/45%)_11.3137px_22.6274px)] after:animate-[quota-flow_1.8s_linear_infinite] motion-reduce:after:animate-none absolute inset-y-0 left-0 overflow-hidden opacity-40 transition-[width] duration-300 dark:opacity-45"
-            :class="usageBarClass"
-            :style="{ width: `${usagePercent}%` }"
-            aria-hidden="true"
-          ></div>
-          <div
-            class="relative flex min-h-7 items-center justify-between gap-3 px-2 py-1 text-xs font-medium tabular-nums text-gray-900 dark:text-gray-100"
+            class="flex items-center justify-between gap-2 text-xs font-medium tabular-nums text-text-primary"
           >
             <span class="truncate">{{ plan.usedLabel }} / {{ plan.totalLabel }}</span>
-            <span class="ml-auto shrink-0">{{ usagePercent }}%</span>
+            <span class="shrink-0">{{ usagePercent }}%</span>
+          </div>
+          <div
+            class="mt-1 h-1 overflow-hidden rounded-full bg-bg-tertiary"
+            aria-hidden="true"
+          >
+            <div
+              class="quota-fill relative h-full overflow-hidden rounded-full transition-[width] duration-300 after:absolute after:inset-0 after:bg-linear-to-r after:from-transparent after:via-white/55 after:to-transparent motion-safe:after:animate-[quota-flow_2.4s_ease-in-out_infinite] motion-reduce:after:hidden"
+              :class="usageBarClass"
+              :style="{ width: `${usagePercent}%` }"
+            />
           </div>
         </div>
       </template>

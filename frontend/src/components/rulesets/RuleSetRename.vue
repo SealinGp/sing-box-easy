@@ -42,6 +42,7 @@ async function save() {
 <template>
   <Dialog
     :visible="true"
+    :draft="name"
     modal
     :header="t('managed.renameSet') + ' ' + tag"
     class="w-full max-w-md"

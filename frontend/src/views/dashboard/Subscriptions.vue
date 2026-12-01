@@ -104,6 +104,7 @@ const {
     <!-- Add/Edit Modal -->
     <ContextPanel
       :visible="showModal"
+      :draft="formData"
       @update:visible="
         (value) => {
           if (!isSaving) showModal = value

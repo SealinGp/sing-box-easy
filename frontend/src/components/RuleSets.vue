@@ -87,6 +87,14 @@ const {
     <!-- Add/Edit Rule Set Dialog -->
     <ContextPanel
       v-model:visible="dialogVisible"
+      :draft="[
+        currentRuleSetTag,
+        currentRuleSetType,
+        currentRuleSetUrl,
+        currentRuleSetPath,
+        currentRuleSetDownloadDetour,
+        currentRuleSetUpdateInterval,
+      ]"
       modal
       :header="editingRuleSet ? $t('route.ruleSets.modal.edit') : $t('route.ruleSets.modal.add')"
       class="w-full max-w-lg"

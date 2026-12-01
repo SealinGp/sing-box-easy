@@ -26,6 +26,7 @@ defineExpose({ open: openImportModal })
   <!-- Import Modal -->
   <ContextPanel
     :visible="showImportModal"
+    :draft="importInput"
     :closable="!(parsing || importing)"
     :dismissable="!(parsing || importing)"
     :close-on-escape="!(parsing || importing)"

@@ -1,7 +1,6 @@
 <template>
   <MultiSelect
     ref="multiSelect"
-    @update:modelValue="markEdited(multiSelect?.$el)"
     unstyled
     :pt="theme"
     :ptOptions="{
@@ -25,8 +24,7 @@ import MultiSelect, {
   type MultiSelectPassThroughOptions,
   type MultiSelectProps,
 } from 'primevue/multiselect'
-import { useWorkspaceActive, useWorkspaceEdit } from '../composables/workspaceContext'
-const markEdited = useWorkspaceEdit()
+import { useWorkspaceActive } from '../composables/workspaceContext'
 import { ptViewMerge } from './utils'
 import { computed, watch, ref } from 'vue'
 import { popoverMotion, useInterfaceMotion } from '../composables/useInterfaceMotion'

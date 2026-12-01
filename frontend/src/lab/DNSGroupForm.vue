@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWorkspaceDraft } from '../composables/workspaceContext'
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 
@@ -93,6 +94,10 @@ function save() {
     servers: [...draft.value.servers],
   })
 }
+useWorkspaceDraft(
+  () => draft.value,
+  () => props.initial.id || 'new',
+)
 </script>
 <template>
   <form @submit.prevent="save">

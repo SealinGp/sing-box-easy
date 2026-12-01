@@ -10,6 +10,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useNodeQualityStore } from '../../stores/nodeQuality'
 import { useI18n } from 'vue-i18n'
+import { BoltIcon } from '@heroicons/vue/24/outline'
+import TooltipTarget from '../../components/TooltipTarget.vue'
 import ProxyGroupsSkeleton from '../../components/ProxyGroupsSkeleton.vue'
 import ProxyGroupCard from '../../components/ProxyGroupCard.vue'
 import { useRuntimeProxies } from '../../composables/useRuntimeProxies'
@@ -267,14 +269,21 @@ const onTestAll = async () => {
           {{ $t(option.labelKey) }}
         </option>
       </select>
-      <button
+      <TooltipTarget
+        as="button"
         type="button"
-        class="h-8 rounded-control border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 transition-colors hover:border-primary-500 hover:text-primary-700 disabled:cursor-wait disabled:opacity-60 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300"
-        :disabled="!view || testingAll"
+        class="inline-flex size-9 items-center justify-center rounded-control border border-border bg-bg-secondary text-text-primary hover:text-primary-600 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
+        :disabled="!view || testingAll || testing.size > 0 || testingNodes.size > 0"
+        :aria-label="$t('proxies.testAll')"
+        :aria-busy="testingAll"
+        :text="testingAll ? $t('proxies.testing') : $t('proxies.testAll')"
         @click="onTestAll"
       >
-        {{ testingAll ? $t('proxies.testing') : $t('proxies.testAll') }}
-      </button>
+        <BoltIcon
+          class="size-4"
+          aria-hidden="true"
+        />
+      </TooltipTarget>
       <button
         type="button"
         class="h-8 rounded-control border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 transition-colors hover:border-primary-500 hover:text-primary-700 disabled:opacity-60 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300"
@@ -364,7 +373,7 @@ const onTestAll = async () => {
             :group="entry.group"
             :members="entry.members"
             :open="isOpen(entry.group.name, entry.group.switchable)"
-            :testing="testing.has(entry.group.name)"
+            :testing="testingAll || testing.has(entry.group.name)"
             :testing-nodes="testingNodes"
             :switching-to="switchingTo(entry.group.name)"
             :managed="managed.has(entry.group.name)"

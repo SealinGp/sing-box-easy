@@ -194,6 +194,7 @@ const { query, results } = useListSearch(
     <!-- Add/Edit Rule Dialog -->
     <ContextPanel
       v-model:visible="dialogVisible"
+      :draft="activeRule"
       modal
       :closable="!submitting"
       :dismissable="!submitting"

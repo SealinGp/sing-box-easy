@@ -24,7 +24,6 @@ const { dnsServers } = storeToRefs(dnsStore)
 // Local state
 const loading = ref(false)
 const loadError = ref('')
-const { saving, saveError, savedMessage, clearSaveFeedback, persist } = useInlineSave()
 const dnsConfig = ref<DNS | null>(null)
 
 const strategyOptions = computed(() => [
@@ -50,6 +49,11 @@ const settings = ref({
   disable_expire: false,
   final: '',
 })
+
+const { saving, saveError, savedMessage, clearSaveFeedback, persist } = useInlineSave(
+  () => settings.value,
+  () => !loading.value && !loadError.value,
+)
 
 // Fetch DNS config
 const fetchDNSConfig = async () => {
@@ -86,6 +90,7 @@ watch(
       }
     }
   },
+  { flush: 'sync' },
 )
 
 const handleSave = async () => {

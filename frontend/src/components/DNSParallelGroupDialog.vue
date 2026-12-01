@@ -135,6 +135,7 @@ watch(
 <template>
   <ContextPanel
     :visible="visible"
+    :draft="spec"
     @update:visible="
       (v: boolean) => {
         if (!v) close()

@@ -16,7 +16,11 @@ const defaults = (): LogConfig => ({ disabled: false, level: 'info', output: '',
 const logConfig = ref<LogConfig>(defaults())
 const loading = ref(false)
 const loadError = ref('')
-const { saving, saveError, savedMessage, persist, clearSaveFeedback } = useInlineSave()
+const { saving, saveError, savedMessage, persist, clearSaveFeedback } = useInlineSave(
+  () => logConfig.value,
+  () => !loading.value && !loadError.value,
+)
+
 const logLevelOptions = ['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'panic'].map(
   (level) => ({ value: level, label: level.toUpperCase() }),
 )

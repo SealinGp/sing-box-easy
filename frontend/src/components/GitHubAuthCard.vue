@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWorkspaceDirty } from '../composables/workspaceContext'
 import FieldHelp from './FieldHelp.vue'
 /**
  * GitHub account dialog, opened from the release picker (OAuth device flow).
@@ -58,13 +59,16 @@ watch([() => Boolean(status.value.connected), () => status.value.login ?? ''], (
  * because the backend resolves the ID per call rather than at startup.
  */
 const clientIdInput = ref('')
+const savedClientId = ref('')
+useWorkspaceDirty(() => clientIdInput.value.trim() !== savedClientId.value)
 const savingClientId = ref(false)
 
 onMounted(async () => {
   await refresh()
   try {
     const { data } = await settingsService.getSettings()
-    clientIdInput.value = data.github_oauth_client_id ?? ''
+    savedClientId.value = data.github_oauth_client_id ?? ''
+    clientIdInput.value = savedClientId.value
   } catch {
     // Non-fatal: the field simply starts empty. Sign-in state is unaffected.
   }
@@ -77,6 +81,7 @@ const saveClientId = async () => {
   savingClientId.value = true
   try {
     await settingsService.updateSettings({ github_oauth_client_id: value })
+    savedClientId.value = value
     // The manager reads the ID per call, so sign-in becomes available at once.
     await refresh()
     notify.success(t('settings.githubAuth.clientIdSaved'))

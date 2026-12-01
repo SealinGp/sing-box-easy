@@ -182,6 +182,7 @@ async function save() {
 <template>
   <Dialog
     :visible="true"
+    :draft="loading ? undefined : [tag, mode === 'json' ? raw : serialize(source)]"
     modal
     class="w-full max-w-6xl"
     :header="t('localRules.title')"

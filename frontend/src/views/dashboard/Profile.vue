@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWorkspaceDirty } from '../../composables/workspaceContext'
 import IconButton from '../../components/IconButton.vue'
 import Table from '../../components/Table.vue'
 import { ContextPanel, Select } from '../../volt'
@@ -38,6 +39,13 @@ const {
   isAdmin,
   formatDate,
 } = useProfilePage()
+useWorkspaceDirty(
+  () =>
+    !!currentUser.value &&
+    (profileUsername.value !== currentUser.value.username ||
+      !!profilePassword.value ||
+      !!profileConfirmPassword.value),
+)
 </script>
 
 <template>
@@ -295,6 +303,7 @@ const {
     <!-- Create User Modal -->
     <ContextPanel
       v-model:visible="showAddUserModal"
+      :draft="[newUserUsername, newUserPassword, newUserRole]"
       :header="$t('profile.modals.addTitle')"
       class="w-full max-w-md"
     >
@@ -357,6 +366,7 @@ const {
     <!-- Edit User Modal -->
     <ContextPanel
       v-model:visible="showEditUserModal"
+      :draft="[editingUsername, editingPassword, editingRole]"
       :header="$t('profile.modals.editTitle')"
       class="w-full max-w-md"
     >

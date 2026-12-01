@@ -272,6 +272,7 @@ onMounted(fetchUsers)
     <!-- Add/Edit Modal -->
     <ContextPanel
       :visible="showModal"
+      :draft="currentUser"
       @update:visible="
         (v: boolean) => {
           if (!v) closeModal()

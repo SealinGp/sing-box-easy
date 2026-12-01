@@ -29,7 +29,6 @@ const snapshot = configSnapshot(() => t('nav.stalePage'))
 // Local state
 const loading = ref(false)
 const loadError = ref('')
-const { saving, saveError, savedMessage, clearSaveFeedback, persist } = useInlineSave()
 const enabled = ref(false)
 const settings = ref<ClashAPI>({
   external_controller: '',
@@ -43,6 +42,11 @@ const settings = ref<ClashAPI>({
 })
 
 const allowOriginText = ref('')
+
+const { saving, saveError, savedMessage, clearSaveFeedback, persist } = useInlineSave(
+  () => [enabled.value, settings.value, allowOriginText.value],
+  () => !loading.value && !loadError.value,
+)
 
 /*
  * External controller link.

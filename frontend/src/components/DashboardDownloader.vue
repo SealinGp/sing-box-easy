@@ -272,6 +272,7 @@ onMounted(() => refreshStatus())
     </p>
     <ContextPanel
       v-model:visible="uploadOpen"
+      :draft="[folderName, uploadFile?.name]"
       :header="t('workspace.archive.title')"
       class="w-full max-w-lg"
     >

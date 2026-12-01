@@ -365,6 +365,7 @@ onMounted(() => {
     <!-- Add/Edit DNS Server Modal -->
     <ContextPanel
       :visible="showServerModal"
+      :draft="currentServer"
       @update:visible="
         (v: boolean) => {
           if (!v) closeServerModal()

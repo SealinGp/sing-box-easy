@@ -267,6 +267,9 @@ export function useSubscriptionsPage() {
       const summary = summarizeUpdate(response.data, t)
       notify.success(t('subscriptions.notify.synced', { name: subscription.name, summary }))
       await loadSubscriptions()
+      await subProbeService.runAfterRefresh(subscription, (error) => {
+        notify.apiError(error, t('subProbe.notify.probeFailed'), t('subProbe.notify.probeFailed'))
+      })
       // The refresh may have added or removed nodes, which changes the
       // denominator the column shows.
       await loadProbeStatus()

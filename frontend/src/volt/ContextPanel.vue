@@ -1,20 +1,17 @@
 <script setup lang="ts">
-import { computed, provide, nextTick, ref, useAttrs, useId, watch } from 'vue'
+import { computed, nextTick, ref, useAttrs, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { twMerge } from 'tailwind-merge'
 import type { DialogProps } from 'primevue/dialog'
 import Dialog from './Dialog.vue'
 import Popover from './Popover.vue'
-import {
-  workspaceEditKey,
-  useWorkspaceActive,
-  useWorkspaceDirty,
-} from '../composables/workspaceContext'
+import { useWorkspaceActive, useWorkspaceDraft } from '../composables/workspaceContext'
 import { useOverlayAnchor } from '../composables/useOverlayAnchor'
 
 // Contextual forms keep the header/footer API of Dialog, but open at their
 // initiating control. An invocation without a valid anchor has a dialog fallback.
 interface Props extends /* @vue-ignore */ DialogProps {
+  draft?: unknown
   visible?: boolean
   header?: string
   closable?: boolean
@@ -34,11 +31,10 @@ const titleId = useId()
 const { t } = useI18n()
 const findAnchor = useOverlayAnchor()
 const workspaceActive = useWorkspaceActive()
-const edited = ref(false)
-provide(workspaceEditKey, () => {
-  edited.value = true
-})
-useWorkspaceDirty(() => props.visible && edited.value)
+useWorkspaceDraft(
+  () => props.draft,
+  () => props.visible && props.draft !== undefined,
+)
 const anchored = ref(false)
 const popover = ref<InstanceType<typeof Popover> | null>(null)
 const panelClass = computed(() =>
@@ -58,7 +54,6 @@ let opening = 0
 watch(
   () => props.visible,
   async (visible) => {
-    edited.value = false
     const turn = ++opening
     if (!visible) {
       popover.value?.hide()
@@ -115,11 +110,7 @@ watch(
         </svg>
       </button>
     </div>
-    <div
-      @input.capture="edited = true"
-      @change.capture="edited = true"
-      class="panel-form-body min-h-0 flex-1 overflow-y-auto px-4 py-3 text-text-primary"
-    >
+    <div class="panel-form-body min-h-0 flex-1 overflow-y-auto px-4 py-3 text-text-primary">
       <slot />
     </div>
     <div

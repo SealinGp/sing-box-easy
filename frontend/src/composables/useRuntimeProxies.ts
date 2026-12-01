@@ -143,6 +143,7 @@ export function useRuntimeProxies(enabled: Ref<boolean>, fallbackError: () => st
       // must not have its results overwritten by a stale list.
       if (
         document.hidden ||
+        testingAll.value ||
         testing.value.size > 0 ||
         testingNodes.value.size > 0 ||
         switching.value

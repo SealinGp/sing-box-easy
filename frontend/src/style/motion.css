@@ -258,10 +258,11 @@ tr.ui-row-leave-active {
 /* The quota band advances without moving the filled width itself. */
 @keyframes quota-flow {
   from {
-    transform: translateX(-32px);
+    transform: translateX(-100%);
   }
+  80%,
   to {
-    transform: translateX(0);
+    transform: translateX(100%);
   }
 }
 

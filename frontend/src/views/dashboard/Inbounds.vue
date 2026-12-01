@@ -339,6 +339,7 @@ onMounted(fetchInbounds)
     <!-- Add/Edit Modal -->
     <ContextPanel
       :visible="showModal"
+      :draft="currentInbound"
       @update:visible="
         (v: boolean) => {
           if (!v) closeModal()

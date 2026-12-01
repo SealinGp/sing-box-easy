@@ -1,10 +1,17 @@
-import { inject, onBeforeUnmount, ref, watch, type InjectionKey, type Ref } from 'vue'
+import {
+  computed,
+  getCurrentInstance,
+  inject,
+  onBeforeUnmount,
+  ref,
+  watch,
+  type InjectionKey,
+  type Ref,
+} from 'vue'
 
 export interface WorkspaceContext {
   active: Readonly<Ref<boolean>>
   dirty: Map<symbol, boolean>
-  inlineDirty: Ref<boolean>
-  editVersion: Ref<number>
 }
 export const workspaceKey: InjectionKey<WorkspaceContext> = Symbol('workspace')
 export function useWorkspaceActive() {
@@ -19,8 +26,22 @@ export function useWorkspaceDirty(value: () => boolean) {
   onBeforeUnmount(() => workspace.dirty.delete(key))
 }
 
-export const workspaceEditKey: InjectionKey<(target?: Element | null) => void> =
-  Symbol('workspace-edit')
-export function useWorkspaceEdit() {
-  return inject(workspaceEditKey, () => {})
+/** Compare only the editable data, from when this form is ready until it closes. */
+export function useWorkspaceDraft(read: () => unknown, session: () => string | boolean) {
+  const signature = computed(() => JSON.stringify(read()))
+  const baseline = ref<string>()
+  watch(
+    session,
+    (key) => {
+      baseline.value = key === false ? undefined : signature.value
+    },
+    { immediate: true },
+  )
+
+  const dirty = computed(() => baseline.value !== undefined && baseline.value !== signature.value)
+  if (getCurrentInstance()) useWorkspaceDirty(() => dirty.value)
+  function accept(submitted: string | undefined) {
+    baseline.value = submitted
+  }
+  return { signature, dirty, accept }
 }

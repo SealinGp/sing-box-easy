@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWorkspaceDraft } from '../../composables/workspaceContext'
 import '../../style/masonry.css'
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -16,6 +17,11 @@ const loading = ref(false)
 const saving = ref(false)
 const keep = ref(10)
 const limits = ref({ min: 1, max: 100 })
+
+const form = useWorkspaceDraft(
+  () => keep.value,
+  () => !loading.value,
+)
 
 onMounted(async () => {
   await loadSettings()
@@ -43,6 +49,7 @@ const saveSettings = async () => {
     const resp = await settingsService.updateSettings({ config_versions_keep: keep.value })
     keep.value = resp.data.config_versions_keep
     limits.value = resp.data.limits
+    form.accept(form.signature.value)
     notify.success(t('settings.toast.savedDetail'), t('settings.toast.savedTitle'))
   } catch (err) {
     notify.apiError(err, t('settings.toast.saveFailed'))

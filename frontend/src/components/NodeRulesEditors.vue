@@ -42,6 +42,7 @@ const {
 <template>
   <ContextPanel
     :visible="editingFilterId !== null"
+    :draft="filterForm"
     @update:visible="
       (v: boolean) => {
         if (!v) cancelFilterEdit()
@@ -317,6 +318,7 @@ const {
   <!-- Create/Edit Group Modal -->
   <ContextPanel
     :visible="editingGroupId !== null"
+    :draft="groupForm"
     @update:visible="
       (v: boolean) => {
         if (!v) cancelGroupEdit()

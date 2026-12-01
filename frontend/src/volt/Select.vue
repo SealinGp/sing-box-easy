@@ -1,7 +1,6 @@
 <template>
   <Select
     ref="select"
-    @update:modelValue="markEdited(select?.$el)"
     unstyled
     :pt="theme"
     :ptOptions="{
@@ -22,8 +21,7 @@
 
 <script setup lang="ts">
 import Select, { type SelectPassThroughOptions, type SelectProps } from 'primevue/select'
-import { useWorkspaceActive, useWorkspaceEdit } from '../composables/workspaceContext'
-const markEdited = useWorkspaceEdit()
+import { useWorkspaceActive } from '../composables/workspaceContext'
 import { ptViewMerge } from './utils'
 import { computed, watch, onBeforeUnmount, ref } from 'vue'
 import { popoverMotion, useInterfaceMotion } from '../composables/useInterfaceMotion'

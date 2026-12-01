@@ -138,7 +138,7 @@ const closeSearch = () => {
 }
 
 const testNode = (name: string) => {
-  if (!props.testingNodes.has(name)) emit('testNode', name)
+  if (!props.testing && !props.testingNodes.has(name)) emit('testNode', name)
 }
 
 const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
@@ -315,9 +315,15 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
           ref="strip"
           class="mx-3 mb-3 flex h-[15px] items-center gap-1 pt-0.5"
         >
+          <span
+            v-if="testing"
+            class="text-xs text-text-secondary"
+          >
+            {{ $t('proxies.testing') }}
+          </span>
           <TooltipTarget
             as="div"
-            v-if="!asBlocks"
+            v-else-if="!asBlocks"
             class="tier-bar flex h-2 flex-1 gap-0.5 overflow-hidden rounded-full [&>span]:min-w-1.5 [&>span]:basis-0 [&>span]:shrink"
             role="img"
             :aria-label="sharesSummary"
@@ -373,6 +379,7 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
         <div
           v-memo="[
             shownMembers,
+            testing,
             testingNodes,
             switchingTo,
             group.now,
@@ -388,7 +395,7 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
             :key="member.name"
             :group="group"
             :member="member"
-            :testing="testingNodes.has(member.name)"
+            :testing="testing || testingNodes.has(member.name)"
             :switching-to="switchingTo"
             :focused-node="focusedNode"
             :inspectable="inspectable"

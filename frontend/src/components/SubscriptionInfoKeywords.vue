@@ -145,6 +145,7 @@ const save = async () => {
 <template>
   <ContextPanel
     v-model:visible="visible"
+    :draft="isLoading ? undefined : keywords"
     :header="$t('subscriptions.keywords.title')"
     modal
     class="w-full max-w-2xl"

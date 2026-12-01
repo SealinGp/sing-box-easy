@@ -241,6 +241,7 @@ const { query, results } = useListSearch(
     <!-- Add/Edit DNS Rule Modal -->
     <ContextPanel
       :visible="showRuleModal"
+      :draft="currentRule"
       :closable="!loading"
       :dismissable="!loading"
       :close-on-escape="!loading"

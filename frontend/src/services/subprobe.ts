@@ -1,5 +1,5 @@
 import type { ApiService } from './api'
-import type { BasicResponse } from '../types/api'
+import type { BasicResponse, Subscription } from '../types/api'
 import type {
   ProbeHistoryResponse,
   ProbeNodesResponse,
@@ -71,6 +71,19 @@ export class SubProbeService {
       BasicResponse<{ sample: Omit<import('../types/subprobe').ProbePoint, 'at'> }>
     >(`/subscription-probes/${encodeURIComponent(id)}/run`, undefined, { timeout: 11 * 60 * 1000 })
     return response.data
+  }
+
+  async runAfterRefresh(
+    subscription: Pick<Subscription, 'id' | 'probe_enabled'>,
+    onProbeError: (error: unknown) => void,
+  ): Promise<void> {
+    if (subscription.probe_enabled === false) return
+    try {
+      await this.run(subscription.id)
+    } catch (error) {
+      // The provider refresh has already succeeded even if probing fails.
+      onProbeError(error)
+    }
   }
 
   /** Persist the probe knobs. Omitted fields are left alone. */

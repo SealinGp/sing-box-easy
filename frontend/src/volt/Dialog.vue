@@ -6,8 +6,6 @@
     :modal="modal && workspaceActive"
     :close-on-escape="closeOnEscape && workspaceActive"
     @update:visible="(value) => emit('update:visible', value)"
-    @input.capture="edited = true"
-    @change.capture="edited = true"
     :draggable="draggable"
     :pt="theme"
     :ptOptions="{ mergeProps: ptViewMerge }"
@@ -25,12 +23,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, provide, ref, watch, nextTick, useAttrs } from 'vue'
-import {
-  workspaceEditKey,
-  useWorkspaceActive,
-  useWorkspaceDirty,
-} from '../composables/workspaceContext'
+import { computed, ref, watch, nextTick, useAttrs } from 'vue'
+import { useWorkspaceActive, useWorkspaceDraft } from '../composables/workspaceContext'
 import { twMerge } from 'tailwind-merge'
 import Dialog, { type DialogPassThroughOptions, type DialogProps } from 'primevue/dialog'
 import { ptViewMerge } from './utils'
@@ -38,6 +32,7 @@ import { dialogMotion, useInterfaceMotion } from '../composables/useInterfaceMot
 
 interface Props extends /* @vue-ignore */ DialogProps {
   draggable?: boolean
+  draft?: unknown
   visible?: boolean
   modal?: boolean
   closeOnEscape?: boolean
@@ -69,17 +64,10 @@ watch(
   },
   { flush: 'sync' },
 )
-const edited = ref(false)
-provide(workspaceEditKey, () => {
-  edited.value = true
-})
-watch(
-  () => props.visible,
-  () => {
-    edited.value = false
-  },
+useWorkspaceDraft(
+  () => props.draft,
+  () => props.visible && props.draft !== undefined,
 )
-useWorkspaceDirty(() => props.visible && edited.value)
 
 // A caller's `class` is a FALLTHROUGH ATTRIBUTE, not a pt entry, so it never
 // reaches `ptViewMerge`/`twMerge` — PrimeVue concatenates it onto the root

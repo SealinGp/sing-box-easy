@@ -20,7 +20,6 @@ const snapshot = configSnapshot(() => t('nav.stalePage'))
 // Local state
 const loading = ref(false)
 const loadError = ref('')
-const { saving, saveError, savedMessage, clearSaveFeedback, persist } = useInlineSave()
 const settings = ref<CacheFile>({
   enabled: false,
   path: '',
@@ -29,6 +28,11 @@ const settings = ref<CacheFile>({
   store_rdrc: false,
   rdrc_timeout: '7d',
 })
+
+const { saving, saveError, savedMessage, clearSaveFeedback, persist } = useInlineSave(
+  () => settings.value,
+  () => !loading.value && !loadError.value,
+)
 
 // Fetch cache file config
 const fetchCacheFile = async () => {

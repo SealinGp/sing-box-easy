@@ -116,6 +116,7 @@ async function apply() {
   </Button>
   <ContextPanel
     :visible="visible"
+    :draft="saved ? undefined : [role, port, subscription, lan, lanAddress]"
     :header="t('deploymentProfile.title')"
     class="max-w-2xl"
     :closable="!busy"

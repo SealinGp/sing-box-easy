@@ -18,7 +18,7 @@ const draft = ref('')
 const error = ref('')
 const busy = ref(false)
 let generation = 0
-useWorkspaceDirty(() => visible.value && (busy.value || draft.value !== original.value))
+useWorkspaceDirty(() => visible.value && draft.value !== original.value)
 function show(address: string, name: string, target: HTMLElement) {
   if (busy.value) return
   generation++

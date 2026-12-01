@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWorkspaceDraft } from '../composables/workspaceContext'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useNodeQualityStore } from '../stores/nodeQuality'
@@ -25,6 +26,10 @@ const watermarks = computed(() =>
   [...new Set<number>([...NODE_QUALITY_WATERMARKS, draft.good_percent])].sort((a, b) => a - b),
 )
 const requiredPasses = computed(() => Math.ceil((draft.samples * draft.good_percent) / 100))
+const form = useWorkspaceDraft(
+  () => draft,
+  () => !loading.value && store.ready,
+)
 async function load() {
   loading.value = true
   await store.load()
@@ -40,6 +45,7 @@ async function save() {
   try {
     await store.save({ ...draft })
     Object.assign(draft, store.rules)
+    form.accept(form.signature.value)
     saved.value = true
   } catch (err) {
     error.value = apiErrorMessage(err, t('settings.toast.saveFailed'))
