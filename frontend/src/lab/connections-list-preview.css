@@ -1,0 +1,39 @@
+/* List and card controls belong only to this isolated preview. */
+.density .density-separator { margin-left: 14px; }
+.connection { position: relative; }
+.card-close { position: absolute; top: 3px; right: 3px; z-index: 1; display: grid; place-items: center; width: 26px; height: 26px; padding: 4px; border: 0; background: transparent; color: var(--muted); border-radius: 6px; }
+.card-close .icon { width: 14px; height: 14px; }
+.card-close:hover { color: #b3473d; background: color-mix(in srgb, #b3473d 9%, var(--surface)); }
+.card-device { padding-right: 32px; }
+.groups .tile-line { padding-right: 32px; }
+[data-layout=list] .tile-grid { grid-template-columns: minmax(0, 1fr); gap: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+[data-layout=list] .connection { border: 0; border-radius: 0; box-shadow: none; }
+[data-layout=list] .connection + .connection { border-top: 1px solid var(--border); }
+.list-line { width: 100%; display: grid; grid-template-columns: minmax(100px, 1fr) 18px minmax(130px, 1.3fr) 38px minmax(80px, 1fr) 91px 80px 14px; align-items: center; gap: 10px; min-height: 35px; padding: 5px 12px; border: 0; border-radius: 0; text-align: left; background: transparent; font-size: 11px; }
+.groups .list-line { grid-template-columns: 65px 18px minmax(130px, 1.5fr) 38px minmax(80px, 1fr) 91px 80px 14px; }
+.list-line:focus-visible { outline-offset: -2px; }
+.list-line > span, .list-host { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.list-host { font-weight: 500; font-size: 11px; }
+.list-source small, .list-host small { font-size: 10px; font-weight: 400; }
+.list-protocol { font-size: 9px; color: var(--muted); }
+.list-arrow, .list-exit { color: var(--accent); }
+.list-exit { font-size: 10px; }
+.list-rate { text-align: right; font-size: 10px; font-variant-numeric: tabular-nums; }
+.list-rate b { font-weight: 500; }
+.list-rate.upload { color: var(--muted); }
+.list-chevron .icon { width: 12px; height: 12px; transition: transform .15s ease; }
+.selected .list-chevron .icon { transform: rotate(90deg); }
+[data-layout=list] .tile-grid > .detail { border-radius: 0; border-width: 1px 0; }
+@media(max-width:1050px) {
+  .list-line, .groups .list-line { grid-template-columns: minmax(75px, 1fr) 14px minmax(100px, 1.5fr) 30px minmax(65px, .8fr) 85px 14px; gap: 7px; }
+  .list-rate.upload { display: none; }
+}
+@media(max-width:580px) {
+  .density { flex-wrap: wrap; }
+  .list-line, .groups .list-line { grid-template-columns: minmax(65px, .85fr) 12px minmax(100px, 1.3fr) 14px; min-height: 54px; gap: 4px 6px; padding: 7px 9px; }
+  .list-protocol { grid-row: 2; grid-column: 1; }
+  .list-exit { grid-row: 2; grid-column: 2 / 3; display: none; }
+  .list-rate { grid-row: 2; grid-column: 3; }
+  .list-chevron { grid-row: 1; grid-column: 4; }
+  .card-close { width: 30px; height: 30px; }
+}

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>节点来源 · 本地预览</title></head><body><div id="app"></div>
+<script type="module">
+import { createApp, h, onMounted } from 'vue'
+import { createRouter, createWebHistory, RouterView } from 'vue-router'
+import { loadPlugins } from '/src/plugins/plugins.ts'
+import { installNodeQualityPreview } from '/src/lab/nodeQualityPreview.ts'
+import { runtimeService, subscriptionService, SubscriptionService, subProbeService, apiService } from '/src/services/index.ts'
+import { useServiceStore } from '/src/stores/service.ts'
+import Proxies from '/src/views/dashboard/Proxies.vue'
+import Subscriptions from '/src/views/dashboard/Subscriptions.vue'
+import '/src/style.css'
+installNodeQualityPreview()
+const tag = '🇰🇷Korea 01 · BGP · 流媒体专线 · Seoul Premium abc12345 | sub_preview_kitty'
+const sub = { id: 'sub_preview_kitty', name: 'Kitty Network（示例订阅）', url: 'https://example.com/subscription', update_interval: '24h', auto_update: false, probe_enabled: false }
+const ok = data => ({ code: 0, data, msg: 'mock' })
+const getProxies = runtimeService.getProxies
+const getHistory = runtimeService.getNodeHistory
+runtimeService.getProxies = async () => {
+ const result = await getProxies()
+ for(const group of result.data.groups) {
+  if(group.now === '香港 A') group.now = tag
+  for(const member of group.members) if(member.name === '香港 A') member.name = tag
+ }
+ return result
+}
+runtimeService.getNodeHistory = name => getHistory(name === tag ? '香港 A' : name)
+subscriptionService.getSubscriptionByID = async () => ok(sub)
+SubscriptionService.prototype.getSubscriptions = async () => ok({ subscriptions: [sub] })
+subProbeService.getStatus = async () => ok({ latest: {}, running: false })
+// A review page must never persist changes, including subscription actions.
+for(const method of ['post', 'put', 'delete', 'patch']) apiService[method] = async () => { throw Error('示例预览不保存或更新配置') }
+document.querySelector('aside[aria-label="Mock preview"]').replaceChildren(document.createTextNode('示例数据 · 点击韩国节点的质量图标查看完整 tag 和所属订阅；不会保存配置。'))
+const router = createRouter({ history: createWebHistory(), routes: [
+ { path: '/node-origin-preview.html', component: Proxies },
+ { path: '/dashboard/outbounds/subscriptions', component: Subscriptions },
+] })
+const app = createApp({ setup() {
+ onMounted(() => useServiceStore().fetch())
+ return () => h('main', { class:'mx-auto max-w-7xl p-4 pb-24' }, [
+  h('h1', {class:'mb-4 text-lg font-semibold'}, '节点来源 · 本地示例预览'), h(RouterView),
+ ])
+} })
+app.use(router);loadPlugins(app);app.mount('#app')
+</script></body></html>
