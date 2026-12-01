@@ -86,6 +86,13 @@ export default {
     retry: '重试',
   },
   githubAuth: {
+    anonymousLimit: '匿名查询 GitHub 版本的额度已用完. 授权后会自动重新检查版本.',
+    connect: '连接 GitHub 账号',
+    setupGuide:
+      '选择已有的 OAuth App, 或点击 New OAuth App 注册. 启用 Enable Device Flow 并保存, 再复制应用页上的 Client ID.',
+    getClientId: '前往 GitHub 获取 Client ID',
+    changeId: '更改 OAuth Client ID',
+    publicIdOnly: '请填写应用页上的公开 Client ID. 访问令牌由 GitHub 在授权后签发.',
     manageHint: '管理用于查询发行版的 GitHub 账号',
     missingReleasesHint: '版本未列出？连接 GitHub 账号可帮助解决 API 请求频率限制。',
     clientIdLabel: 'GitHub OAuth 客户端 ID',

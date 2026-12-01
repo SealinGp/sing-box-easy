@@ -90,6 +90,15 @@ export default {
     retry: 'Try again',
   },
   githubAuth: {
+    anonymousLimit:
+      'The anonymous GitHub release quota is exhausted. Releases will refresh after authorization.',
+    connect: 'Connect GitHub account',
+    setupGuide:
+      'Select your OAuth app or register one with New OAuth App. Enable and save Device Flow, then copy the Client ID from the app page.',
+    getClientId: 'Get a Client ID on GitHub',
+    changeId: 'Change OAuth Client ID',
+    publicIdOnly:
+      'Enter the public Client ID from your app page. GitHub issues the access token after authorization.',
     manageHint: 'Manage GitHub account for release checks',
     missingReleasesHint: 'No versions listed? Connect GitHub to help with API rate limits.',
     clientIdLabel: 'GitHub OAuth client ID',

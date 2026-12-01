@@ -1,7 +1,8 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppUpdate } from './useAppUpdate'
-import { isDifferentRelease } from '../utils/appRelease'
+import { apiErrorMessage } from '../utils/apiErrorMessage'
+import { isDifferentRelease, needsGitHubSignIn } from '../utils/appRelease'
 import { useNotify } from './useNotify'
 import { writeTextToClipboard } from '../utils/clipboard'
 
@@ -70,6 +71,10 @@ export function useAppUpdatePanel() {
   const selectedTag = ref('')
   const showNotes = ref(false)
   const showGitHubAuth = ref(false)
+  const listError = ref('')
+  const needsAuthorization = computed(
+    () => needsGitHubSignIn(status.value?.check_error) || needsGitHubSignIn(listError.value),
+  )
   const githubTrigger = ref<HTMLButtonElement>()
   watch(showGitHubAuth, async (visible) => {
     if (!visible) {
@@ -91,15 +96,18 @@ export function useAppUpdatePanel() {
       notify.error(t('settings.update.toast.loadFailed'))
       return
     }
-    await fetchReleases(false)
+    if (!needsGitHubSignIn(result.check_error)) await fetchReleases(false)
   })
 
   const fetchReleases = async (force: boolean) => {
+    listError.value = ''
     try {
       await loadReleases(force)
     } catch (err) {
       // Non-fatal: the "update to latest" path still works without the picker.
-      notify.apiError(err, t('settings.update.toast.releasesFailed'))
+      listError.value = apiErrorMessage(err, t('settings.update.toast.releasesFailed'))
+      if (!needsGitHubSignIn(listError.value))
+        notify.apiError(err, t('settings.update.toast.releasesFailed'))
     }
   }
 
@@ -109,7 +117,7 @@ export function useAppUpdatePanel() {
       notify.error(t('settings.update.toast.loadFailed'))
       return
     }
-    await fetchReleases(true)
+    if (!needsGitHubSignIn(result.check_error)) await fetchReleases(true)
   }
 
   /** The tag that will actually be installed — the explicit pick, or latest. */
@@ -256,6 +264,7 @@ export function useAppUpdatePanel() {
     showNotes,
     showGitHubAuth,
     githubTrigger,
+    needsAuthorization,
     githubHelp,
     checkAgain,
     targetVersion,

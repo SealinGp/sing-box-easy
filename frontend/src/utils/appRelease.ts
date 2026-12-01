@@ -4,3 +4,10 @@ export function isDifferentRelease(current: string, target: string): boolean {
   const candidate = normalize(target)
   return candidate !== '' && candidate !== normalize(current)
 }
+
+/** The updater distinguishes anonymous quota exhaustion from account limits and transport errors. */
+export function needsGitHubSignIn(message?: string): boolean {
+  return Boolean(
+    message?.includes('GitHub API rate limit reached') && message.includes('Anonymous requests'),
+  )
+}

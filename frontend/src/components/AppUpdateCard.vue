@@ -39,6 +39,7 @@ const {
   showNotes,
   showGitHubAuth,
   githubTrigger,
+  needsAuthorization,
   githubHelp,
   checkAgain,
   targetVersion,
@@ -197,8 +198,22 @@ const {
     </p>
 
     <!-- Status line -->
+    <div
+      v-if="needsAuthorization"
+      class="mb-3 space-y-1 text-sm"
+    >
+      <p>{{ $t('settings.githubAuth.anonymousLimit') }}</p>
+      <button
+        ref="githubTrigger"
+        class="font-medium text-primary-600 underline"
+        aria-haspopup="dialog"
+        @click="showGitHubAuth = true"
+      >
+        {{ $t('settings.githubAuth.connect') }}
+      </button>
+    </div>
     <p
-      v-if="status?.check_error"
+      v-else-if="status?.check_error"
       class="text-sm text-amber-600 dark:text-amber-400 mb-3"
     >
       {{ $t('settings.update.checkFailed', { error: status.check_error }) }}
@@ -245,6 +260,7 @@ const {
             :disabled="loadingReleases"
           />
           <button
+            v-if="!needsAuthorization"
             ref="githubTrigger"
             type="button"
             class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control transition-colors hover:bg-primary-500/10 focus-visible:outline-2 focus-visible:outline-primary-500"

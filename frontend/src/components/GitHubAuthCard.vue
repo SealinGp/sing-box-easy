@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useWorkspaceDirty } from '../composables/workspaceContext'
+import { apiErrorMessage } from '../utils/apiErrorMessage'
 import FieldHelp from './FieldHelp.vue'
 /**
  * GitHub account dialog, opened from the release picker (OAuth device flow).
@@ -61,6 +62,13 @@ watch([() => Boolean(status.value.connected), () => status.value.login ?? ''], (
 const clientIdInput = ref('')
 const savedClientId = ref('')
 useWorkspaceDirty(() => clientIdInput.value.trim() !== savedClientId.value)
+const editingId = ref(false)
+const saveError = ref('')
+function cancelEdit() {
+  editingId.value = false
+  clientIdInput.value = savedClientId.value
+  saveError.value = ''
+}
 const savingClientId = ref(false)
 
 onMounted(async () => {
@@ -76,7 +84,12 @@ onMounted(async () => {
 
 const saveClientId = async () => {
   const value = clientIdInput.value.trim()
-  if (!value) return
+  if (!value || savingClientId.value) return
+  saveError.value = ''
+  if (/^(gh[pousr]_|github_pat_)/i.test(value)) {
+    saveError.value = t('settings.githubAuth.publicIdOnly')
+    return
+  }
 
   savingClientId.value = true
   try {
@@ -85,9 +98,9 @@ const saveClientId = async () => {
     // The manager reads the ID per call, so sign-in becomes available at once.
     await refresh()
     notify.success(t('settings.githubAuth.clientIdSaved'))
-    emit('changed')
+    editingId.value = false
   } catch (err) {
-    notify.apiError(err, t('settings.githubAuth.clientIdSaveFailed'))
+    saveError.value = apiErrorMessage(err, t('settings.githubAuth.clientIdSaveFailed'))
   } finally {
     savingClientId.value = false
   }
@@ -127,24 +140,82 @@ async function copyCode() {
     </p>
 
     <div
+      v-if="!loading && !isPending && (editingId || (!status.configured && !status.connected))"
+      class="mb-4 space-y-2"
+    >
+      <!-- Saved to the database, not app.yml: no file edit, no restart. The
+           client ID is public by design (device flow has no client secret),
+           so a plain text input is appropriate here. -->
+      <div class="flex items-center gap-1">
+        <label
+          for="github-client-id"
+          class="block text-sm font-medium text-gray-700 dark:text-gray-300"
+        >
+          {{ $t('settings.githubAuth.clientIdLabel') }}
+        </label>
+        <FieldHelp
+          :label="$t('settings.githubAuth.clientIdLabel')"
+          :text="$t('settings.githubAuth.clientIdHelp')"
+        />
+      </div>
+      <p class="text-sm text-text-secondary">{{ $t('settings.githubAuth.setupGuide') }}</p>
+      <a
+        href="https://github.com/settings/developers"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-sm text-primary-600 underline"
+      >
+        {{ $t('settings.githubAuth.getClientId') }}
+      </a>
+      <div class="mt-2 flex items-stretch gap-2">
+        <input
+          id="github-client-id"
+          v-model="clientIdInput"
+          type="text"
+          spellcheck="false"
+          autocomplete="off"
+          placeholder="Ov23li..."
+          class="flex-1 min-w-0 rounded-control border border-amber-300 dark:border-amber-700 bg-white dark:bg-gray-900 px-3 py-2 font-mono text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
+          @keyup.enter="saveClientId"
+        />
+        <button
+          @click="saveClientId"
+          :disabled="savingClientId || !clientIdInput.trim()"
+          class="flex-shrink-0 px-4 text-sm font-medium text-white bg-primary-600 rounded-control hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+        >
+          {{ savingClientId ? $t('common.saving') : $t('common.save') }}
+        </button>
+      </div>
+      <p
+        v-if="saveError"
+        role="alert"
+        class="text-sm text-red-600"
+      >
+        {{ saveError }}
+      </p>
+    </div>
+    <div
       v-if="loading"
       class="h-10 flex items-center"
     >
       <div class="animate-spin rounded-pill h-5 w-5 border-b-2 border-primary-600"></div>
     </div>
 
-    <!-- No OAuth App configured: sign-in cannot work, so explain instead of
-         offering a button that would always fail. -->
-    <div
-      v-else-if="!status.configured"
-      class="rounded-control bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 p-3"
+    <button
+      v-else-if="!isPending && !editingId && (status.configured || status.connected)"
+      class="mb-3 text-xs text-text-secondary underline"
+      @click="editingId = true"
     >
-      <p class="text-sm text-amber-800 dark:text-amber-300">
-        {{ $t('settings.githubAuth.notConfigured') }}
-      </p>
-    </div>
-
-    <template v-else>
+      {{ $t('settings.githubAuth.changeId') }}
+    </button>
+    <button
+      v-if="editingId && !savingClientId"
+      class="mb-3 text-sm underline"
+      @click="cancelEdit"
+    >
+      {{ $t('common.cancel') }}
+    </button>
+    <template v-if="!loading && !editingId && (status.configured || status.connected)">
       <!-- Pending: show the code to enter on github.com -->
       <div
         v-if="isPending"
@@ -273,45 +344,6 @@ async function copyCode() {
         {{ $t('settings.githubAuth.scopeHint') }}
       </p>
     </template>
-    <div
-      v-if="!loading && !isPending"
-      class="mt-4 border-t border-border pt-4"
-    >
-      <!-- Saved to the database, not app.yml: no file edit, no restart. The
-           client ID is public by design (device flow has no client secret),
-           so a plain text input is appropriate here. -->
-      <div class="flex items-center gap-1">
-        <label
-          for="github-client-id"
-          class="block text-sm font-medium text-gray-700 dark:text-gray-300"
-        >
-          {{ $t('settings.githubAuth.clientIdLabel') }}
-        </label>
-        <FieldHelp
-          :label="$t('settings.githubAuth.clientIdLabel')"
-          :text="$t('settings.githubAuth.clientIdHelp')"
-        />
-      </div>
-      <div class="mt-2 flex items-stretch gap-2">
-        <input
-          id="github-client-id"
-          v-model="clientIdInput"
-          type="text"
-          spellcheck="false"
-          autocomplete="off"
-          placeholder="Ov23li..."
-          class="flex-1 min-w-0 rounded-control border border-amber-300 dark:border-amber-700 bg-white dark:bg-gray-900 px-3 py-2 font-mono text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
-          @keyup.enter="saveClientId"
-        />
-        <button
-          @click="saveClientId"
-          :disabled="savingClientId || !clientIdInput.trim()"
-          class="flex-shrink-0 px-4 text-sm font-medium text-white bg-primary-600 rounded-control hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-        >
-          {{ savingClientId ? $t('common.saving') : $t('common.save') }}
-        </button>
-      </div>
-    </div>
     <p
       v-if="error"
       role="alert"
