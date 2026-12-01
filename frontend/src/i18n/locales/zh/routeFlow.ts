@@ -1,5 +1,15 @@
 // 流量走向卡片（RouteTopologyCard.vue / RouteFlowDiagram.vue）。
 export default {
+  map: {
+    lan: '局域网',
+    gateway: '路由网关',
+    otherExits: '其他出站组',
+    others: '其他 · {n}',
+    rules: '{n} 条命中规则',
+    scroll: '流量拓扑, 窄屏可横向滚动',
+    description: '局域网经 sing-box 网关通往各出站组和实际节点',
+    inspect: '查看连接: {path}',
+  },
   title: '流量走向',
   ariaLabel: '入站、路由规则与出站的关系图',
   openRoute: '编辑规则',

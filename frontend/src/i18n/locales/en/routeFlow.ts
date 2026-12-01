@@ -1,5 +1,15 @@
 // The route topology card (RouteTopologyCard.vue / RouteFlowDiagram.vue).
 export default {
+  map: {
+    lan: 'Local network',
+    gateway: 'Routing gateway',
+    otherExits: 'Other outbounds',
+    others: 'Others · {n}',
+    rules: 'Matched rules: {n}',
+    scroll: 'Traffic map. Scroll horizontally on narrow screens.',
+    description: 'Traffic from the local network through sing-box to outbound groups and nodes',
+    inspect: 'View connections: {path}',
+  },
   title: 'Traffic flow',
   ariaLabel: 'Diagram of inbounds, routing rules and outbounds',
   openRoute: 'Edit rules',

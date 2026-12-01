@@ -31,6 +31,7 @@ import { ptViewMerge } from './utils'
 import { dialogMotion, useInterfaceMotion } from '../composables/useInterfaceMotion'
 
 interface Props extends /* @vue-ignore */ DialogProps {
+  compactHeader?: boolean
   draggable?: boolean
   draft?: unknown
   visible?: boolean
@@ -132,7 +133,12 @@ const baseTheme: DialogPassThroughOptions = {
 const theme = computed<DialogPassThroughOptions>(() => ({
   ...baseTheme,
   root: {
-    class: twMerge(ROOT_BASE, attrs.class as string | undefined),
+    class: twMerge(
+      ROOT_BASE,
+      props.compactHeader &&
+        '[&_[data-pc-section=header]]:px-3 [&_[data-pc-section=header]]:py-1 [&_[data-pc-section=title]]:text-sm [&_[data-pc-section=headeractions]_button]:size-7 [&_[data-pc-section=headeractions]_button]:text-sm [&_[data-pc-section=headeractions]_button_svg]:size-[1em]',
+      attrs.class as string | undefined,
+    ),
     inert: !workspaceActive.value,
   },
   mask: { class: baseTheme.mask, style: workspaceActive.value ? undefined : { display: 'none' } },

@@ -41,6 +41,12 @@ function showDNSGroups() {
       :aria-label="t('lab.functionalitySections')"
       class="flex gap-4 text-sm"
     >
+      <RouterLink
+        to="/lab/route-flow"
+        class="text-primary hover:underline"
+      >
+        {{ t('routeFlow.title') }}
+      </RouterLink>
       <a
         href="#dns-groups"
         class="text-primary hover:underline"

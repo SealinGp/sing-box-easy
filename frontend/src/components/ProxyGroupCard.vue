@@ -53,7 +53,8 @@ const props = defineProps<{
   managed?: boolean
   focusedNode?: string
   inspectable?: boolean
-  hideSearch?: boolean
+  selectionOnly?: boolean
+  hideHeader?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -78,6 +79,7 @@ const groupTier = computed(() => latencyTier(props.group.delay))
  */
 const searching = ref(false)
 const query = ref('')
+const memberGrid = ref<HTMLElement>()
 const searchInput = ref<HTMLInputElement | null>(null)
 
 const shownMembers = computed(() => {
@@ -151,14 +153,16 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
   >
     <div
       class="group/head flex cursor-pointer select-none flex-wrap items-center gap-x-2.5 gap-y-1 rounded-surface px-3 py-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
-      role="button"
-      tabindex="0"
-      :aria-expanded="open"
-      @click="emit('toggle')"
-      @keydown.enter.self.prevent="emit('toggle')"
-      @keydown.space.self.prevent="emit('toggle')"
+      :role="hideHeader ? undefined : 'button'"
+      :tabindex="hideHeader ? undefined : 0"
+      :aria-expanded="hideHeader ? undefined : open"
+      :class="hideHeader ? 'cursor-default px-2! py-1!' : ''"
+      @click="!hideHeader && emit('toggle')"
+      @keydown.enter.self.prevent="!hideHeader && emit('toggle')"
+      @keydown.space.self.prevent="!hideHeader && emit('toggle')"
     >
       <span
+        v-if="!hideHeader"
         class="text-sm font-semibold text-gray-900 group-hover/head:text-primary-700 dark:text-gray-100 dark:group-hover/head:text-primary-300"
       >
         {{ group.name }}
@@ -213,7 +217,7 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
       </span>
       <span class="ml-auto flex items-center gap-1.5">
         <ProxyAutoSelection
-          v-if="group.switchable"
+          v-if="group.switchable && !selectionOnly"
           :group="group"
           @updated="emit('automaticChanged')"
         />
@@ -226,7 +230,6 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
           what it just opened.
         -->
         <span
-          v-if="!hideSearch"
           class="group-search group/search inline-flex h-6 items-center rounded-lg border border-transparent transition-colors duration-[var(--motion-feedback)] ease-[var(--motion-continuous)] [&.is-open]:border-border-dark [&.is-open]:bg-bg-primary/60 [&.is-open:focus-within]:border-primary"
           :class="{ 'is-open': searching }"
           @click.stop
@@ -234,6 +237,7 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
           <input
             ref="searchInput"
             v-model="query"
+            @input="memberGrid?.scrollTo({ top: 0 })"
             type="text"
             autocomplete="off"
             :tabindex="searching ? 0 : -1"
@@ -270,6 +274,7 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
           </TooltipTarget>
         </span>
         <TooltipTarget
+          v-if="!selectionOnly"
           as="button"
           type="button"
           class="lat-badge inline-block min-w-[46px] flex-none rounded-full px-[7px] py-px text-center text-[11px] font-semibold tabular-nums lat-button cursor-pointer transition-[box-shadow,filter] duration-[var(--motion-feedback)] ease-[var(--motion-continuous)] [&:hover:not(:disabled):not([aria-disabled=true])]:shadow-[0_0_0_1.5px_currentColor] focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 disabled:cursor-wait aria-disabled:cursor-wait"
@@ -289,6 +294,7 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
         </TooltipTarget>
       </span>
       <span
+        v-if="!hideHeader"
         class="flex min-w-0 basis-full items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400"
       >
         {{ $t('proxies.current') }}
@@ -377,6 +383,7 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
     >
       <div>
         <div
+          ref="memberGrid"
           v-memo="[
             shownMembers,
             testing,
@@ -387,6 +394,7 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
             group.switchable,
             locale,
             inspectable,
+            selectionOnly,
           ]"
           class="group-scroll max-h-80 overflow-y-auto overscroll-contain [contain:layout_paint] pb-0.5 [&>*]:[content-visibility:auto] [&>*]:[contain-intrinsic-block-size:auto_68px] [&>*]:[min-block-size:86px] [content-visibility:hidden] [contain-intrinsic-block-size:auto_320px] transition-[content-visibility] duration-[var(--motion-panel)] transition-discrete [.proxy-group.is-open_&]:[content-visibility:visible] [.proxy-group.bulk-layout_&]:transition-none motion-reduce:transition-none quiet-scrollbar mb-3 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-1.5 px-3 pt-0.5"
         >
@@ -399,6 +407,7 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
             :switching-to="switchingTo"
             :focused-node="focusedNode"
             :inspectable="inspectable"
+            :selection-only="selectionOnly"
             @select="emit('select', $event)"
             @inspect="emit('inspect', $event)"
             @test-node="testNode"

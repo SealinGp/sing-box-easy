@@ -62,8 +62,31 @@
     }
   }
 }
+/* Connection results keep keyboard focus inside a row while the viewport is idle. */
+.scroll-activity {
+  scrollbar-color: var(--quiet-scrollbar-thumb) transparent;
+  transition: --quiet-scrollbar-thumb 0.35s ease;
+}
+.scroll-activity[data-scrolling='true'] {
+  --quiet-scrollbar-thumb: color-mix(in srgb, var(--color-text-secondary) 55%, transparent);
+  transition-duration: 0.18s;
+}
+@supports not (scrollbar-width: thin) {
+  .scroll-activity::-webkit-scrollbar-thumb {
+    background-color: transparent;
+  }
+  .scroll-activity[data-scrolling='true']::-webkit-scrollbar-thumb {
+    background-color: color-mix(in srgb, var(--color-text-secondary) 55%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-activity {
+    transition-property: none;
+  }
+}
 @media (forced-colors: active) {
   *,
+  .scroll-activity,
   .quiet-scrollbar,
   .quiet-scrollbar:hover,
   .quiet-scrollbar:focus-within {

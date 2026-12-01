@@ -13,12 +13,12 @@ import SubscriptionsOverviewCard from '../../components/SubscriptionsOverviewCar
 import DnsProbeCard from '../../components/DnsProbeCard.vue'
 import RouteProbeCard from '../../components/RouteProbeCard.vue'
 import ApiEndpointsCard from '../../components/ApiEndpointsCard.vue'
-import RouteTopologyCard from '../../components/RouteTopologyCard.vue'
+import OverviewTrafficFlow from '../../components/OverviewTrafficFlow.vue'
 import LatencyOverviewCard from '../../components/LatencyOverviewCard.vue'
 import NetworkInfoOverviewCard from '../../components/NetworkInfoOverviewCard.vue'
 
 const cards = [
-  { id: 'route-topology', component: RouteTopologyCard, title: 'routeFlow.title' },
+  { id: 'route-topology', component: OverviewTrafficFlow, title: 'routeFlow.title' },
   { id: 'service-status', component: ServiceStatusCard, title: 'overview.serviceStatus' },
   { id: 'connections', component: ConnectionsOverviewCard, title: 'overview.connections.title' },
   { id: 'latency', component: LatencyOverviewCard, title: 'overview.networkChecks.latency' },

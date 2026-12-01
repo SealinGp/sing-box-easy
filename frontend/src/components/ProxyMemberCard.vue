@@ -11,6 +11,7 @@ defineProps<{
   testing: boolean
   switchingTo: string
   focusedNode?: string
+  selectionOnly?: boolean
   inspectable?: boolean
 }>()
 const emit = defineEmits<{
@@ -60,7 +61,7 @@ const emit = defineEmits<{
         {{ displayName(member.name) }}
       </TooltipTarget>
       <ProxyNodeHistory
-        v-if="!member.group"
+        v-if="!member.group && !selectionOnly"
         :name="member.name"
         :history="member.history"
       />
@@ -109,6 +110,7 @@ const emit = defineEmits<{
                 so testing a node never also switches to it.
               -->
       <TooltipTarget
+        v-if="!selectionOnly"
         as="span"
         role="button"
         tabindex="0"

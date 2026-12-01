@@ -67,6 +67,11 @@ const routes: RouteRecordRaw[] = [
     component: PalettePreview,
   },
   {
+    path: '/lab/route-flow',
+    name: 'RouteFlowLab',
+    component: () => import('../lab/RouteFlowPreview.vue'),
+  },
+  {
     path: '/lab/login',
     name: 'LoginLab',
     component: Login,
@@ -338,7 +343,7 @@ router.beforeEach(async (to, _, next) => {
     return
   }
   // Isolated visual previews do not mount the dashboard or access its APIs.
-  if (to.name === 'LoginLab' || to.name === 'PalettePreview') {
+  if (to.name === 'RouteFlowLab' || to.name === 'LoginLab' || to.name === 'PalettePreview') {
     next()
     return
   }

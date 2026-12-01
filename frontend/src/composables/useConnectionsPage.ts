@@ -312,6 +312,7 @@ export function useConnectionsPage() {
     active,
     closed,
     now,
+    connecting,
     error,
     paused,
     clearClosed,

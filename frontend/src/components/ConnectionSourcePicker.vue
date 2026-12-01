@@ -103,7 +103,9 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside))
       :aria-label="$t('connections.device.label')"
       @click="open ? hide() : show()"
     >
-      <span class="truncate">{{ selected ? selected.label : $t('connections.device.all') }}</span>
+      <span class="truncate">
+        {{ selected?.label || modelValue || $t('connections.device.all') }}
+      </span>
       <svg
         class="h-3 w-3 shrink-0 text-gray-500"
         viewBox="0 0 12 12"

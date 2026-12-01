@@ -7,11 +7,13 @@ import type { ConnectionLayout } from '../composables/useConnectionPresentation'
 import type { TableSettings, TrackedConnection } from '../utils/connectionsTable'
 
 const props = defineProps<{
+  canClose?: boolean
+  readOnly?: boolean
   rows: TrackedConnection[]
   layout: ConnectionLayout
   dense: boolean
   grouped: boolean
-  settings: TableSettings
+  settings: Pick<TableSettings, 'fullChain' | 'labels'>
   selectedId: string
   closing: ReadonlySet<string>
   now: number
@@ -82,6 +84,7 @@ async function dismiss() {
       v-for="row in rows"
       :key="row.id"
       :row="row"
+      :read-only="readOnly"
       :label="settings.labels[row.source_ip] || ''"
       :selected="row.id === selectedId"
       :closing="closing.has(row.id)"
@@ -107,12 +110,24 @@ async function dismiss() {
       >
         <ConnectionDetails
           :connection="detail"
+          :can-close="canClose"
+          :read-only="readOnly"
           :label="settings.labels[detail.source_ip] || ''"
           :now="now"
           :closing="closing.has(detail.id)"
           @dismiss="dismiss"
           @close="emit('close', detail.id)"
-        />
+        >
+          <template
+            v-if="$slots['chain-hop']"
+            #chain-hop="{ hop }"
+          >
+            <slot
+              name="chain-hop"
+              :hop="hop"
+            />
+          </template>
+        </ConnectionDetails>
       </div>
     </ConnectionDetailFold>
   </div>

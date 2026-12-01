@@ -330,7 +330,7 @@ export interface SourceOption {
 
 /** Devices holding connections in `rows`, ordered by address. */
 export function sourceOptions(
-  rows: readonly ConnectionRow[],
+  rows: readonly Pick<ConnectionRow, 'source_ip'>[],
   labels: Record<string, string>,
 ): SourceOption[] {
   const counts = new Map<string, number>()

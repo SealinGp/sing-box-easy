@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useId, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Dialog from '../volt/Dialog.vue'
-import Input from './Input.vue'
 import { inspectorMembers } from '../utils/inspectorMembers'
 import Button from './Button.vue'
 import ProxyGroupCard from './ProxyGroupCard.vue'
@@ -19,19 +18,12 @@ import { apiErrorMessage } from '../utils/apiErrorMessage'
 const props = defineProps<{ name: string; outbound?: Outbound; external?: boolean }>()
 const { t } = useI18n()
 const trigger = ref<HTMLButtonElement>()
-const query = ref('')
-const content = ref<HTMLElement>()
 
 const panelId = useId()
 const visible = ref(false)
-const expanded = ref(true)
 const actionError = ref('')
 const message = ref('')
 const inspectedName = ref(props.name)
-watch([query, () => inspectedName.value], async () => {
-  await nextTick()
-  content.value?.querySelector('.group-scroll')?.scrollTo({ top: 0 })
-})
 const trail = ref<string[]>([])
 let actionGeneration = 0
 watch(
@@ -39,7 +31,6 @@ watch(
   (name) => {
     inspectedName.value = name
     trail.value = []
-    expanded.value = true
     actionGeneration++
     actionError.value = ''
     message.value = ''
@@ -78,16 +69,11 @@ const port = computed(() =>
   props.outbound && 'server_port' in props.outbound ? String(props.outbound.server_port) : '',
 )
 const members = computed(() =>
-  inspectorMembers(group.value?.members ?? [], group.value?.now ?? '', query.value),
+  inspectorMembers(group.value?.members ?? [], group.value?.now ?? '', ''),
 )
-watch(inspectedName, () => {
-  query.value = ''
-})
 const switchingTo = computed(() => switching.value.split('\u0000')[1] ?? '')
 
 function opened() {
-  expanded.value = true
-  query.value = ''
   inspectedName.value = props.name
   trail.value = []
   actionGeneration++
@@ -118,7 +104,6 @@ function choose(name: string) {
 function browse(name: string) {
   trail.value = [...trail.value, inspectedName.value]
   inspectedName.value = name
-  expanded.value = true
   actionGeneration++
   actionError.value = ''
   message.value = ''
@@ -128,7 +113,6 @@ function back() {
   if (!previous) return
   trail.value = trail.value.slice(0, -1)
   inspectedName.value = previous
-  expanded.value = true
   actionGeneration++
   actionError.value = ''
   message.value = ''
@@ -168,18 +152,18 @@ defineExpose({ showAt })
       {{ displayName(name) }}
     </button>
     <Dialog
+      compact-header
       v-model:visible="visible"
       :id="panelId"
       modal
       :dismissable-mask="true"
       :header="t('connections.details.openProxyGroup', { name: displayName(inspectedName) })"
       :close-button-props="{ 'aria-label': t('common.close') }"
-      class="proxy-inspector [&_.group-scroll]:grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] [&_.group-scroll]:max-h-[min(54dvh,34rem)] [&_.group-scroll]:overflow-y-auto [&_.group-scroll]:overscroll-contain w-[calc(100vw-2rem)] max-w-5xl max-h-[90dvh]"
+      class="proxy-inspector [&_[data-pc-section=content]]:p-2 [&_.group-scroll]:grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] [&_.group-scroll]:max-h-[min(54dvh,34rem)] [&_.group-scroll]:overflow-y-auto [&_.group-scroll]:overscroll-contain w-[calc(100vw-2rem)] max-w-5xl max-h-[90dvh]"
       @hide="actionGeneration++"
       @after-hide="restoreFocus"
       @keydown.esc.stop="visible = false"
     >
-      <p class="mb-3 text-xs text-text-secondary">{{ t('connections.details.switchScope') }}</p>
       <button
         v-if="trail.length"
         type="button"
@@ -195,10 +179,7 @@ defineExpose({ showAt })
       >
         {{ t('connections.stopped') }}
       </p>
-      <div
-        v-else
-        ref="content"
-      >
+      <div v-else>
         <div
           v-if="error"
           class="mb-2 flex items-center gap-2"
@@ -224,34 +205,18 @@ defineExpose({ showAt })
         >
           {{ t('common.loading') }}
         </p>
-        <Input
-          v-if="group"
-          v-model="query"
-          type="text"
-          class="mb-3"
-          :placeholder="t('proxies.searchInGroupPlaceholder')"
-          :aria-label="t('proxies.searchInGroup', { group: inspectedName })"
-        />
-        <p
-          v-if="group && query && !members.length"
-          role="status"
-          class="mb-2 text-sm text-text-secondary"
-        >
-          {{ t('proxies.noMatchInGroup') }}
-        </p>
         <ProxyGroupCard
           v-if="group"
           :key="inspectedName"
           inspectable
-          hide-search
+          hide-header
           :group="group"
           :members="members"
-          :open="expanded"
+          open
           :testing="testing.has(inspectedName)"
           :testing-nodes="testingNodes"
           :switching-to="switchingTo"
           :focused-node="inspectedName !== name ? name : ''"
-          @toggle="expanded = !expanded"
           @select="choose"
           @inspect="browse"
           @automatic-changed="load(true)"
@@ -321,6 +286,12 @@ defineExpose({ showAt })
           role="status"
         >
           {{ t('connections.details.groupUnavailable') }}
+        </p>
+        <p
+          v-if="group?.switchable"
+          class="mt-1.5 px-1 text-xs text-text-secondary"
+        >
+          {{ t('connections.details.switchScope') }}
         </p>
         <SaveFeedback
           class="mt-2"

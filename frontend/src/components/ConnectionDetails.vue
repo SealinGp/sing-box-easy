@@ -16,6 +16,8 @@ import { useConnectionLinks } from '../composables/useConnectionLinks'
 import ProxyInspector from './ProxyInspector.vue'
 
 defineProps<{
+  canClose?: boolean
+  readOnly?: boolean
   connection: TrackedConnection
   label: string
   now: number
@@ -58,13 +60,13 @@ const { ruleSetTags, isGroup } = useConnectionLinks()
           ↓ {{ formatRate(connection.down_rate) }}/s · ↑ {{ formatRate(connection.up_rate) }}/s
         </dd>
       </div>
-      <div>
+      <div v-if="!readOnly || connection.start || connection.upload || connection.download">
         <dt>{{ $t('connections.details.traffic') }}</dt>
         <dd class="tabular-nums">
           ↓ {{ formatBytes(connection.download) }} · ↑ {{ formatBytes(connection.upload) }}
         </dd>
       </div>
-      <div>
+      <div v-if="!readOnly || connection.start">
         <dt>{{ $t('connections.details.duration') }}</dt>
         <dd class="tabular-nums">{{ formatDuration(durationOf(connection, now)) }}</dd>
       </div>
@@ -85,16 +87,21 @@ const { ruleSetTags, isGroup } = useConnectionLinks()
             >
               →
             </span>
-            <ProxyInspector
-              v-if="isGroup(hop)"
-              :name="hop"
-            />
-            <span
-              v-else
-              :title="hop"
+            <slot
+              name="chain-hop"
+              :hop="hop"
             >
-              {{ displayName(hop) }}
-            </span>
+              <ProxyInspector
+                v-if="!readOnly && isGroup(hop)"
+                :name="hop"
+              />
+              <span
+                v-else
+                :title="hop"
+              >
+                {{ displayName(hop) }}
+              </span>
+            </slot>
           </template>
         </dd>
       </div>
@@ -106,7 +113,7 @@ const { ruleSetTags, isGroup } = useConnectionLinks()
             :key="index"
           >
             <RouterLink
-              v-if="part.ruleSet"
+              v-if="!readOnly && part.ruleSet"
               :to="focusLink(FOCUS_PAGES.ruleSets, part.ruleSet)"
               :title="$t('connections.details.openRuleSet', { name: part.ruleSet })"
               class="detail-link text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-current"
@@ -120,7 +127,7 @@ const { ruleSetTags, isGroup } = useConnectionLinks()
     </dl>
     <div class="flex flex-wrap gap-2">
       <button
-        v-if="!connection.closed"
+        v-if="!connection.closed && (!readOnly || canClose)"
         type="button"
         class="rounded-control border border-red-400 px-3 py-1 text-xs font-medium text-red-600 hover:bg-red-50 disabled:cursor-wait disabled:opacity-60 dark:hover:bg-red-950/40"
         :disabled="closing"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vScrollActivity } from '../../directives/scrollActivity'
 import type { ColumnKey } from '../../utils/connectionsTable'
 import TooltipTarget from '../../components/TooltipTarget.vue'
 import Tooltip from '../../components/Tooltip.vue'
@@ -235,7 +236,8 @@ const {
     -->
     <div
       ref="tableRegion"
-      class="scroll-region rounded-table border border-border bg-bg-secondary"
+      v-scroll-activity
+      class="scroll-activity scroll-region rounded-table border border-border bg-bg-secondary"
       @pointerenter="!selectedId && holdOrder()"
       @pointerleave="!selectedId && releaseOrder()"
     >
