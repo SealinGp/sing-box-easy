@@ -82,3 +82,20 @@ test('closing the last connection removes its device and preserves the remaining
   )
   expect(projectFlows([], t)).toEqual({ nodes: [], links: [] })
 })
+
+test('full-window projection exposes every active device, exit group and member', () => {
+  const rows = sampleFrame(0).map((row, id) => ({ ...row, id }))
+  const groups = [...new Set(rows.map((row) => row.path[2]!))]
+  const { nodes } = projectFlows(rows, t, groups, 'tun/home', true)
+  expect(nodes.filter((node) => node.key.startsWith('device/'))).toHaveLength(
+    new Set(rows.map((row) => row.device)).size,
+  )
+  expect(nodes.filter((node) => node.kind === 'branch' && node.outboundGroup)).toHaveLength(
+    groups.length,
+  )
+  for (const row of rows) {
+    expect(
+      nodes.find((node) => node.key === 'exit/' + row.path[2] + '/' + row.path[3])?.ids,
+    ).toContain(row.id)
+  }
+})

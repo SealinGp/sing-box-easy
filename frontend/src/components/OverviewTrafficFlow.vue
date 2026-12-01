@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { ArrowsPointingInIcon, ArrowsPointingOutIcon } from '@heroicons/vue/24/outline'
+import { useFlowFullWindow } from '../composables/useFlowFullWindow'
 import { useI18n } from 'vue-i18n'
 import { useConnectionsPage } from '../composables/useConnectionsPage'
 import { useConnectionLinks } from '../composables/useConnectionLinks'
@@ -43,6 +45,7 @@ const popover = ref<InstanceType<typeof Popover>>()
 const inspector = ref<InstanceType<typeof ProxyInspector>>()
 const inspected = ref('')
 const configOpen = ref(false)
+const { expanded, expandButton, toggleExpanded } = useFlowFullWindow()
 const filterActive = computed(() => Boolean(device.value || domain.value.trim()))
 const domainRows = computed(() =>
   active.value.filter((row) =>
@@ -54,19 +57,23 @@ const positions = computed(() => new Map(active.value.map((row, index) => [row.i
 const graph = computed(() => {
   const groups = new Set<string>(),
     inbounds = new Set<string>()
-  const data = active.value.map((r, id) => {
+  const subset =
+    expanded.value && filterActive.value
+      ? domainRows.value.filter((row) => !device.value || row.source_ip === device.value)
+      : active.value
+  const data = subset.map((r) => {
     const target = r.chains[0] || '—'
     groups.add(target)
     if (r.inbound) inbounds.add(r.inbound)
     return {
-      id,
+      id: positions.value.get(r.id)!,
       device: r.source_ip,
       up: r.up_rate,
       down: r.down_rate,
       path: [r.source_ip, r.rule, target, r.chains.at(-1) || '—'],
     }
   })
-  const g = projectFlows(data, t, [...groups].sort(), [...inbounds].join(', '))
+  const g = projectFlows(data, t, [...groups].sort(), [...inbounds].join(', '), expanded.value)
   for (const node of g.nodes) {
     if (node.key.startsWith('device/')) node.name = settings.value.labels[node.name] || node.name
     if (node.key.startsWith('exit/')) node.name = displayName(node.name)
@@ -178,61 +185,136 @@ function toggleConfig(e: Event) {
 </script>
 <template>
   <section class="overview-card-frame rounded-surface bg-bg-secondary shadow-surface">
-    <div class="overview-card-body overflow-auto p-3">
-      <header class="flex flex-wrap items-center justify-between gap-2">
-        <h3 class="text-base font-semibold">{{ t('routeFlow.title') }}</h3>
-        <span class="text-xs tabular-nums">
-          ↓ {{ formatRate(totals.down) }}/s · ↑ {{ formatRate(totals.up) }}/s ·
-          {{ t('routeFlow.live.connections', { n: active.length }) }}
-        </span>
-      </header>
-      <div class="my-2 flex flex-wrap items-center gap-2">
-        <ConnectionSourcePicker
-          v-model="device"
-          :options="devices"
-          :total="domainRows.length"
-        />
-        <input
-          v-model="domain"
-          type="search"
-          :aria-label="t('routeFlow.live.filterHost')"
-          :placeholder="t('routeFlow.live.filterHost')"
-          class="h-8 w-40 rounded-control border border-border bg-bg-secondary px-2.5 text-xs"
-        />
-        <button
-          v-if="active.length || paused"
-          class="ml-auto text-xs"
-          :aria-pressed="paused"
-          @click="paused = !paused"
-        >
-          {{ t(paused ? 'connections.resume' : 'connections.pause') }}
-        </button>
-      </div>
-      <p
-        v-if="!active.length || error"
-        class="py-3 text-xs text-text-secondary"
-        role="status"
+    <Teleport
+      to="body"
+      :disabled="!expanded"
+    >
+      <div
+        :class="
+          expanded
+            ? 'fixed inset-0 z-40 overflow-auto overscroll-contain bg-bg-secondary p-3'
+            : 'overview-card-body overflow-auto p-3'
+        "
+        :data-full-flow="expanded || undefined"
+        :role="expanded ? 'dialog' : undefined"
+        :aria-modal="expanded || undefined"
+        :aria-label="expanded ? t('routeFlow.title') : undefined"
       >
-        {{
-          error ||
-          t(
-            service.status?.status !== 'running'
-              ? 'connections.stopped'
-              : connecting
-                ? 'connections.connecting'
-                : 'connections.empty.active',
-          )
-        }}
-      </p>
-      <FilterResultsReveal
-        :visible="filterActive && !locked"
-        :device="device"
-      >
-        <div class="border-y border-border py-2">
-          <div class="flex items-center justify-between text-xs">
-            <span>{{ t('routeFlow.live.connections', { n: matching.length }) }}</span>
-            <button @click="clear">{{ t('common.clear') }}</button>
+        <div :class="expanded ? 'sticky -top-3 z-10 bg-bg-secondary py-1' : ''">
+          <header class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-semibold">{{ t('routeFlow.title') }}</h3>
+            <span class="ml-auto text-xs tabular-nums">
+              ↓ {{ formatRate(totals.down) }}/s · ↑ {{ formatRate(totals.up) }}/s ·
+              {{ t('routeFlow.live.connections', { n: active.length }) }}
+            </span>
+            <button
+              ref="expandButton"
+              type="button"
+              class="icon-action"
+              :aria-label="t(expanded ? 'routeFlow.fullWindow.exit' : 'routeFlow.fullWindow.enter')"
+              :title="t(expanded ? 'routeFlow.fullWindow.exit' : 'routeFlow.fullWindow.enter')"
+              :aria-pressed="expanded"
+              @click="toggleExpanded"
+            >
+              <component
+                :is="expanded ? ArrowsPointingInIcon : ArrowsPointingOutIcon"
+                class="size-4"
+              />
+            </button>
+          </header>
+          <div class="my-2 flex flex-wrap items-center gap-2">
+            <ConnectionSourcePicker
+              v-model="device"
+              :options="devices"
+              :total="domainRows.length"
+            />
+            <input
+              v-model="domain"
+              type="search"
+              :aria-label="t('routeFlow.live.filterHost')"
+              :placeholder="t('routeFlow.live.filterHost')"
+              class="h-8 w-40 rounded-control border border-border bg-bg-secondary px-2.5 text-xs"
+            />
+            <button
+              v-if="active.length || paused"
+              class="ml-auto text-xs"
+              :aria-pressed="paused"
+              @click="paused = !paused"
+            >
+              {{ t(paused ? 'connections.resume' : 'connections.pause') }}
+            </button>
           </div>
+        </div>
+        <p
+          v-if="!active.length || error"
+          class="py-3 text-xs text-text-secondary"
+          role="status"
+        >
+          {{
+            error ||
+            t(
+              service.status?.status !== 'running'
+                ? 'connections.stopped'
+                : connecting
+                  ? 'connections.connecting'
+                  : 'connections.empty.active',
+            )
+          }}
+        </p>
+        <FilterResultsReveal
+          :visible="filterActive && !locked"
+          :device="device"
+        >
+          <div class="border-y border-border py-2">
+            <div class="flex items-center justify-between text-xs">
+              <span>{{ t('routeFlow.live.connections', { n: matching.length }) }}</span>
+              <button @click="clear">{{ t('common.clear') }}</button>
+            </div>
+            <ConnectionScrollArea>
+              <ConnectionsFlow
+                :rows="visibleRows"
+                layout="list"
+                dense
+                mode="compact"
+                :settings="settings"
+                :selected-id="selectedId"
+                :closing="closing"
+                :now="now"
+                :close-errors="closeErrors"
+                @select="(id) => (selectedId = selectedId === id ? '' : id)"
+                @close="closeOne"
+              />
+              <button
+                v-if="matching.length > limit"
+                class="p-2 text-xs text-primary"
+                @click="limit += 60"
+              >
+                + {{ Math.min(60, matching.length - limit) }}
+              </button>
+            </ConnectionScrollArea>
+          </div>
+        </FilterResultsReveal>
+        <TrafficFlowMap
+          v-if="active.length"
+          :nodes="graph.nodes"
+          :plotted="plotted"
+          :paused="paused"
+          :focus="focus"
+          :match-ids="matchIds"
+          :locked="locked"
+          @hover="hovered = $event?.key || ''"
+          @pin="pin"
+          @node="openNode"
+        />
+        <Popover
+          ref="popover"
+          panel-class="w-[min(48rem,calc(100vw-2rem))]"
+          content-class="p-2"
+          @hide="unlock"
+        >
+          <strong class="text-xs">
+            {{ tracked?.name }} · {{ t('routeFlow.live.connections', { n: matching.length }) }}
+          </strong>
           <ConnectionScrollArea>
             <ConnectionsFlow
               :rows="visibleRows"
@@ -255,64 +337,20 @@ function toggleConfig(e: Event) {
               + {{ Math.min(60, matching.length - limit) }}
             </button>
           </ConnectionScrollArea>
-        </div>
-      </FilterResultsReveal>
-      <TrafficFlowMap
-        v-if="active.length"
-        :nodes="graph.nodes"
-        :plotted="plotted"
-        :paused="paused"
-        :focus="focus"
-        :match-ids="matchIds"
-        :locked="locked"
-        @hover="hovered = $event?.key || ''"
-        @pin="pin"
-        @node="openNode"
-      />
-      <Popover
-        ref="popover"
-        panel-class="w-[min(48rem,calc(100vw-2rem))]"
-        content-class="p-2"
-        @hide="unlock"
-      >
-        <strong class="text-xs">
-          {{ tracked?.name }} · {{ t('routeFlow.live.connections', { n: matching.length }) }}
-        </strong>
-        <ConnectionScrollArea>
-          <ConnectionsFlow
-            :rows="visibleRows"
-            layout="list"
-            dense
-            mode="compact"
-            :settings="settings"
-            :selected-id="selectedId"
-            :closing="closing"
-            :now="now"
-            :close-errors="closeErrors"
-            @select="(id) => (selectedId = selectedId === id ? '' : id)"
-            @close="closeOne"
-          />
-          <button
-            v-if="matching.length > limit"
-            class="p-2 text-xs text-primary"
-            @click="limit += 60"
-          >
-            + {{ Math.min(60, matching.length - limit) }}
-          </button>
-        </ConnectionScrollArea>
-      </Popover>
-      <ProxyInspector
-        ref="inspector"
-        external
-        :name="inspected"
-      />
-      <details
-        class="mt-2 border-t border-border"
-        @toggle="toggleConfig"
-      >
-        <summary class="cursor-pointer py-2 text-xs">{{ t('route.rules.title') }}</summary>
-        <RouteTopologyCard v-if="configOpen" />
-      </details>
-    </div>
+        </Popover>
+        <ProxyInspector
+          ref="inspector"
+          external
+          :name="inspected"
+        />
+        <details
+          class="mt-2 border-t border-border"
+          @toggle="toggleConfig"
+        >
+          <summary class="cursor-pointer py-2 text-xs">{{ t('route.rules.title') }}</summary>
+          <RouteTopologyCard v-if="configOpen" />
+        </details>
+      </div>
+    </Teleport>
   </section>
 </template>

@@ -37,7 +37,7 @@ export interface FlowLink extends MapItem {
 export function linkMotion(up: number, down: number) {
   const speed = up + down
   return {
-    width: 1 + Math.min(5, Math.log10(1 + speed / 250) * 1.25),
+    width: 0.65 + Math.min(2.35, Math.log10(1 + speed / 250) * 0.65),
     duration: 2.6 / (1 + Math.log10(1 + speed / 5000)),
     reverse: down > up,
     idle: speed === 0,
@@ -66,7 +66,13 @@ function buckets(rows: Indexed[], field: (r: Indexed) => string, limit: number, 
 function volume(rows: Indexed[]) {
   return rows.reduce((sum, r) => sum + r.up + r.down, 0)
 }
-export function projectFlows(rows: Indexed[], t: Translate, groups?: string[], inbound = 'tun-in') {
+export function projectFlows(
+  rows: Indexed[],
+  t: Translate,
+  groups?: string[],
+  inbound = 'tun-in',
+  expanded = false,
+) {
   const nodes: MapNode[] = []
   const links: (MapItem & { d: string })[] = []
   function add(
@@ -85,8 +91,8 @@ export function projectFlows(rows: Indexed[], t: Translate, groups?: string[], i
     return n
   }
   function connect(from: MapNode, to: MapNode, items: Indexed[], color: string) {
-    const start = from.x + (from.kind === 'leaf' ? 6 : 60),
-      end = to.x - (to.kind === 'leaf' ? 6 : 60),
+    const start = from.x + (from.kind === 'leaf' ? 6 : 50),
+      end = to.x - (to.kind === 'leaf' ? 6 : 50),
       mid = (start + end) / 2
     links.push({
       key: from.key + '>' + to.key,
@@ -97,44 +103,58 @@ export function projectFlows(rows: Indexed[], t: Translate, groups?: string[], i
     })
   }
   if (!rows.length) return { nodes, links }
+  const clients = buckets(rows, (r) => r.device, expanded ? Infinity : 6, t)
+  const names = groups ?? ['AI 手动', '流媒体', '自动选择', '直连']
+  const visibleNames = new Set(expanded ? names : names.slice(0, 4))
+  const exits = new Map<string | undefined, Indexed[]>()
+  for (const row of rows) {
+    const tag = row.path[2]!
+    const key = visibleNames.has(tag) ? tag : undefined
+    if (!exits.has(key)) exits.set(key, [])
+    exits.get(key)!.push(row)
+  }
+  const branches = [...visibleNames, undefined].flatMap((tag) => {
+    const items = exits.get(tag)
+    if (!items) return []
+    const leaves = buckets(items, (row) => row.path[3]!, expanded ? Infinity : 2, t)
+    return [{ tag, items, leaves, height: Math.max(46, leaves.length * 22) }]
+  })
+  const branchHeight = branches.reduce((sum, branch) => sum + branch.height, 0)
+  const height = Math.max(92, branchHeight, clients.length * 28)
+  const middle = 12 + height / 2
   const gateway = add(
     'gateway',
     'sing-box',
     rows,
     colors.lan,
     420,
-    230,
+    middle,
     'hub',
     t('routeFlow.map.gateway'),
   )
-  const lan = add('lan', t('routeFlow.map.lan'), rows, colors.lan, 195, 230, 'branch', inbound)
+  const lan = add('lan', t('routeFlow.map.lan'), rows, colors.lan, 195, middle, 'branch', inbound)
   connect(lan, gateway, rows, colors.lan)
-  const clients = buckets(rows, (r) => r.device, 6, t)
   clients.forEach(([name, items], i) => {
-    const n = add('device/' + name, name, items, colors.lan, 42, 65 + i * 49, 'leaf')
+    const n = add(
+      'device/' + name,
+      name,
+      items,
+      colors.lan,
+      42,
+      middle + (i - (clients.length - 1) / 2) * 28,
+      'leaf',
+    )
     connect(n, lan, items, colors.lan)
   })
-  const branches = groups
-    ? [...groups.slice(0, 4), ...(groups.length > 4 ? [t('routeFlow.map.otherExits')] : [])].map(
-        (name, i) => ({
-          name,
-          color: [colors.manual, colors.media, colors.auto, colors.direct, colors.other][i]!,
-        }),
-      )
-    : [
-        { name: 'AI 手动', color: colors.manual },
-        { name: '流媒体', color: colors.media },
-        { name: '自动选择', color: colors.auto },
-        { name: '直连', color: colors.direct },
-        { name: t('routeFlow.map.otherExits'), color: colors.other },
-      ]
-  const known = branches.slice(0, 4).map((b) => b.name)
-  branches.forEach(({ name, color }, i) => {
-    const items = rows.filter((r) => (i === 4 ? !known.includes(r.path[2]!) : r.path[2] === name))
-    if (!items.length) return
-    const y = 62 + i * 83
+  const palette = [colors.manual, colors.media, colors.auto, colors.direct]
+  let top = middle - branchHeight / 2
+  branches.forEach(({ tag, items, leaves, height }, i) => {
+    const name = tag ?? t('routeFlow.map.otherExits')
+    const color = tag === undefined ? colors.other : palette[i % palette.length]!
+    const y = top + height / 2
+    top += height
     const b = add(
-      i === 4 ? 'aggregate/exits' : 'exit/' + name,
+      tag === undefined ? 'aggregate/exits' : 'exit/' + tag,
       name,
       items,
       color,
@@ -142,10 +162,9 @@ export function projectFlows(rows: Indexed[], t: Translate, groups?: string[], i
       y,
       'branch',
       t('routeFlow.map.rules', { n: new Set(items.map((r) => r.path[1])).size }),
-      i === 4 ? undefined : name,
+      tag,
     )
     connect(gateway, b, items, color)
-    const leaves = buckets(items, (r) => r.path[3]!, 2, t)
     leaves.forEach(([label, members], j) => {
       const node = add(
         b.key + '/' + label,
@@ -153,7 +172,7 @@ export function projectFlows(rows: Indexed[], t: Translate, groups?: string[], i
         members,
         color,
         842,
-        y + (j - (leaves.length - 1) / 2) * 23,
+        y + (j - (leaves.length - 1) / 2) * 22,
         'leaf',
         '',
         members.every((row) => row.path[2] === members[0]!.path[2])

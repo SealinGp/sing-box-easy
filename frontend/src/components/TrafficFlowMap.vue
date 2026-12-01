@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { useId } from 'vue'
+import { computed, useId } from 'vue'
 import { CpuChipIcon } from '@heroicons/vue/24/outline'
 import type { MapNode, MapItem, FlowLink } from '../utils/flowProjection'
-defineProps<{
+const props = defineProps<{
   nodes: MapNode[]
   plotted: FlowLink[]
   paused: boolean
@@ -15,6 +15,7 @@ defineEmits<{
   pin: [item: MapItem, event: Event]
   node: [node: MapNode, event: Event]
 }>()
+const height = computed(() => props.nodes.reduce((max, node) => Math.max(max, node.y + 26), 100))
 const pattern = useId()
 function shortLabel(label: string, limit: number) {
   const characters = Array.from(label)
@@ -28,8 +29,8 @@ function shortLabel(label: string, limit: number) {
     :aria-label="$t('routeFlow.map.scroll')"
   >
     <svg
-      viewBox="0 0 1030 445"
-      class="block w-full min-w-[780px]"
+      :viewBox="`0 0 1030 ${height}`"
+      class="mx-auto block w-full min-w-[820px] max-w-[1060px]"
       :aria-label="$t('routeFlow.map.description')"
     >
       <defs>
@@ -83,7 +84,7 @@ function shortLabel(label: string, limit: number) {
           :d="l.d"
           fill="none"
           stroke="currentColor"
-          :stroke-width="l.width + 1"
+          :stroke-width="l.width + 0.35"
           opacity=".18"
         />
         <path
@@ -152,20 +153,20 @@ function shortLabel(label: string, limit: number) {
         </template>
         <template v-else>
           <rect
-            x="-60"
-            y="-24"
-            width="120"
-            height="48"
-            rx="10"
+            x="-50"
+            y="-17"
+            width="100"
+            height="34"
+            rx="7"
             class="fill-bg-secondary stroke-current"
             :stroke-width="n.kind === 'hub' ? 2.5 : 1.4"
           />
           <svg
             v-if="n.kind === 'hub'"
-            x="-50"
-            y="-13"
-            width="21"
-            height="21"
+            x="-43"
+            y="-10"
+            width="16"
+            height="16"
             viewBox="0 0 24 24"
             aria-hidden="true"
           >
@@ -180,7 +181,7 @@ function shortLabel(label: string, limit: number) {
             {{ shortLabel(n.name, 10) }}
           </text>
           <text
-            y="15"
+            y="11"
             text-anchor="middle"
             class="fill-text-secondary text-[10px]"
           >

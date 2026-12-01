@@ -10,7 +10,14 @@ import FilterResultsReveal from '../components/FilterResultsReveal.vue'
 import FlowTraceResults from './FlowTraceResults.vue'
 import Popover from '../volt/Popover.vue'
 import { computed, ref, nextTick, shallowRef, onMounted, onUnmounted } from 'vue'
-import { PauseIcon, PlayIcon } from '@heroicons/vue/24/outline'
+import { useFlowFullWindow } from '../composables/useFlowFullWindow'
+import { useRoute } from 'vue-router'
+import {
+  ArrowsPointingInIcon,
+  ArrowsPointingOutIcon,
+  PauseIcon,
+  PlayIcon,
+} from '@heroicons/vue/24/outline'
 import { sampleFrame, totals } from './routeFlowSample'
 import { projectFlows, linkMotion, type MapItem, type MapNode } from '../utils/flowProjection'
 import { formatRate } from '../utils/flowOverlay'
@@ -21,7 +28,8 @@ const additions = ref<(typeof base)[number][]>([])
 const catalog = computed(() => [...base, ...additions.value])
 const { t } = useI18n()
 const openRows = computed(() => catalog.value.filter((row) => !closed.value.has(row.id)))
-const graph = computed(() => projectFlows(openRows.value, t))
+const route = useRoute()
+const { expanded, expandButton, toggleExpanded } = useFlowFullWindow()
 const inspected = ref('')
 const choices = ref<Record<string, string>>({})
 const members = computed(() => [
@@ -104,6 +112,11 @@ function selectDevice(ip: string) {
 const found = computed(() =>
   domainMatches.value.filter((row) => !deviceIp.value || row.sourceIp === deviceIp.value),
 )
+const graph = computed(() => {
+  const subset = expanded.value ? found.value : openRows.value
+  const groups = [...new Set(subset.map((row) => row.path[2]!))]
+  return projectFlows(subset, t, groups, 'tun-in', expanded.value)
+})
 const tracked = computed(() => {
   const item = lock.value ?? (searching.value ? undefined : hover.value)
   if (!item) return
@@ -199,131 +212,160 @@ function clear() {
     class="min-h-dvh bg-bg-primary px-2 py-3 text-text-primary sm:px-4"
     @keydown.esc="clear"
   >
-    <section
-      class="mx-auto max-w-6xl overflow-hidden rounded-2xl border border-border bg-bg-secondary shadow-sm"
+    <Teleport
+      to="body"
+      :disabled="!expanded"
     >
-      <header
-        class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-3 py-2"
+      <section
+        :class="
+          expanded
+            ? 'fixed inset-0 z-40 overflow-auto overscroll-contain bg-bg-secondary text-text-primary'
+            : 'mx-auto max-w-6xl overflow-hidden rounded-2xl border border-border bg-bg-secondary shadow-sm'
+        "
+        :data-full-flow="expanded || undefined"
+        :role="expanded ? 'dialog' : undefined"
+        :aria-modal="expanded || undefined"
+        :aria-label="expanded ? t('routeFlow.title') : undefined"
       >
-        <div>
-          <p class="text-xs text-text-secondary">模拟连接</p>
-          <h1 class="text-base font-semibold">流量走向</h1>
-        </div>
-        <div class="flex gap-3 text-[11px] text-text-secondary">
-          <div
-            v-for="m in [
-              { name: '下行', v: rate(sum.down) },
-              { name: '上行', v: rate(sum.up) },
-              { name: '连接', v: liveRows.length },
-            ]"
-            :key="m.name"
+        <div :class="expanded ? 'sticky top-0 z-10 bg-bg-secondary' : ''">
+          <header
+            class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-3 py-2"
           >
-            {{ m.name }}
-            <b class="block text-sm tabular-nums text-text-primary">{{ m.v }}</b>
+            <div>
+              <p class="text-xs text-text-secondary">模拟连接</p>
+              <h1 class="text-base font-semibold">流量走向</h1>
+            </div>
+            <div class="ml-auto flex gap-3 text-[11px] text-text-secondary">
+              <div
+                v-for="m in [
+                  { name: '下行', v: rate(sum.down) },
+                  { name: '上行', v: rate(sum.up) },
+                  { name: '连接', v: liveRows.length },
+                ]"
+                :key="m.name"
+              >
+                {{ m.name }}
+                <b class="block text-sm tabular-nums text-text-primary">{{ m.v }}</b>
+              </div>
+            </div>
+            <button
+              ref="expandButton"
+              type="button"
+              class="icon-action"
+              :aria-label="t(expanded ? 'routeFlow.fullWindow.exit' : 'routeFlow.fullWindow.enter')"
+              :title="t(expanded ? 'routeFlow.fullWindow.exit' : 'routeFlow.fullWindow.enter')"
+              :aria-pressed="expanded"
+              @click="toggleExpanded"
+            >
+              <component
+                :is="expanded ? ArrowsPointingInIcon : ArrowsPointingOutIcon"
+                class="size-4"
+              />
+            </button>
+          </header>
+          <div class="flex flex-wrap items-center gap-2 px-3 py-2">
+            <div class="grid gap-1 text-xs text-text-secondary">
+              <span>设备 IP</span>
+              <ConnectionSourcePicker
+                :model-value="deviceIp"
+                :options="devices"
+                :total="domainMatches.length"
+                @update:model-value="selectDevice"
+              />
+            </div>
+            <label class="grid gap-1 text-xs text-text-secondary">
+              目标域名
+              <input
+                v-model="domain"
+                placeholder="例如 google.com"
+                type="search"
+                class="h-7 w-40 rounded-control border border-border bg-bg-secondary px-2.5 text-xs"
+                @input="clearSelection"
+              />
+            </label>
+            <button
+              class="ml-auto inline-flex items-center gap-1 text-xs"
+              :aria-pressed="paused"
+              @click="paused = !paused"
+            >
+              <component
+                :is="paused ? PlayIcon : PauseIcon"
+                class="size-4"
+              />
+              {{ paused ? '继续模拟' : '暂停模拟' }}
+            </button>
           </div>
         </div>
-      </header>
-      <div class="flex flex-wrap items-center gap-2 px-3 py-2">
-        <div class="grid gap-1 text-xs text-text-secondary">
-          <span>设备 IP</span>
-          <ConnectionSourcePicker
-            :model-value="deviceIp"
-            :options="devices"
-            :total="domainMatches.length"
-            @update:model-value="selectDevice"
-          />
-        </div>
-        <label class="grid gap-1 text-xs text-text-secondary">
-          目标域名
-          <input
-            v-model="domain"
-            placeholder="例如 google.com"
-            type="search"
-            class="h-7 w-40 rounded-control border border-border bg-bg-secondary px-2.5 text-xs"
-            @input="clearSelection"
-          />
-        </label>
-        <button
-          class="ml-auto inline-flex items-center gap-1 text-xs"
-          :aria-pressed="paused"
-          @click="paused = !paused"
+        <FilterResultsReveal
+          :visible="searching && !anchor"
+          :device="deviceIp"
         >
-          <component
-            :is="paused ? PlayIcon : PauseIcon"
-            class="size-4"
+          <FlowTraceResults
+            v-model="connection"
+            v-bind="result"
+            class="border-y border-border"
+            @dismiss="clear"
+            @close="closeConnection"
+            @inspect="inspected = $event"
           />
-          {{ paused ? '继续模拟' : '暂停模拟' }}
-        </button>
-      </div>
-      <FilterResultsReveal
-        :visible="searching && !anchor"
-        :device="deviceIp"
-      >
-        <FlowTraceResults
-          v-model="connection"
-          v-bind="result"
-          class="border-y border-border"
-          @dismiss="clear"
-          @close="closeConnection"
-          @inspect="inspected = $event"
+        </FilterResultsReveal>
+        <Popover
+          v-if="anchor"
+          :key="lock?.key"
+          ref="panel"
+          panel-class="w-[min(48rem,calc(100vw-2rem))]"
+          content-class="p-0"
+          @hide="dismissAnchor"
+        >
+          <FlowTraceResults
+            v-model="connection"
+            v-bind="result"
+            @dismiss="clear"
+            @close="closeConnection"
+            @inspect="inspected = $event"
+          />
+        </Popover>
+        <TrafficFlowMap
+          :nodes="graph.nodes"
+          :plotted="plotted"
+          :paused="paused"
+          :focus="focus"
+          :match-ids="matchIds"
+          :locked="lock?.key"
+          @hover="hover = $event"
+          @pin="pin"
+          @node="openNode"
         />
-      </FilterResultsReveal>
-      <Popover
-        v-if="anchor"
-        :key="lock?.key"
-        ref="panel"
-        panel-class="w-[min(48rem,calc(100vw-2rem))]"
-        content-class="p-0"
-        @hide="dismissAnchor"
-      >
-        <FlowTraceResults
-          v-model="connection"
-          v-bind="result"
-          @dismiss="clear"
-          @close="closeConnection"
-          @inspect="inspected = $event"
-        />
-      </Popover>
-      <TrafficFlowMap
-        :nodes="graph.nodes"
-        :plotted="plotted"
-        :paused="paused"
-        :focus="focus"
-        :match-ids="matchIds"
-        :locked="lock?.key"
-        @hover="hover = $event"
-        @pin="pin"
-        @node="openNode"
-      />
-      <Dialog
-        compact-header
-        :close-button-props="{ 'aria-label': '关闭' }"
-        :visible="!!inspected"
-        modal
-        :header="'出口链路 · ' + inspected"
-        class="w-[min(42rem,calc(100vw-2rem))] [&_[data-pc-section=content]]:p-2"
-        @update:visible="inspected = ''"
-      >
-        <ProxyGroupCard
-          :group="group"
-          :members="group.members"
-          open
-          hide-header
-          selection-only
-          :testing="false"
-          :testing-nodes="testingNodes"
-          switching-to=""
-          @select="choose"
-        />
-        <p class="mt-1.5 text-xs text-text-secondary">
-          {{
-            switchable
-              ? '切换后以一条新模拟连接展示新出口, 已有连接保留原路径.'
-              : '此组当前没有可手动切换的其他节点.'
-          }}
-        </p>
-      </Dialog>
-      <ConfiguredFlowMap />
-    </section>
+        <Dialog
+          compact-header
+          :close-button-props="{ 'aria-label': '关闭' }"
+          :visible="!!inspected"
+          modal
+          :header="'出口链路 · ' + inspected"
+          class="w-[min(42rem,calc(100vw-2rem))] [&_[data-pc-section=content]]:p-2"
+          @update:visible="inspected = ''"
+        >
+          <ProxyGroupCard
+            :group="group"
+            :members="group.members"
+            open
+            hide-header
+            selection-only
+            :testing="false"
+            :testing-nodes="testingNodes"
+            switching-to=""
+            @select="choose"
+          />
+          <p class="mt-1.5 text-xs text-text-secondary">
+            {{
+              switchable
+                ? '切换后以一条新模拟连接展示新出口, 已有连接保留原路径.'
+                : '此组当前没有可手动切换的其他节点.'
+            }}
+          </p>
+        </Dialog>
+        <ConfiguredFlowMap v-if="route.query.view !== 'simulation'" />
+      </section>
+    </Teleport>
   </main>
 </template>
