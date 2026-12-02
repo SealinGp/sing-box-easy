@@ -40,6 +40,8 @@ const {
   dnsChoice,
   dependencies,
   missingServers,
+  refreshGroupServers,
+  loadingServers,
   serialized,
   load,
   cancelPolicy,
@@ -171,6 +173,8 @@ function createGroup(event: Event) {
                 :initial="groupDraft"
                 :groups="snapshot.groups"
                 :servers="snapshot.servers"
+                :loading-servers="loadingServers"
+                @open-servers="refreshGroupServers"
                 mode="edit"
                 live
                 :busy="busy || !!plan"
@@ -271,6 +275,8 @@ function createGroup(event: Event) {
           :initial="groupDraft"
           :groups="snapshot?.groups ?? []"
           :servers="snapshot?.servers ?? []"
+          :loading-servers="loadingServers"
+          @open-servers="refreshGroupServers"
           :mode="groupDraft.id ? 'edit' : 'create'"
           live
           :busy="busy"

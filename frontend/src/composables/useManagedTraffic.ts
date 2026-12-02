@@ -12,6 +12,7 @@ import {
   type ManagedPlan,
 } from '../services/trafficPolicy'
 import { readDNSRuleDraft, writeDNSRuleDraft } from '../utils/dnsRuleDraft'
+import { refreshResolverCatalog } from '../utils/managedResolverCatalog'
 import { managedPolicyDraft } from '../utils/managedPolicyDraft'
 import { matchValues } from '../lab/trafficPolicyConfig'
 
@@ -64,7 +65,27 @@ export function useManagedTraffic() {
   function fail(e: unknown) {
     error.value = e instanceof Error ? e.message : String(e)
   }
+  const loadingServers = ref(false)
+  let catalogRequest = 0
+  async function refreshGroupServers() {
+    const previous = snapshot.value
+    if (!previous) return
+    const request = ++catalogRequest
+    loadingServers.value = true
+    try {
+      const latest = await service.list()
+      if (request === catalogRequest && snapshot.value === previous) {
+        snapshot.value = refreshResolverCatalog(previous, latest)
+      }
+    } catch (e) {
+      if (request === catalogRequest) fail(e)
+    } finally {
+      if (request === catalogRequest) loadingServers.value = false
+    }
+  }
   async function load() {
+    catalogRequest++
+    loadingServers.value = false
     try {
       snapshot.value = await service.list()
     } catch (e) {
@@ -311,6 +332,8 @@ export function useManagedTraffic() {
     dnsChoice,
     dependencies,
     missingServers,
+    loadingServers,
+    refreshGroupServers,
     serialized,
     load,
     cancelPolicy,

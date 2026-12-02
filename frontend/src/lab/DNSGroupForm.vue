@@ -17,6 +17,7 @@ const props = withDefaults(
   defineProps<{
     live?: boolean
     busy?: boolean
+    loadingServers?: boolean
     initial: PreviewDNSGroup
     groups: PreviewDNSGroup[]
     servers: string[]
@@ -28,7 +29,7 @@ const props = withDefaults(
   }>(),
   { locked: false, compact: false, mode: 'create', policyMatchValid: true },
 )
-const emit = defineEmits<{ save: [group: PreviewDNSGroup]; cancel: [] }>()
+const emit = defineEmits<{ save: [group: PreviewDNSGroup]; cancel: []; openServers: [] }>()
 const draft = ref({ ...props.initial, servers: [...props.initial.servers] })
 const serverInputId = useId()
 const attempted = ref(false)
@@ -170,6 +171,8 @@ useWorkspaceDraft(
               :aria-label="t('lab.dnsServers')"
               :options="servers"
               :disabled="locked"
+              :loading="loadingServers"
+              @before-show="emit('openServers')"
               filter
               :filter-placeholder="t('lab.searchDnsServers')"
               :empty-filter-message="t('lab.noMatchingDnsServers')"
@@ -301,7 +304,7 @@ useWorkspaceDraft(
         </Button>
         <Button
           type="submit"
-          :disabled="busy"
+          :disabled="busy || loadingServers"
         >
           {{
             live
