@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useConnectionDetail } from '../composables/useConnectionDetail'
 import ConnectionFlowRow from './ConnectionFlowRow.vue'
 import ConnectionDetails from './ConnectionDetails.vue'
 import ConnectionDetailFold from './ConnectionDetailFold.vue'
@@ -26,16 +27,9 @@ const emit = defineEmits<{
 }>()
 const grid = ref<HTMLElement>()
 const columns = ref(1)
-const selected = computed(() => props.rows.find((row) => row.id === props.selectedId))
-const retained = shallowRef<TrackedConnection>()
-watch(
-  selected,
-  (row) => {
-    if (row) retained.value = row
-  },
-  { immediate: true },
+const { detail, open, collapsed } = useConnectionDetail(() =>
+  props.rows.find((row) => row.id === props.selectedId),
 )
-const detail = computed(() => selected.value || retained.value)
 const detailRow = computed(() => {
   const index = props.rows.findIndex((row) => row.id === detail.value?.id)
   return Math.floor(Math.max(0, index) / columns.value) + 2
@@ -99,10 +93,10 @@ async function dismiss() {
     <ConnectionDetailFold
       v-if="detail"
       :key="detail.id"
-      :open="!!selected"
+      :open="open"
       class="grid-detail col-span-full min-w-0"
       :style="{ gridRow: detailRow }"
-      @collapsed="retained = undefined"
+      @collapsed="collapsed"
     >
       <div
         class="detail-body bg-primary/[0.04] px-4 py-3.5 max-[650px]:p-3 border-primary"
