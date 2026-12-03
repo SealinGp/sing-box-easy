@@ -80,6 +80,7 @@ const emit = defineEmits<{ toggleLive: []; toggleExpanded: []; refresh: [] }>()
         <button
           type="button"
           class="inline-flex items-center p-1 rounded text-gray-500 hover:text-gray-700 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-slate-700 transition-colors"
+          data-flow-expand
           :title="expanded ? $t('routeFlow.fullWindow.exit') : $t('routeFlow.fullWindow.enter')"
           :aria-label="
             expanded ? $t('routeFlow.fullWindow.exit') : $t('routeFlow.fullWindow.enter')

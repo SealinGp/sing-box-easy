@@ -4,7 +4,6 @@ import { computed, nextTick, ref } from 'vue'
 import ProxyInspector from './ProxyInspector.vue'
 import {
   ArrowPathIcon,
-  ArrowsPointingInIcon,
   ExclamationTriangleIcon,
   FunnelIcon,
   MinusIcon,
@@ -16,6 +15,7 @@ import RouteTopologyLegend from './RouteTopologyLegend.vue'
 import RouteTopologyExits from './RouteTopologyExits.vue'
 import { Select } from '../volt'
 import { FILTER_THRESHOLD } from '../utils/selectFilter'
+import { useFlowFullWindow } from '../composables/useFlowFullWindow'
 import { useRouteTopologyCard } from '../composables/useRouteTopologyCard'
 const {
   ROUTE_PAGE,
@@ -49,12 +49,11 @@ const {
   expandBand,
   legendOpen,
   toggleLegend,
-  expanded,
-  toggleExpanded,
   overlay,
   liveError,
   connecting,
 } = useRouteTopologyCard()
+const { expanded, surface, dock, dockHeight, toggleExpanded } = useFlowFullWindow()
 const inspector = ref<InstanceType<typeof ProxyInspector>>()
 const inspectedExit = ref('')
 const inspectedOutbound = computed(() =>
@@ -69,41 +68,22 @@ async function inspectExit(name: string, anchor: HTMLElement) {
 
 <template>
   <div class="overview-card-frame bg-white dark:bg-slate-800 p-4 rounded-surface shadow-surface">
-    <!-- Where the body went while it is full-window. -->
     <div
       v-if="expanded"
-      class="flex items-center justify-between gap-3"
-    >
-      <h3 class="text-lg font-semibold text-gray-700 dark:text-gray-300">
-        {{ $t('routeFlow.title') }}
-      </h3>
-      <button
-        type="button"
-        class="inline-flex items-center gap-1 text-xs font-medium text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300"
-        @click="toggleExpanded"
-      >
-        <ArrowsPointingInIcon class="h-3.5 w-3.5" />
-        {{ $t('routeFlow.fullWindow.restore') }}
-      </button>
-    </div>
+      ref="dock"
+      aria-hidden="true"
+      :style="{ height: dockHeight + 'px' }"
+    />
 
-    <!--
-      A constrained flex column while docked; a fixed, viewport-filling column
-      while expanded. Same children in
-      both cases — see `expanded` in the script for why it moves rather than
-      re-renders.
-
-      z-40, one step BELOW the app's overlay layer: this container teleports to
-      <body>, and so do the select panels inside it. At an equal z-index the
-      later sibling wins, which put the diagram over an open dropdown. Above
-      the page (the top bar is z-30), under anything that overlays it.
-    -->
+    <!-- Keep the diagram mounted and its teleported dropdowns above the full-window surface. -->
     <Teleport
       to="body"
       :disabled="!expanded"
     >
       <div
-        class="[&>:not(.topology-canvas)]:shrink-0 [.overview-card-frame>&]:shrink"
+        ref="surface"
+        :data-full-flow="expanded || undefined"
+        class="origin-top-left [&>:not(.topology-canvas)]:shrink-0 [.overview-card-frame>&]:shrink"
         :class="
           expanded
             ? 'topology-content fixed inset-0 z-40 flex flex-col bg-bg-secondary p-4 sm:p-6 overflow-hidden'

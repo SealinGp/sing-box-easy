@@ -1,4 +1,3 @@
-import { useWorkspaceActive } from './workspaceContext'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { configService } from '../services'
@@ -302,47 +301,6 @@ export function useRouteTopologyCard() {
     }
   }
 
-  /* ── Full-window mode ─────────────────────────────────────────────────────── */
-
-  /**
-   * The card's body moves to a viewport-filling overlay, and back.
-   *
-   * It MOVES — one `<Teleport :disabled>` re-parents the same subtree — rather
-   * than rendering a second copy, so the live stream, its overlay, the filter
-   * text and the hover state all survive the switch. A dialog component would
-   * mount fresh content and reconnect the stream for nothing.
-   *
-   * In-window rather than the Fullscreen API: an operator comparing this against
-   * the Clash dashboard or a terminal wants the browser chrome and the other
-   * windows exactly where they were.
-   */
-  const expanded = ref(false)
-  const workspaceActive = useWorkspaceActive()
-  watch(workspaceActive, (active) => {
-    if (!active) expanded.value = false
-  })
-
-  const toggleExpanded = () => {
-    expanded.value = !expanded.value
-  }
-
-  const onKeydown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && expanded.value) expanded.value = false
-  }
-
-  watch(expanded, (on) => {
-    // The page behind must not scroll under the overlay; the diagram's own
-    // wrapper is what scrolls if the ladder is taller than the window.
-    document.body.style.overflow = on ? 'hidden' : ''
-    if (on) window.addEventListener('keydown', onKeydown)
-    else window.removeEventListener('keydown', onKeydown)
-  })
-
-  onBeforeUnmount(() => {
-    window.removeEventListener('keydown', onKeydown)
-    document.body.style.overflow = ''
-  })
-
   return {
     ROUTE_PAGE,
     config,
@@ -375,8 +333,6 @@ export function useRouteTopologyCard() {
     expandBand,
     legendOpen,
     toggleLegend,
-    expanded,
-    toggleExpanded,
     overlay,
     liveError,
     connecting,

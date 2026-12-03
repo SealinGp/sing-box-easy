@@ -45,7 +45,7 @@ const popover = ref<InstanceType<typeof Popover>>()
 const inspector = ref<InstanceType<typeof ProxyInspector>>()
 const inspected = ref('')
 const configOpen = ref(false)
-const { expanded, expandButton, toggleExpanded } = useFlowFullWindow()
+const { expanded, surface, dock, dockHeight, toggleExpanded } = useFlowFullWindow()
 const filterActive = computed(() => Boolean(device.value || domain.value.trim()))
 const domainRows = computed(() =>
   active.value.filter((row) =>
@@ -185,11 +185,19 @@ function toggleConfig(e: Event) {
 </script>
 <template>
   <section class="overview-card-frame rounded-surface bg-bg-secondary shadow-surface">
+    <div
+      v-if="expanded"
+      ref="dock"
+      aria-hidden="true"
+      :style="{ height: dockHeight + 'px' }"
+    />
     <Teleport
       to="body"
       :disabled="!expanded"
     >
       <div
+        ref="surface"
+        class="origin-top-left"
         :class="
           expanded
             ? 'fixed inset-0 z-40 overflow-auto overscroll-contain bg-bg-secondary p-3'
@@ -208,7 +216,7 @@ function toggleConfig(e: Event) {
               {{ t('routeFlow.live.connections', { n: active.length }) }}
             </span>
             <button
-              ref="expandButton"
+              data-flow-expand
               type="button"
               class="icon-action"
               :aria-label="t(expanded ? 'routeFlow.fullWindow.exit' : 'routeFlow.fullWindow.enter')"

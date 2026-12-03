@@ -29,7 +29,7 @@ const catalog = computed(() => [...base, ...additions.value])
 const { t } = useI18n()
 const openRows = computed(() => catalog.value.filter((row) => !closed.value.has(row.id)))
 const route = useRoute()
-const { expanded, expandButton, toggleExpanded } = useFlowFullWindow()
+const { expanded, surface, dock, dockHeight, toggleExpanded } = useFlowFullWindow()
 const inspected = ref('')
 const choices = ref<Record<string, string>>({})
 const members = computed(() => [
@@ -212,11 +212,20 @@ function clear() {
     class="min-h-dvh bg-bg-primary px-2 py-3 text-text-primary sm:px-4"
     @keydown.esc="clear"
   >
+    <div
+      v-if="expanded"
+      ref="dock"
+      aria-hidden="true"
+      :style="{ height: dockHeight + 'px' }"
+      class="mx-auto w-full max-w-6xl"
+    />
     <Teleport
       to="body"
       :disabled="!expanded"
     >
       <section
+        ref="surface"
+        class="origin-top-left"
         :class="
           expanded
             ? 'fixed inset-0 z-40 overflow-auto overscroll-contain bg-bg-secondary text-text-primary'
@@ -249,7 +258,7 @@ function clear() {
               </div>
             </div>
             <button
-              ref="expandButton"
+              data-flow-expand
               type="button"
               class="icon-action"
               :aria-label="t(expanded ? 'routeFlow.fullWindow.exit' : 'routeFlow.fullWindow.enter')"
