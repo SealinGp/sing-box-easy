@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppUpdateRecovery from './components/AppUpdateRecovery.vue'
 import Toast from './volt/Toast.vue'
 import ConfirmDialog from './components/ConfirmDialog.vue'
 import ConfigProblemDialog from './components/ConfigProblemDialog.vue'
@@ -10,5 +11,6 @@ import ConfigProblemDialog from './components/ConfigProblemDialog.vue'
     <Toast position="top-center" />
     <ConfirmDialog />
     <ConfigProblemDialog />
+    <AppUpdateRecovery />
   </div>
 </template>

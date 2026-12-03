@@ -16,6 +16,7 @@ declare module 'vue' {
     Alert: typeof import('./src/components/Alert.vue')['default']
     ApiEndpointsCard: typeof import('./src/components/ApiEndpointsCard.vue')['default']
     AppUpdateCard: typeof import('./src/components/AppUpdateCard.vue')['default']
+    AppUpdateRecovery: typeof import('./src/components/AppUpdateRecovery.vue')['default']
     Badge: typeof import('./src/components/Badge.vue')['default']
     Button: typeof import('./src/components/Button.vue')['default']
     CacheFileSettings: typeof import('./src/components/CacheFileSettings.vue')['default']

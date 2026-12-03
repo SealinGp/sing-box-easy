@@ -322,10 +322,12 @@ const {
         <span class="text-sm text-gray-700 dark:text-gray-300">{{ progressLabel }}</span>
         <span class="text-xs font-mono text-gray-500 dark:text-gray-400">{{ progress }}%</span>
       </div>
-      <div class="h-2 w-full rounded-pill bg-gray-200 dark:bg-gray-700 overflow-hidden">
+      <div
+        data-update-progress
+        class="h-2 w-full rounded-pill bg-gray-200 dark:bg-gray-700 overflow-hidden"
+      >
         <div
           class="h-full rounded-pill bg-primary-600 transition-all duration-300"
-          :class="{ 'animate-pulse': phase === 'restarting' || phase === 'waiting' }"
           :style="{ width: `${progress}%` }"
         ></div>
       </div>

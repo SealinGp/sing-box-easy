@@ -45,11 +45,13 @@ export default {
     confirmMessage:
       'This replaces the running binary and the web interface with {version}, then restarts the service. The proxy itself keeps running. Continue?',
     progress: {
+      recoveryTitle: 'Updating sing-box-easy',
+      completeTitle: 'Update complete',
       updating: 'Updating...',
       preparing: 'Downloading and verifying the package...',
       restarting: 'Restarting the service...',
       waiting: 'Waiting for the server to come back...',
-      done: 'Update complete. Reloading...',
+      done: 'Reopening this page…',
       failed: 'Update failed',
     },
     // OpenWrt ipk installs: opkg owns the files, and its prerm stops this very

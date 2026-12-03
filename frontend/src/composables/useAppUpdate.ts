@@ -1,4 +1,5 @@
 import { computed, readonly, ref } from 'vue'
+import { isDifferentRelease } from '../utils/appRelease'
 import { versionService } from '../services'
 import type {
   IpkPlan,
@@ -41,9 +42,6 @@ const SERVER_PROBE_TIMEOUT_MS = 120_000
  * unpacks a ~45 MB binary onto flash before the panel comes back.
  */
 const PACKAGE_INSTALL_TIMEOUT_MS = 240_000
-
-/** Grace period before reloading, so the user can read the success state. */
-const RELOAD_DELAY_MS = 1200
 
 const status = ref<VersionStatus | null>(null)
 const releases = ref<ReleaseInfo[]>([])
@@ -111,9 +109,11 @@ export function useAppUpdate() {
   /** The prepared package, once a prepare task has finished. */
   const plan = computed<IpkPlan | null>(() => task.value?.plan ?? null)
 
+  const recovering = computed(() => ['restarting', 'waiting', 'done'].includes(phase.value))
+
   /** Progress percentage for the bar; 100 once we're waiting on the restart. */
   const progress = computed(() => {
-    if (phase.value === 'restarting' || phase.value === 'waiting' || phase.value === 'done') {
+    if (recovering.value) {
       return 100
     }
     return task.value?.progress ?? 0
@@ -327,8 +327,6 @@ export function useAppUpdate() {
       const verdict = packageInstallVerdict({ status: next, target, from, sawOutage })
       if (verdict === 'succeeded') {
         phase.value = 'done'
-        await sleep(RELOAD_DELAY_MS)
-        window.location.reload()
         return
       }
       if (verdict === 'failed') {
@@ -396,12 +394,15 @@ export function useAppUpdate() {
     while (Date.now() < deadline) {
       await sleep(SERVER_PROBE_INTERVAL_MS)
       try {
-        await versionService.getStatus(false)
+        const next = await versionService.getStatus(false)
+        // The old process can still answer a probe while the update is finishing.
+        if (
+          next.updating ||
+          (next.current_known &&
+            isDifferentRelease(next.current_version, task.value?.to_version ?? ''))
+        )
+          continue
         phase.value = 'done'
-        // The bundle on disk was replaced too, so a full reload is required to
-        // pick up the new frontend assets.
-        await sleep(RELOAD_DELAY_MS)
-        window.location.reload()
         return
       } catch {
         // Still restarting — keep probing.
@@ -431,6 +432,7 @@ export function useAppUpdate() {
     checking: readonly(checking),
     loadingReleases: readonly(loadingReleases),
     busy,
+    recovering,
     progress,
     hasUpdate,
     updateOffered,

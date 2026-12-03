@@ -7,6 +7,7 @@
   --motion-exit-duration: 120ms;
   --motion-panel: 220ms;
   --motion-page: 260ms;
+  --motion-iris-ms: 420;
   --motion-view: 140ms;
   --motion-enter: cubic-bezier(0.22, 0.8, 0.3, 1);
   /* Time reverse of (.22, .8, .3, 1). */
@@ -304,18 +305,18 @@ tr.ui-row-leave-active {
 @media (prefers-reduced-motion: no-preference) {
   .logout-reveal::view-transition-old(root) {
     z-index: 1;
-    animation: login-iris 240ms var(--motion-exit, ease-in) reverse both;
+    animation: viewport-iris 240ms var(--motion-exit, ease-in) reverse both;
   }
   .login-reveal::view-transition-new(root) {
-    animation: login-iris 420ms var(--motion-enter) both;
+    animation: viewport-iris calc(var(--motion-iris-ms) * 1ms) var(--motion-enter) both;
   }
 }
 
-@keyframes login-iris {
+@keyframes viewport-iris {
   from {
-    clip-path: var(--login-reveal-from);
+    clip-path: var(--iris-from);
   }
   to {
-    clip-path: var(--login-reveal-to);
+    clip-path: var(--iris-to);
   }
 }

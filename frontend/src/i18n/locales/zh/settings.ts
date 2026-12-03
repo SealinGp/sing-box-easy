@@ -43,11 +43,13 @@ export default {
     confirmMessage:
       '将把正在运行的程序和 Web 界面替换为 {version}，随后重启服务。代理本身不会中断。是否继续？',
     progress: {
+      recoveryTitle: '正在更新 sing-box-easy',
+      completeTitle: '更新完成',
       updating: '正在更新...',
       preparing: '正在下载并校验安装包...',
       restarting: '正在重启服务...',
       waiting: '等待服务恢复...',
-      done: '更新完成，正在刷新页面...',
+      done: '正在重新打开当前页面…',
       failed: '更新失败',
     },
     // OpenWrt ipk 安装：文件归 opkg 管理，且其 prerm 会停掉本服务，

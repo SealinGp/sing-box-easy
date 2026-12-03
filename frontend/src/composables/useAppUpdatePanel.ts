@@ -143,14 +143,8 @@ export function useAppUpdatePanel() {
         return task.value?.message || t('settings.update.progress.updating')
       case 'preparing':
         return task.value?.message || t('settings.update.progress.preparing')
-      case 'restarting':
-        return t('settings.update.progress.restarting')
-      case 'waiting':
-        return t('settings.update.progress.waiting')
-      case 'done':
-        return t('settings.update.progress.done')
       default:
-        return ''
+        return task.value?.message || ''
     }
   })
 
