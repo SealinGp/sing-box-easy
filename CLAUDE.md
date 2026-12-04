@@ -270,7 +270,7 @@ Two rules matter:
   the render path. Both promote a bare domain to https, and the frontend adds
   `rel="noopener noreferrer"` since the target page is provider-chosen.
 
-The name in `Subscriptions.vue` and `SubscriptionsOverviewCard.vue` becomes that
+The name in `SubscriptionsPage.vue` and `SubscriptionsOverviewCard.vue` becomes that
 link when one is known, and stays plain text otherwise.
 
 ### Subscription probe settings
@@ -317,7 +317,7 @@ refresh, which would otherwise churn the outbound list.
 ### Frontend Architecture
 
 - **Framework**: Vue 3 + TypeScript + Vite
-- The [frontend architecture plan and pilot](doc/architecture/frontend-modules-plan.md) describe feature ownership. Connections lives under `frontend/src/features/connections/`. The application composes its external dependencies in `frontend/src/app/connections.ts`. Run `bun run check:architecture` from `frontend/` after changing module dependencies.
+- The [frontend architecture plan and pilot](doc/architecture/frontend-modules-plan.md) describe feature ownership. Connections lives under `frontend/src/features/connections/`. The application composes its external dependencies in `frontend/src/app/connections.ts`. Subscription CRUD, provider refresh, probe history and probe settings live in `frontend/src/features/subscriptions/`. The Subscriptions route supplies deployment permissions and restart through props. Run `bun run check:architecture` from `frontend/` after changing module dependencies.
 - **Routing**: Vue Router with `/init` wizard and `/dashboard` main app. A global `beforeEach` guard hits `/init/status` and redirects to `/init` until initialization is marked complete.
 - **State**: Pinia stores in `src/stores/` (currently `dns`, `outbounds`, `route`)
 - **i18n**: `vue-i18n` setup in `src/i18n/`; reusable logic in `src/composables/`; app-wide plugins registered in `src/plugins/`; PrimeVue "Volt" theme components in `src/volt/`
