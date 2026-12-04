@@ -22,10 +22,10 @@ Every copy drifted:
 | Copy | What went wrong |
 |---|---|
 | `v-if` blocks in each modal | Inbounds covered 3 of 16 types. A `trojan` inbound got no `users` field, so one created through the panel could authenticate nobody. |
-| `frontend/src/types/inbound.ts` | 424 hand-transcribed lines. Missing `anytls`, which the backend had registered since 1.12. |
+| `frontend/src/shared/config/inbound.ts` | 424 hand-transcribed lines. Missing `anytls`, which the backend had registered since 1.12. |
 | Hardcoded type dropdowns | Outbounds offered 17 while the registry built 20. `anytls`, `dns`, `shadowsocksr` were unreachable. |
 | Capability predicates | `needsServerAddress` and `supportsDetour` in `DNSServers.vue` were byte-identical lists under different names. Group classification existed in four places. |
-| DNS rule action lists | Three copies. `types/dns.ts` said `'route' \| 'return' \| 'reject'` — `return` is not a sing-box action and `route-options`/`predefined` were missing; `DNSRules.vue` carried a second, correct list; a third `switch` decided which fields to strip on save. |
+| DNS rule action lists | Three copies. `shared/config/dns.ts` said `'route' \| 'return' \| 'reject'` — `return` is not a sing-box action and `route-options`/`predefined` were missing; `DNSRules.vue` carried a second, correct list; a third `switch` decided which fields to strip on save. |
 | Route rule matchers | 9 of 37 rendered, and two of the nine (`geosite`, `geoip`) had been REMOVED from sing-box since 1.12.0 — promoted as curated dropdowns whose every value produced a rule that could not start. |
 | Route rule actions | 9 of ~45 fields across 6 of the 7 actions; `direct` was not offered at all. The ten dial options were shown only under `route-options`, though sing-box accepts them on `route` too. |
 | `registry.go` itself | Spelled HTTP/3 DNS `"http3"`; sing-box's constant is `"h3"`. A valid config could not be parsed, and a saved one could not start. |
@@ -161,7 +161,7 @@ different question from what sing-box will reject.
 | `advanced` | Behind the "add field" row, or auto-shown when a loaded config uses it |
 
 Genuine required-ness is enforced on save, per domain, in
-`utils/inboundRequiredFields.ts`, `dns_validation.go`, and `validateOutbound`.
+`features/inbounds/internal/inboundRequiredFields.ts`, `dns_validation.go`, and `validateOutbound`.
 
 **Anything uncurated resolves to `advanced`** rather than being dropped. That is
 what makes curation safe to leave incomplete: a field added by a future sing-box
@@ -561,9 +561,9 @@ Each of these cost real time.
 | `frontend/src/schemas/*Inventory.generated.ts` | Generated. **Do not edit.** |
 | `frontend/src/schemas/*Fields.ts` | Curation — the only hand-maintained layer |
 | `frontend/src/schemas/*Fields.test.ts` | Decision rules, not data |
-| `frontend/src/components/SchemaFieldsEditor.vue` | Tier rendering, add/remove rows |
-| `frontend/src/components/SchemaFieldControl.vue` | One field → one control |
-| `frontend/src/composables/useSingBoxVersion.ts` | Installed binary version |
+| `frontend/src/shared/config/forms/SchemaFieldsEditor.vue` | Tier rendering, add/remove rows |
+| `frontend/src/shared/config/forms/SchemaFieldControl.vue` | One field → one control |
+| `frontend/src/shared/system/useSingBoxVersion.ts` | Installed binary version |
 
 Composite controls, for fields with no generic editor:
 `UsersEditor.vue` (inbound `users`), `HostsEditor.vue` (DNS `predefined`),

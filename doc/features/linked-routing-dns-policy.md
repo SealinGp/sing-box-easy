@@ -115,9 +115,9 @@ silently adopt complex or externally shared response dependencies.
 
 Existing building blocks:
 
-- `frontend/src/components/RoutingRules.vue` and `DNSRules.vue`: editor entry
+- `frontend/src/features/routing/RoutingRules.vue` and `DNSRules.vue`: editor entry
   points, contextual panels and installed-core capability checks.
-- `frontend/src/utils/parallelResolve.ts`: evaluate/respond generator. Reuse its
+- `frontend/src/features/dns/internal/parallelResolve.ts`: evaluate/respond generator. Reuse its
   intent, but avoid treating mixed matcher fields as an explicit logical choice.
 - `app/pkg/singbox/config/sections/dns.go:AddDNSRulesBatch`: atomic DNS-only
   append; insufficient for ordered insertion plus cross-section reuse.

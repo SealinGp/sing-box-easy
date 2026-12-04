@@ -746,7 +746,7 @@ The first implementation slice should touch only:
 - `app/pkg/singbox/config`: raw document, staging validation, and storage;
 - `app/routes/v1_12_12/config_handler.go`: raw validation request path;
 - `app/pkg/service`: shared installed-core adapter;
-- `frontend/src/services/config.ts`: raw validation and capability query;
+- `frontend/src/features/config/client.ts`: raw validation and capability query;
 - focused backend tests for 1.14 `evaluate` acceptance and 1.13 rejection.
 
 Do not begin by rewriting every structured handler. Establish the raw document

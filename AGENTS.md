@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-This repository contains a Go backend and a Vue 3 frontend for managing sing-box configuration. Backend entrypoint code is in `main.go`; server setup and routes live under `app/`, with reusable packages in `app/pkg/` and API handlers in `app/routes/v1_12_12/`. Frontend source is in `frontend/src/`, organized by `components/`, `services/`, `stores/`, `router/`, `plugins/`, `i18n/`, and `types/`. Static frontend assets are in `frontend/src/assets/` and `frontend/public/`. API and migration docs are in `doc/`; install/update scripts are in `scripts/`; runtime examples include `app.yml.example` and `init_state.json.example`.
+This repository contains a Go backend and a Vue 3 frontend for managing sing-box configuration. Backend entrypoint code is in `main.go`; server setup and routes live under `app/`, with reusable packages in `app/pkg/` and API handlers in `app/routes/v1_12_12/`. Frontend source is in `frontend/src/`, organized by application composition in `app/`, capability-owned pages, clients and stores in `features/`, and reusable controls, configuration models and transport in `shared/`. Generated inventories remain in `schemas/` and locales in `i18n/`. Static frontend assets are in `frontend/src/assets/` and `frontend/public/`. API and migration docs are in `doc/`; install/update scripts are in `scripts/`; runtime examples include `app.yml.example` and `init_state.json.example`.
 
 ## Build, Test, and Development Commands
 
@@ -123,7 +123,7 @@ For frontend interaction work, follow `frontend/INTERACTION_GUIDELINES.md`.
 When a workflow requires a missing entity, provide creation at its selector and
 preserve the originating draft through creation, cancellation, and return.
 
-Format Go code with `gofmt`; keep package names short, lowercase, and domain-focused. Go tests should use `_test.go` files beside the code they exercise. Vue components use PascalCase filenames such as `NodeList.vue`; composables use `useX.ts`; stores and service modules use lowercase domain names such as `stores/route.ts` and `services/subscription.ts`. Prefer TypeScript interfaces and typed service wrappers for API calls.
+Format Go code with `gofmt`; keep package names short, lowercase, and domain-focused. Go tests should use `_test.go` files beside the code they exercise. Vue components use PascalCase filenames such as `NodeList.vue`; composables use `useX.ts`; keep stores and clients with their features, for example `features/routing/store.ts` and `features/subscriptions/client.ts`. Prefer TypeScript interfaces and typed service wrappers for API calls.
 
 ## Testing Guidelines
 
