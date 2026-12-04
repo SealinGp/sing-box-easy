@@ -27,7 +27,7 @@ import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useConnectionStats } from './internal/useConnectionStats'
-import { useServiceStore } from '../../stores/service'
+import { useConnectionContext } from './context'
 import { formatBytes } from '../../utils/formatBytes'
 import { formatRate } from '../../utils/flowOverlay'
 import {
@@ -41,8 +41,7 @@ import {
 } from '../../utils/trafficChart'
 
 const { t } = useI18n()
-const serviceStore = useServiceStore()
-const running = computed(() => serviceStore.status?.status === 'running')
+const { running } = useConnectionContext()
 
 const { totals, history, error } = useConnectionStats(running, () =>
   t('overview.connections.streamFailed'),

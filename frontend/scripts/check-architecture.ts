@@ -21,6 +21,37 @@ const prototypeEntries = new Set([
   'views/PalettePreview.vue',
   'components/PaletteStudio.vue',
 ])
+// Shrink these lists as the remaining controls and helpers acquire owners.
+// They describe the pilot's existing dependencies, keeping new legacy imports visible in review.
+const legacyDependencies: Record<string, Set<string>> = {
+  connections: new Set([
+    'components/Button.vue',
+    'components/StatusIndicator.vue',
+    'components/Table.vue',
+    'components/Tooltip.vue',
+    'components/TooltipTarget.vue',
+    'composables/useConfirm.ts',
+    'composables/useFillHeight.ts',
+    'composables/useNotify.ts',
+    'composables/useRowHighlight.ts',
+    'directives/scrollActivity.ts',
+    'utils/apiErrorMessage.ts',
+    'utils/flowOverlay.ts',
+    'utils/focusTarget.ts',
+    'utils/formatBytes.ts',
+    'utils/proxyGroups.ts',
+    'utils/trafficChart.ts',
+    'volt/index.ts',
+  ]),
+  'traffic-policy': new Set([
+    'components/Button.vue',
+    'components/CopyIcon.vue',
+    'components/Input.vue',
+    'volt/MultiSelect.vue',
+    'volt/Select.vue',
+  ]),
+}
+
 function checkEdge(source: string, target: string, dynamic: boolean) {
   const edge = source + ' -> ' + target
   const feature = (path: string) => /^features\/([^/]+)\//.exec(path)?.[1]
@@ -33,7 +64,14 @@ function checkEdge(source: string, target: string, dynamic: boolean) {
   }
   if (source.startsWith('shared/') && !target.startsWith('shared/')) errors.add(edge)
   if (source.startsWith('shared/runtime/') && target.startsWith('shared/ui/')) errors.add(edge)
-  if (owner && (target.startsWith('app/') || target.startsWith('demo/'))) errors.add(edge)
+  if (source.startsWith('shared/ui/') && target.startsWith('shared/runtime/')) errors.add(edge)
+  if (
+    owner &&
+    !feature(target) &&
+    !target.startsWith('shared/') &&
+    !legacyDependencies[owner]?.has(target)
+  )
+    errors.add(edge)
   if (owner && feature(target) && owner !== feature(target)) errors.add(edge)
   if (feature(target) !== owner && /^features\/[^/]+\/internal\//.test(target)) errors.add(edge)
 }
@@ -76,24 +114,23 @@ for (const file of files) {
 
 // Check complete synchronous dependency paths, including paths through legacy
 // modules. A cycle entirely within one feature stays that feature's concern.
-const visited = new Set<string>()
-const stack = new Set<string>()
-function visit(file: string) {
-  if (stack.has(file)) {
-    const path = [...stack]
-    const cycle = path.slice(path.indexOf(file))
-    const layer = (name: string) => /^(features\/[^/]+|shared\/[^/]+|app)\//.exec(name)?.[1]
-    if (cycle.some(layer) && new Set(cycle.map(layer)).size > 1)
-      errors.add([...cycle, file].join(' -> '))
-    return
+const layer = (file: string) => /^(features\/[^/]+|shared\/[^/]+|app)\//.exec(file)?.[1]
+function pathTo(file: string, destination: string, seen: Set<string>): string[] | undefined {
+  if (file === destination) return [file]
+  if (seen.has(file)) return
+  seen.add(file)
+  for (const next of graph.get(file) ?? []) {
+    const path = pathTo(next, destination, seen)
+    if (path) return [file, ...path]
   }
-  if (visited.has(file)) return
-  stack.add(file)
-  for (const target of graph.get(file) ?? []) visit(target)
-  stack.delete(file)
-  visited.add(file)
 }
-for (const file of files) visit(file)
+for (const [file, dependencies] of graph) {
+  for (const dependency of dependencies) {
+    if (layer(file) === layer(dependency)) continue
+    const cycle = pathTo(dependency, file, new Set())
+    if (cycle) errors.add([file, ...cycle].join(' -> '))
+  }
+}
 if (errors.size) {
   console.error([...errors].sort().join('\n'))
   process.exitCode = 1

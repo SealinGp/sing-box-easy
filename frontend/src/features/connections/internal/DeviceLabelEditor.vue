@@ -4,11 +4,11 @@ import { useI18n } from 'vue-i18n'
 import { Popover } from '../../../volt'
 import { useWorkspaceDirty } from '../../../shared/ui/workspaceContext'
 import Button from '../../../components/Button.vue'
-import { useDeviceLabelsStore } from '../../../stores/deviceLabels'
+import { useConnectionContext } from '../context'
 import { apiErrorMessage } from '../../../utils/apiErrorMessage'
 
 const { t } = useI18n()
-const store = useDeviceLabelsStore()
+const { saveLabel } = useConnectionContext()
 const panel = ref<InstanceType<typeof Popover>>()
 const inputId = useId()
 const visible = ref(false)
@@ -36,7 +36,7 @@ async function save() {
   busy.value = true
   error.value = ''
   try {
-    await store.save(ip.value, draft.value.trim())
+    await saveLabel(ip.value, draft.value.trim())
     if (current === generation) panel.value?.hide()
   } catch (err) {
     if (current === generation)

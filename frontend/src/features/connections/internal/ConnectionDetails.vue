@@ -12,8 +12,8 @@ import { formatBytes } from '../../../utils/formatBytes'
 import { formatRate } from '../../../utils/flowOverlay'
 import { durationOf, formatDuration, type TrackedConnection } from '../connectionsTable'
 import { FOCUS_PAGES, focusLink, splitRuleByRuleSets } from '../../../utils/focusTarget'
-import { useConnectionLinks } from '../useConnectionLinks'
-import ProxyInspector from '../../../components/ProxyInspector.vue'
+import { inject } from 'vue'
+import { connectionContextKey } from '../context'
 
 defineProps<{
   canClose?: boolean
@@ -26,7 +26,9 @@ defineProps<{
 
 const emit = defineEmits<{ (e: 'dismiss'): void; (e: 'close'): void }>()
 
-const { ruleSetTags, isGroup } = useConnectionLinks()
+// The read-only lab supplies its own chain slot and has no live catalogs.
+const context = inject(connectionContextKey, null)
+const emptyRuleSets = new Set<string>()
 </script>
 
 <template>
@@ -91,8 +93,9 @@ const { ruleSetTags, isGroup } = useConnectionLinks()
               name="chain-hop"
               :hop="hop"
             >
-              <ProxyInspector
-                v-if="!readOnly && isGroup(hop)"
+              <component
+                :is="context.proxyInspector"
+                v-if="!readOnly && context?.isGroup(hop)"
                 :name="hop"
               />
               <span
@@ -109,7 +112,10 @@ const { ruleSetTags, isGroup } = useConnectionLinks()
         <dt>{{ $t('connections.details.rule') }}</dt>
         <dd class="font-mono text-xs">
           <template
-            v-for="(part, index) in splitRuleByRuleSets(connection.rule, ruleSetTags)"
+            v-for="(part, index) in splitRuleByRuleSets(
+              connection.rule,
+              context?.ruleSetTags.value ?? emptyRuleSets,
+            )"
             :key="index"
           >
             <RouterLink

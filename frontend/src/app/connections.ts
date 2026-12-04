@@ -1,6 +1,10 @@
-import { computed, ref } from 'vue'
-import { runtimeService } from '../../services'
-import { useRouteStore } from '../../stores/route'
+import { computed, provide, ref } from 'vue'
+import { connectionContextKey } from '../features/connections/context'
+import { runtimeService } from '../services'
+import { useRouteStore } from '../stores/route'
+import { useDeviceLabelsStore } from '../stores/deviceLabels'
+import { useServiceStore } from '../stores/service'
+import ProxyInspector from '../components/ProxyInspector.vue'
 
 /**
  * What a connection's details may link to.
@@ -32,7 +36,7 @@ const loadGroups = (): Promise<void> => {
   return groupsInFlight
 }
 
-export function useConnectionLinks() {
+export function provideConnections() {
   const routeStore = useRouteStore()
   const ruleSetTags = computed<ReadonlySet<string>>(
     () => new Set(routeStore.ruleSets.map((ruleSet) => ruleSet.tag)),
@@ -46,5 +50,16 @@ export function useConnectionLinks() {
 
   const isGroup = (name: string) => groupNames.value.has(name)
 
-  return { ruleSetTags, isGroup, refresh }
+  const labels = useDeviceLabelsStore()
+  const service = useServiceStore()
+  provide(connectionContextKey, {
+    ruleSetTags,
+    isGroup,
+    refreshLinks: refresh,
+    running: computed(() => service.status?.status === 'running'),
+    labels: computed(() => labels.labels),
+    loadLabels: labels.load,
+    saveLabel: labels.save,
+    proxyInspector: ProxyInspector,
+  })
 }

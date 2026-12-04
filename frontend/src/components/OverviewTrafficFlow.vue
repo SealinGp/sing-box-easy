@@ -4,7 +4,7 @@ import { ArrowsPointingInIcon, ArrowsPointingOutIcon } from '@heroicons/vue/24/o
 import { useFlowFullWindow } from '../composables/useFlowFullWindow'
 import { useI18n } from 'vue-i18n'
 import { useConnectionsPage } from '../features/connections/useConnectionsPage'
-import { useConnectionLinks } from '../features/connections/useConnectionLinks'
+import { useConnectionContext } from '../features/connections/context'
 import { useServiceStore } from '../stores/service'
 import { projectFlows, linkMotion, type MapItem, type MapNode } from '../utils/flowProjection'
 import { sourceOptions } from '../features/connections/connectionsTable'
@@ -36,7 +36,7 @@ const {
 const service = useServiceStore()
 onMounted(() => service.startPolling())
 onBeforeUnmount(() => service.stopPolling())
-const { isGroup } = useConnectionLinks()
+const { isGroup } = useConnectionContext()
 const device = ref('')
 const domain = ref('')
 const locked = ref('')

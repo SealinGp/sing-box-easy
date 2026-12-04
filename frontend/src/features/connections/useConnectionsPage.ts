@@ -1,17 +1,15 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useConnectionPresentation } from './useConnectionPresentation'
-import { useDeviceLabelsStore } from '../../stores/deviceLabels'
+import { useConnectionContext } from './context'
 import { apiErrorMessage } from '../../utils/apiErrorMessage'
 import { connectionView } from './connectionFlow'
 import { useConnections } from './useConnections'
-import { useConnectionLinks } from './useConnectionLinks'
 import { useFillHeight } from '../../composables/useFillHeight'
 import { useConnectionTableSettings } from './useConnectionTableSettings'
 import { useConfirm } from '../../composables/useConfirm'
 import { useNotify } from '../../composables/useNotify'
 import { closeConnection, closeAllConnections } from './client'
-import { useServiceStore } from '../../stores/service'
 import {
   CLOSED_LIMIT,
   NUMERIC_COLUMNS,
@@ -40,8 +38,7 @@ export function useConnectionsPage() {
   const { t } = useI18n()
   const notify = useNotify()
   const { confirm } = useConfirm()
-  const serviceStore = useServiceStore()
-  const running = computed(() => serviceStore.status?.status === 'running')
+  const { running, labels, loadLabels, refreshLinks } = useConnectionContext()
 
   const { active, closed, totals, now, error, connecting, paused, clearClosed } = useConnections(
     running,
@@ -50,13 +47,12 @@ export function useConnectionsPage() {
 
   // What a connection's details may link to (proxy groups, rule sets). Loaded
   // once per visit here, not by each expanded row.
-  useConnectionLinks().refresh()
+  refreshLinks()
   const { settings: localSettings, update, reset } = useConnectionTableSettings()
-  const deviceLabels = useDeviceLabelsStore()
-  void deviceLabels.load().catch(() => undefined)
+  void loadLabels().catch(() => undefined)
   const settings = computed(() => ({
     ...localSettings.value,
-    labels: { ...localSettings.value.labels, ...deviceLabels.labels },
+    labels: { ...localSettings.value.labels, ...labels.value },
   }))
   const { layout, dense } = useConnectionPresentation()
   const closeErrors = ref<Record<string, string>>({})

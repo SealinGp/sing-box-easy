@@ -1,9 +1,9 @@
 import { createApp } from 'vue'
-import { loadPlugins } from '../plugins/plugins'
+import { installApp } from '../app/bootstrap'
 import '../style.css'
 import '../plugins/monaco'
 import LocalRuleSetPreview from './LocalRuleSetPreview.vue'
 
 const app = createApp(LocalRuleSetPreview)
-loadPlugins(app)
+installApp(app)
 app.mount('#app')

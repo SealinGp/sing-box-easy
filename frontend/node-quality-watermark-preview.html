@@ -2,7 +2,7 @@
 <script type="module">
 import { createApp, h } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
-import { loadPlugins } from '/src/plugins/plugins.ts'
+import { installApp } from '/src/app/bootstrap.ts'
 import { settingsService, runtimeService } from '/src/services/index.ts'
 import { DEFAULT_NODE_QUALITY } from '/src/utils/nodeQuality.ts'
 import NodeQualitySettingsCard from '/src/components/NodeQualitySettingsCard.vue'
@@ -30,5 +30,5 @@ const app = createApp({ render:() => h('main', {class:'mx-auto max-w-3xl space-y
  h('section',{class:'space-y-2 rounded-surface bg-bg-secondary p-4'},nodes.map(([name,p,c])=>h('div',{class:'flex items-center gap-3'},[h(ProxyNodeHistory,{name,history:history(p,c)}),h('span',{class:'text-sm'},name)]))),
 ])})
 app.use(createRouter({history:createWebHistory(),routes:[{path:'/:pathMatch(.*)*',component:{render:()=>null}}]}))
-loadPlugins(app);app.mount('#app')
+installApp(app);app.mount('#app')
 </script></body></html>

@@ -1,13 +1,11 @@
-import { installAppTransport } from '../app/transport'
 import { createApp } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
-import { loadPlugins } from '../plugins/plugins'
+import { installApp } from '../app/bootstrap'
 import { installDemoStreams } from './streams'
 import { installDemoApi } from './api'
 import DemoApp from './DemoApp.vue'
 import './style.css'
 
-installAppTransport()
 installDemoApi()
 installDemoStreams()
 const router = createRouter({
@@ -50,6 +48,6 @@ const router = createRouter({
   scrollBehavior: () => ({ top: 0 }),
 })
 const app = createApp(DemoApp)
-loadPlugins(app)
+installApp(app)
 app.use(router)
 app.mount('#app')

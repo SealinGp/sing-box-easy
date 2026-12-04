@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { provideConnections } from '../../app/connections'
 import '../../style/masonry.css'
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -39,6 +40,7 @@ const cards = [
 /** The one card that takes a whole row: the flow diagram needs the width. */
 const WIDE_CARD = 'route-topology'
 const defaults = cards.map((card) => card.id)
+provideConnections()
 const { t } = useI18n()
 const reorder = useOverviewLayout(defaults)
 const { order, hidden, enabled, saving, loading, error, message, dirty, authEnabled, reset, load } =

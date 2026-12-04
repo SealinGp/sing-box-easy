@@ -3,7 +3,7 @@
 <script type="module">
 import { createApp, h, onMounted } from 'vue'
 import { createRouter, createWebHistory, RouterView } from 'vue-router'
-import { loadPlugins } from '/src/plugins/plugins.ts'
+import { installApp } from '/src/app/bootstrap.ts'
 import { installNodeQualityPreview } from '/src/lab/nodeQualityPreview.ts'
 import { runtimeService, subscriptionService, SubscriptionService, subProbeService, apiService } from '/src/services/index.ts'
 import { useServiceStore } from '/src/stores/service.ts'
@@ -41,5 +41,5 @@ const app = createApp({ setup() {
   h('h1', {class:'mb-4 text-lg font-semibold'}, '节点来源 · 本地示例预览'), h(RouterView),
  ])
 } })
-app.use(router);loadPlugins(app);app.mount('#app')
+app.use(router);installApp(app);app.mount('#app')
 </script></body></html>

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
@@ -10,6 +11,7 @@ export default defineConfig({
     vue(),
     tailwindcss(),
     Components({
+      dirs: [fileURLToPath(new URL('./src/shared/ui', import.meta.url))],
       resolvers: [PrimeVueResolver()],
     }),
   ],
