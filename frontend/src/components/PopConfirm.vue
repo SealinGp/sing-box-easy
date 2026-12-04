@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from './Button.vue'
 import IconButton from './IconButton.vue'
-import Skeleton from './Skeleton.vue'
+import Skeleton from '../shared/ui/Skeleton.vue'
 import Popover from '../volt/Popover.vue'
 
 const props = withDefaults(

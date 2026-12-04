@@ -12,7 +12,10 @@ export {}
 declare module 'vue' {
   export interface GlobalComponents {
     DetailFold: typeof import('./src/shared/ui/DetailFold.vue')['default']
+    ProbeTrendChart: typeof import('./src/shared/ui/probe/ProbeTrendChart.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
+    Skeleton: typeof import('./src/shared/ui/Skeleton.vue')['default']
+    Tooltip: typeof import('./src/shared/ui/Tooltip.vue')['default']
   }
 }

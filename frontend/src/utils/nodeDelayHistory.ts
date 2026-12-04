@@ -1,5 +1,5 @@
-import type { NodeDelaySample } from '../types/runtime'
-import type { ProbePoint } from '../features/subscriptions/subprobe'
+import type { NodeDelaySample } from '../shared/nodeDelay'
+import type { ProbePoint } from '../shared/probe'
 
 /** Preserve failed tests as gaps, never as zero-latency successes. */
 export function nodeDelayPoints(history: readonly NodeDelaySample[] = []): ProbePoint[] {

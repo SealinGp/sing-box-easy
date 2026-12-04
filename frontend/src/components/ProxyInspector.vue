@@ -12,7 +12,7 @@ import type { Outbound } from '../types/api'
 import { useRuntimeProxies } from '../composables/useRuntimeProxies'
 import { useServiceStore } from '../stores/service'
 import { useNodeQualityStore } from '../stores/nodeQuality'
-import { displayName } from '../utils/proxyGroups'
+import { displayName } from '../shared/outboundName'
 import { apiErrorMessage } from '../utils/apiErrorMessage'
 
 const props = defineProps<{ name: string; outbound?: Outbound; external?: boolean }>()

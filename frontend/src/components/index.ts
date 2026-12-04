@@ -21,7 +21,7 @@ export { default as ListField } from './ListField.vue'
 // for quantities that are actually counted (nodes up / nodes total).
 export { default as SegmentedProgress } from './SegmentedProgress.vue'
 export { default as Loading } from './Loading.vue'
-export { default as Skeleton } from './Skeleton.vue'
+export { default as Skeleton } from '../shared/ui/Skeleton.vue'
 export { default as NodeList } from './NodeList.vue'
 
 export { default as IconButton } from './IconButton.vue'

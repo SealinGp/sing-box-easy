@@ -9,7 +9,7 @@ import Card from './Card.vue'
 import Button from './Button.vue'
 import Input from './Input.vue'
 import Alert from './Alert.vue'
-import Skeleton from './Skeleton.vue'
+import Skeleton from '../shared/ui/Skeleton.vue'
 import StatusIndicator from './StatusIndicator.vue'
 
 const { t } = useI18n()

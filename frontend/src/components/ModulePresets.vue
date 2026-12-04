@@ -3,7 +3,7 @@ import { defineAsyncComponent, h, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from './Button.vue'
 import Alert from './Alert.vue'
-import Skeleton from './Skeleton.vue'
+import Skeleton from '../shared/ui/Skeleton.vue'
 import { ContextPanel } from '../volt'
 const props = defineProps<{ kind: 'dns' | 'inbounds' | 'routes' | 'ruleSets' }>()
 const emit = defineEmits<{ applied: [] }>()

@@ -11,13 +11,17 @@ import { useI18n } from 'vue-i18n'
 import { ArrowPathIcon, BoltIcon } from '@heroicons/vue/24/outline'
 import ProbeNodeResults from './ProbeNodeResults.vue'
 import Button from '../../../components/Button.vue'
-import Skeleton from '../../../components/Skeleton.vue'
-import ProbeTrendChart from '../ProbeTrendChart.vue'
+import Skeleton from '../../../shared/ui/Skeleton.vue'
+import ProbeTrendChart from '../../../shared/ui/probe/ProbeTrendChart.vue'
 import QualityPanelShell from '../../../components/QualityPanelShell.vue'
 import { subProbeService } from '../probeClient'
 import type { Subscription } from '../model'
 import type { ProbeNodeResult, ProbePoint, ProbeRange } from '../subprobe'
-import { availabilityRatio, formatAvailability, formatLatency } from '../probeChart'
+import {
+  availabilityRatio,
+  formatAvailability,
+  formatLatency,
+} from '../../../shared/ui/probe/probeChart'
 import { qualityStepColors } from './qualitySteps'
 import SegmentedProgress from '../../../components/SegmentedProgress.vue'
 

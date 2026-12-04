@@ -10,7 +10,7 @@ import {
   RectangleStackIcon,
 } from '@heroicons/vue/24/outline'
 import Button from '../../components/Button.vue'
-import Tooltip from '../../components/Tooltip.vue'
+import Tooltip from '../../shared/ui/Tooltip.vue'
 import SubscriptionQualityCell from './SubscriptionQualityCell.vue'
 import SubscriptionQuotaDetails from './internal/SubscriptionQuotaDetails.vue'
 import { useSubscriptionsOverview } from './internal/useSubscriptionsOverview'

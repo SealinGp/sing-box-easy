@@ -13,7 +13,7 @@
  * scale before either number means anything. Stacked panels sharing an x-axis
  * cost a little vertical room and remove that question entirely.
  */
-import type { ProbePoint } from './subprobe'
+import type { ProbePoint } from '../../probe'
 
 export interface ChartSize {
   /** Keep a reference value visible even when every observation is below it. */

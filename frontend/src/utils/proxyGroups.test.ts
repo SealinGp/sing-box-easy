@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
+import { displayName } from '../shared/outboundName'
 import {
   columnCount,
   dealIntoColumns,
-  displayName,
   latencyTier,
   sortMembers,
   stripFitsOneLine,

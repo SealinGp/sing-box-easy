@@ -29,9 +29,9 @@ import {
   XMarkIcon,
 } from '@heroicons/vue/24/outline'
 import { FOCUS_PAGES, focusLink } from '../utils/focusTarget'
+import { displayName } from '../shared/outboundName'
 import {
   type MemberSort,
-  displayName,
   latencyTier,
   stripFitsOneLine,
   tierShares,

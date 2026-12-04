@@ -33,7 +33,7 @@
 import { computed, ref, watch, type VNode } from 'vue'
 import { useFillHeight } from '../composables/useFillHeight'
 import { useInterfaceMotion } from '../shared/ui/useInterfaceMotion'
-import Skeleton from './Skeleton.vue'
+import Skeleton from '../shared/ui/Skeleton.vue'
 import TableRecords from './TableRecords'
 import '../style/collections.css'
 import { useI18n } from 'vue-i18n'

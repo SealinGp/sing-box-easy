@@ -15,7 +15,7 @@
  */
 import { computed, onBeforeUnmount, ref, useAttrs } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Tooltip from './Tooltip.vue'
+import Tooltip from '../shared/ui/Tooltip.vue'
 import ActionIcon from './ActionIcon.vue'
 import { useNotify } from '../composables/useNotify'
 import { writeTextToClipboard } from '../utils/clipboard'

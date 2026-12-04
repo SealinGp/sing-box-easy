@@ -1,12 +1,7 @@
 import type { ApiService } from './api'
 import type { BasicResponse } from '../types/api'
-import type {
-  AutoSelectionStatus,
-  GroupDelays,
-  NodeDelay,
-  NodeDelaySample,
-  RuntimeProxies,
-} from '../types/runtime'
+import type { NodeDelaySample } from '../shared/nodeDelay'
+import type { AutoSelectionStatus, GroupDelays, NodeDelay, RuntimeProxies } from '../types/runtime'
 
 /**
  * A group test dials every member with its own 5s deadline, ten at a time, so

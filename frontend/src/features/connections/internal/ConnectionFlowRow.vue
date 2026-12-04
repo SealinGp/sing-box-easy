@@ -5,7 +5,7 @@ import TooltipTarget from '../../../components/TooltipTarget.vue'
 import type { ConnectionLayout } from '../useConnectionPresentation'
 import { endpoint } from '../connectionFlow'
 import { hostOf, exitOf, leafOf, type TrackedConnection } from '../connectionsTable'
-import { displayName } from '../../../utils/proxyGroups'
+import { displayName } from '../../../shared/outboundName'
 import { formatRate } from '../../../utils/flowOverlay'
 
 const props = defineProps<{

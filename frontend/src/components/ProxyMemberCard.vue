@@ -2,7 +2,8 @@
 import TooltipTarget from './TooltipTarget.vue'
 import ProxyNodeHistory from './ProxyNodeHistory.vue'
 import { MagnifyingGlassIcon, LockClosedIcon } from '@heroicons/vue/24/outline'
-import { displayName, latencyTier, TIER_BADGE } from '../utils/proxyGroups'
+import { displayName } from '../shared/outboundName'
+import { latencyTier, TIER_BADGE } from '../utils/proxyGroups'
 import type { RuntimeGroup, RuntimeMember } from '../types/runtime'
 
 defineProps<{

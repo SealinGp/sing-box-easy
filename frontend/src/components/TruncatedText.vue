@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import Tooltip from './Tooltip.vue'
+import Tooltip from '../shared/ui/Tooltip.vue'
 defineProps<{ text: string }>()
 const anchor = ref<HTMLElement>()
 function overflows() {

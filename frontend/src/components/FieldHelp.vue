@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { InformationCircleIcon } from '@heroicons/vue/24/outline'
-import Tooltip from './Tooltip.vue'
+import Tooltip from '../shared/ui/Tooltip.vue'
 defineProps<{ label: string; text: string }>()
 const { t } = useI18n()
 </script>

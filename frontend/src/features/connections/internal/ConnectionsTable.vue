@@ -21,7 +21,7 @@ import { ref, watch } from 'vue'
 import ConnectionDetailFold from '../../../shared/ui/DetailFold.vue'
 import { XMarkIcon } from '@heroicons/vue/24/outline'
 import ConnectionDetails from './ConnectionDetails.vue'
-import { displayName } from '../../../utils/proxyGroups'
+import { displayName } from '../../../shared/outboundName'
 import { formatBytes } from '../../../utils/formatBytes'
 import { formatRate } from '../../../utils/flowOverlay'
 import {

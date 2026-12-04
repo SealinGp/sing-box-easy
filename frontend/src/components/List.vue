@@ -25,7 +25,7 @@
  */
 import { computed, ref, watch, type VNode } from 'vue'
 import { useFillHeight } from '../composables/useFillHeight'
-import Skeleton from './Skeleton.vue'
+import Skeleton from '../shared/ui/Skeleton.vue'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()

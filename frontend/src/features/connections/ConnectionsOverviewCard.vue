@@ -22,7 +22,7 @@
  * width. Text is NOT in the SVG for that reason — stretched glyphs — and sits
  * in HTML over the plot instead.
  */
-import Tooltip from '../../components/Tooltip.vue'
+import Tooltip from '../../shared/ui/Tooltip.vue'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'

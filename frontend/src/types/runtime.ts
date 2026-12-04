@@ -1,15 +1,9 @@
+import type { NodeDelaySample } from '../shared/nodeDelay'
+
 /**
  * Wire types for the /runtime endpoints: what the RUNNING sing-box is doing,
  * as opposed to what the config document says.
  */
-
-export interface NodeDelaySample {
-  time: string
-  delay: number
-  success?: boolean
-  source?: string
-  test_url?: string
-}
 
 export interface RuntimeMember {
   name: string

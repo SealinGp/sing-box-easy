@@ -67,7 +67,7 @@ describe('shared subscription quota details', () => {
     expect(quota).toContain('role="progressbar"')
     expect(quota).toContain('<Tooltip')
     expect(quota).toContain(':aria-describedby="describedBy"')
-    const tooltip = await sourceOf('../../../components/Tooltip.vue')
+    const tooltip = await sourceOf('../../../shared/ui/Tooltip.vue')
     expect(tooltip).toMatch(/<Teleport to="body">[\s\S]*?role="tooltip"/)
   })
 

@@ -12,7 +12,11 @@
 import { computed, ref, watch } from 'vue'
 import type { Subscription } from './model'
 import type { ProbePoint } from './subprobe'
-import { availabilityRatio, formatAvailability, formatLatency } from './probeChart'
+import {
+  availabilityRatio,
+  formatAvailability,
+  formatLatency,
+} from '../../shared/ui/probe/probeChart'
 import { qualityStepColors } from './internal/qualitySteps'
 import SegmentedProgress from '../../components/SegmentedProgress.vue'
 import SubscriptionQualityDialog from './internal/SubscriptionQualityDialog.vue'

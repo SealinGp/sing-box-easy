@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import Tooltip from './Tooltip.vue'
+import Tooltip from '../shared/ui/Tooltip.vue'
 defineOptions({ inheritAttrs: false })
 withDefaults(defineProps<{ as?: string; text?: string }>(), { as: 'span' })
 const anchor = ref<HTMLElement | SVGElement>()

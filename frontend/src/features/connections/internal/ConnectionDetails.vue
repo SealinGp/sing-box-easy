@@ -7,7 +7,7 @@
  * middle of the screen, read the answer at the far side. The detail belongs to
  * the row, so it opens at the row.
  */
-import { displayName } from '../../../utils/proxyGroups'
+import { displayName } from '../../../shared/outboundName'
 import { formatBytes } from '../../../utils/formatBytes'
 import { formatRate } from '../../../utils/flowOverlay'
 import { durationOf, formatDuration, type TrackedConnection } from '../connectionsTable'

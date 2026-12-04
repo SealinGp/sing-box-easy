@@ -2,7 +2,7 @@
 import { vScrollActivity } from '../../directives/scrollActivity'
 import type { ColumnKey } from './connectionsTable'
 import TooltipTarget from '../../components/TooltipTarget.vue'
-import Tooltip from '../../components/Tooltip.vue'
+import Tooltip from '../../shared/ui/Tooltip.vue'
 import { InformationCircleIcon, WrenchScrewdriverIcon } from '@heroicons/vue/24/outline'
 import ConnectionSourcePicker from './ConnectionSourcePicker.vue'
 import ConnectionTableSettings from './internal/ConnectionTableSettings.vue'

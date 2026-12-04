@@ -1,7 +1,7 @@
 import { computed, onBeforeUnmount, ref, watch, type ComputedRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { ProbePoint } from '../subprobe'
-import { formatLatency, type layoutProbeChart, type PlacedPoint } from '../probeChart'
+import type { ProbePoint } from '../../probe'
+import { formatLatency, type layoutProbeChart, type PlacedPoint } from './probeChart'
 
 /** Shared pointer, keyboard, and tooltip state for the two chart panels. */
 export function useProbeChartHover(

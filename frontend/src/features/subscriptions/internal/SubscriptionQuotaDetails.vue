@@ -8,7 +8,7 @@ import TooltipTarget from '../../../components/TooltipTarget.vue'
  * tooltips—so callers only choose whether expiry is already shown elsewhere.
  */
 import { computed } from 'vue'
-import Tooltip from '../../../components/Tooltip.vue'
+import Tooltip from '../../../shared/ui/Tooltip.vue'
 import { useI18n } from 'vue-i18n'
 import { ClockIcon } from '@heroicons/vue/24/outline'
 import { formatPlanExtras, type PlanSummary } from './subscriptionInfo'

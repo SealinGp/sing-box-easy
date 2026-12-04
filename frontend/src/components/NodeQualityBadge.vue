@@ -7,7 +7,7 @@ import {
   QuestionMarkCircleIcon,
 } from '@heroicons/vue/24/outline'
 import { useNodeQuality } from '../composables/useNodeQuality'
-import type { NodeDelaySample } from '../types/runtime'
+import type { NodeDelaySample } from '../shared/nodeDelay'
 
 const props = defineProps<{
   history?: NodeDelaySample[]

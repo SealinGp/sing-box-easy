@@ -1,3 +1,4 @@
+import { displayName } from '../shared/outboundName'
 /**
  * Pure helpers for the runtime Proxies page. Kept out of the `.vue` files so
  * the rules that are easy to get subtly wrong — what counts as "slow", what a
@@ -24,19 +25,6 @@ export function latencyTier(delay: number): LatencyTier {
   if (delay < LATENCY_GOOD_MS) return 'good'
   if (delay < LATENCY_FAIR_MS) return 'fair'
   return 'poor'
-}
-
-/**
- * A subscription node is tagged `<name> <8-hex fingerprint> | <subscription id>`
- * (see "Subscription outbound tags" in CLAUDE.md). Only the first part is for
- * people. The pattern is anchored and strict on purpose: a hand-named outbound
- * that merely contains a "|" must be shown whole.
- */
-const NODE_TAG_SUFFIX = / [0-9a-f]{8} \| \S+$/
-
-export function displayName(tag: string): string {
-  const name = tag.replace(NODE_TAG_SUFFIX, '')
-  return name.trim() === '' ? tag : name
 }
 
 export type MemberSort = 'default' | 'latency' | 'name'

@@ -6,7 +6,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowTopRightOnSquareIcon, MoonIcon, SunIcon } from '@heroicons/vue/24/outline'
 import CopyIcon from './CopyIcon.vue'
-import Skeleton from './Skeleton.vue'
+import Skeleton from '../shared/ui/Skeleton.vue'
 import { contrastRatio, coolorsUrl, getLabPalette, labPalettes, LOGO_COLORS } from '../lab/palettes'
 
 const route = useRoute()

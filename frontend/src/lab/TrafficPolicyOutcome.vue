@@ -2,7 +2,7 @@
 import { nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowsRightLeftIcon, GlobeAltIcon } from '@heroicons/vue/24/outline'
-import Skeleton from '../components/Skeleton.vue'
+import Skeleton from '../shared/ui/Skeleton.vue'
 import CopyIcon from '../components/CopyIcon.vue'
 const { t } = useI18n()
 defineProps<{

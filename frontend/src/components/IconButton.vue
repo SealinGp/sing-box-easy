@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, useAttrs } from 'vue'
-import Tooltip from './Tooltip.vue'
+import Tooltip from '../shared/ui/Tooltip.vue'
 import { useI18n } from 'vue-i18n'
 import ActionIcon from './ActionIcon.vue'
 withDefaults(

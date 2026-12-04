@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
-import { claimTooltip, releaseTooltip } from '../utils/tooltipCoordinator'
+import { claimTooltip, releaseTooltip } from './tooltipCoordinator'
 
 const props = withDefaults(
   defineProps<{

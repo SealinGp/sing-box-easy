@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import Skeleton from './Skeleton.vue'
+import Skeleton from '../shared/ui/Skeleton.vue'
 import { columnCount } from '../utils/proxyGroups'
 const root = ref<HTMLElement | null>(null)
 const width = ref(0)
