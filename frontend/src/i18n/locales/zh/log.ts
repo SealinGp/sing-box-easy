@@ -1,5 +1,8 @@
-// 日志配置页（Log.vue）。
+// 日志配置页（LogSettingsCard.vue）。
 export default {
+  cardTitle: 'sing-box 日志',
+  coreDefault: '内核默认',
+  preview: '查看配置 JSON',
   title: '日志配置',
   subtitle: '配置 sing-box 日志设置',
   loading: '正在加载日志配置...',
@@ -13,7 +16,7 @@ export default {
   },
   output: {
     label: '输出文件',
-    help: '日志文件路径（留空则输出到 stdout）',
+    help: '留空使用内核默认输出，也可填写 stdout、stderr 或文件路径。',
     placeholder: '/var/log/sing-box.log',
   },
   timestamp: {

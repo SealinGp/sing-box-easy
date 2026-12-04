@@ -83,6 +83,7 @@ declare module 'vue' {
     Loading: typeof import('./src/components/Loading.vue')['default']
     LocalRuleFileEditor: typeof import('./src/components/rulesets/LocalRuleFileEditor.vue')['default']
     LogEntries: typeof import('./src/components/LogEntries.vue')['default']
+    LogSettingsCard: typeof import('./src/components/LogSettingsCard.vue')['default']
     ManagedGroupList: typeof import('./src/components/traffic/ManagedGroupList.vue')['default']
     ManagedPlanPreview: typeof import('./src/components/traffic/ManagedPlanPreview.vue')['default']
     ManagedPolicyEditor: typeof import('./src/components/traffic/ManagedPolicyEditor.vue')['default']

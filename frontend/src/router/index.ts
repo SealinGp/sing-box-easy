@@ -44,7 +44,6 @@ const Subscriptions = () =>
 const NodeRules = () =>
   import(/* webpackChunkName: "node-rules" */ '../views/dashboard/NodeRules.vue')
 const Config = () => import(/* webpackChunkName: "config" */ '../views/dashboard/Config.vue')
-const Log = () => import(/* webpackChunkName: "log" */ '../views/dashboard/Log.vue')
 const Logs = () => import(/* webpackChunkName: "logs" */ '../views/dashboard/Logs.vue')
 const Proxies = () => import(/* webpackChunkName: "proxies" */ '../views/dashboard/Proxies.vue')
 const Connections = () =>
@@ -293,7 +292,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'log',
         name: 'DashboardLog',
-        component: Log,
+        redirect: { name: 'DashboardSettings', hash: '#sing-box-log' },
       },
       {
         path: 'logs',

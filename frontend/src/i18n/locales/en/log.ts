@@ -1,5 +1,8 @@
-// Log configuration page (Log.vue).
+// Log configuration page (LogSettingsCard.vue).
 export default {
+  cardTitle: 'sing-box logging',
+  coreDefault: 'Core default',
+  preview: 'View configuration JSON',
   title: 'Log Configuration',
   subtitle: 'Configure sing-box logging settings',
   loading: 'Loading log configuration...',
@@ -13,7 +16,7 @@ export default {
   },
   output: {
     label: 'Output File',
-    help: 'Path to log file (leave empty for stdout)',
+    help: 'Leave empty for the core default, or enter stdout, stderr, or a file path.',
     placeholder: '/var/log/sing-box.log',
   },
   timestamp: {

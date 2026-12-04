@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { useWorkspaceDraft } from '../../composables/workspaceContext'
+import { useWorkspaceActive, useWorkspaceDraft } from '../../composables/workspaceContext'
 import '../../style/masonry.css'
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, useTemplateRef, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { settingsService } from '../../services'
 import { useNotify } from '../../composables/useNotify'
 import CoreSettingsCard from '../../components/CoreSettingsCard.vue'
+import LogSettingsCard from '../../components/LogSettingsCard.vue'
 import AboutCard from '../../components/AboutCard.vue'
 import ProbeSettingsCard from '../../components/ProbeSettingsCard.vue'
 import NodeQualitySettingsCard from '../../components/NodeQualitySettingsCard.vue'
@@ -23,13 +25,21 @@ const form = useWorkspaceDraft(
   () => !loading.value,
 )
 
-onMounted(async () => {
-  await loadSettings()
-  if (window.location.hash === '#sing-box-core')
-    document.getElementById('sing-box-core')?.scrollIntoView({ block: 'start' })
-  if (window.location.hash === '#node-quality')
-    document.getElementById('node-quality')?.scrollIntoView({ block: 'start' })
-})
+const route = useRoute()
+const active = useWorkspaceActive()
+const settingsPage = useTemplateRef<HTMLElement>('settingsPage')
+
+watch(
+  [settingsPage, active, () => route.hash],
+  ([page, visible, hash]) => {
+    if (visible && ['#sing-box-core', '#sing-box-log', '#node-quality'].includes(hash)) {
+      page?.querySelector(hash)?.scrollIntoView({ block: 'start' })
+    }
+  },
+  { flush: 'post' },
+)
+
+onMounted(() => loadSettings())
 
 const loadSettings = async () => {
   loading.value = true
@@ -60,10 +70,14 @@ const saveSettings = async () => {
 </script>
 
 <template>
-  <div class="page-shell masonry-container">
+  <div
+    ref="settingsPage"
+    class="page-shell masonry-container"
+  >
     <div class="masonry-layout">
       <!-- Keep the core settings first in the vertical reading order. -->
       <CoreSettingsCard />
+      <LogSettingsCard id="sing-box-log" />
       <!--
         About: what is running and on what, plus the language picker and the
         self-update controls. Deliberately one card — these are the things an
