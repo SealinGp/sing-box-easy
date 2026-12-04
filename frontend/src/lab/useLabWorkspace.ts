@@ -10,7 +10,7 @@ import {
 } from '@heroicons/vue/24/outline'
 import type { TableColumn } from '../components/Table.vue'
 import Popover from '../volt/Popover.vue'
-import { provideInterfaceMotion } from '../composables/useInterfaceMotion'
+import { provideInterfaceMotion } from '../shared/ui/useInterfaceMotion'
 import { useNavIndicator } from '../composables/useNavIndicator'
 import { inject, provide, type InjectionKey } from 'vue'
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useWorkspaceActive, useWorkspaceDraft } from '../../composables/workspaceContext'
+import { useWorkspaceActive, useWorkspaceDraft } from '../../shared/ui/workspaceContext'
 import '../../style/masonry.css'
 import { ref, onMounted, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'

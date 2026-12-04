@@ -21,10 +21,10 @@
 
 <script setup lang="ts">
 import Select, { type SelectPassThroughOptions, type SelectProps } from 'primevue/select'
-import { useWorkspaceActive } from '../composables/workspaceContext'
+import { useWorkspaceActive } from '../shared/ui/workspaceContext'
 import { ptViewMerge } from './utils'
 import { computed, watch, onBeforeUnmount, ref } from 'vue'
-import { popoverMotion, useInterfaceMotion } from '../composables/useInterfaceMotion'
+import { popoverMotion, useInterfaceMotion } from '../shared/ui/useInterfaceMotion'
 
 interface Props extends /* @vue-ignore */ SelectProps {
   filterInputId?: string

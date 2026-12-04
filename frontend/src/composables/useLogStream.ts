@@ -20,7 +20,7 @@
  * diffed it. The stream has no such problem: the server sends each line once,
  * as it is written.
  */
-import { useWorkspaceActive } from './workspaceContext'
+import { useWorkspaceActive } from '../shared/ui/workspaceContext'
 import { onUnmounted, ref, watch, type Ref } from 'vue'
 import { openStream } from '../services/stream'
 import { serviceControlService } from '../services'

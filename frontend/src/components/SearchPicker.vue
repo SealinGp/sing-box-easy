@@ -28,7 +28,7 @@ import TooltipTarget from './TooltipTarget.vue'
  *     of nodes and rendering all of them on focus is felt.
  */
 import { computed, nextTick, ref, useId, watch } from 'vue'
-import { popoverMotion, useInterfaceMotion } from '../composables/useInterfaceMotion'
+import { popoverMotion, useInterfaceMotion } from '../shared/ui/useInterfaceMotion'
 
 const interfaceMotion = useInterfaceMotion()
 

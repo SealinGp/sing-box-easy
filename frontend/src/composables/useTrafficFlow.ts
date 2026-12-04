@@ -1,4 +1,4 @@
-import { useWorkspaceActive } from './workspaceContext'
+import { useWorkspaceActive } from '../shared/ui/workspaceContext'
 /**
  * Owns one live traffic stream for the Overview diagram.
  *

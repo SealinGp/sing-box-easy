@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useWorkspaceDirty } from '../composables/workspaceContext'
+import { useWorkspaceDirty } from '../shared/ui/workspaceContext'
 import { apiErrorMessage } from '../utils/apiErrorMessage'
 import FieldHelp from './FieldHelp.vue'
 /**

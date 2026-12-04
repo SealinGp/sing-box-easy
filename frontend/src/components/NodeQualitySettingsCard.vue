@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useWorkspaceDraft } from '../composables/workspaceContext'
+import { useWorkspaceDraft } from '../shared/ui/workspaceContext'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useNodeQualityStore } from '../stores/nodeQuality'

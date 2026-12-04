@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 
-import { provideInterfaceMotion } from '../composables/useInterfaceMotion'
+import { provideInterfaceMotion } from '../shared/ui/useInterfaceMotion'
 provideInterfaceMotion()
 </script>
 <template>

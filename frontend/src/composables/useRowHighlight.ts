@@ -1,6 +1,6 @@
 import { onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
 import { useNavIndicator } from './useNavIndicator'
-import { useWorkspaceActive } from './workspaceContext'
+import { useWorkspaceActive } from '../shared/ui/workspaceContext'
 import '../style/row-highlight.css'
 
 /** One delegated hover/focus surface per collection, regardless of row count. */

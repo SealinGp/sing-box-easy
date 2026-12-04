@@ -28,7 +28,7 @@ import TimesIcon from '@primevue/icons/times'
 import Toast, { type ToastPassThroughOptions, type ToastProps } from 'primevue/toast'
 import { ptViewMerge } from './utils'
 import { computed } from 'vue'
-import { popoverMotion, useInterfaceMotion } from '../composables/useInterfaceMotion'
+import { popoverMotion, useInterfaceMotion } from '../shared/ui/useInterfaceMotion'
 
 interface Props extends /* @vue-ignore */ ToastProps {}
 defineProps<Props>()

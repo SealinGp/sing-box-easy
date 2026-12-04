@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useWorkspaceActive } from '../composables/workspaceContext'
+import { useWorkspaceActive } from '../shared/ui/workspaceContext'
 const workspaceActive = useWorkspaceActive()
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'

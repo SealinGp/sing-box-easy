@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useAttrs } from 'vue'
 import Tooltip from './Tooltip.vue'
-import { useInterfaceMotion } from '../composables/useInterfaceMotion'
+import { useInterfaceMotion } from '../shared/ui/useInterfaceMotion'
 
 defineOptions({ inheritAttrs: false })
 const attrs = useAttrs()

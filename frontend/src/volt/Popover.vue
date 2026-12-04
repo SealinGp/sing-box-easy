@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch, useAttrs, useId } from 'vue'
 import PrimePopover, { type PopoverPassThroughOptions, type PopoverProps } from 'primevue/popover'
-import { popoverMotion } from '../composables/useInterfaceMotion'
+import { popoverMotion } from '../shared/ui/useInterfaceMotion'
 import { ptViewMerge } from './utils'
 import { twMerge } from 'tailwind-merge'
 import '../style/panel-forms.css'
-import { useWorkspaceActive } from '../composables/workspaceContext'
+import { useWorkspaceActive } from '../shared/ui/workspaceContext'
 import { popoverPlacement, type PopoverSide } from '../utils/popoverPlacement'
 
 interface Props extends /* @vue-ignore */ PopoverProps {

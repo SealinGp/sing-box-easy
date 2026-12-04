@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useWorkspaceDirty } from '../../composables/workspaceContext'
+import { useWorkspaceDirty } from '../../shared/ui/workspaceContext'
 import IconButton from '../../components/IconButton.vue'
 import Table from '../../components/Table.vue'
 import { ContextPanel, Select } from '../../volt'

@@ -2,7 +2,7 @@
 import { ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Popover } from '../volt'
-import { useWorkspaceDirty } from '../composables/workspaceContext'
+import { useWorkspaceDirty } from '../shared/ui/workspaceContext'
 import Button from './Button.vue'
 import { useDeviceLabelsStore } from '../stores/deviceLabels'
 import { apiErrorMessage } from '../utils/apiErrorMessage'

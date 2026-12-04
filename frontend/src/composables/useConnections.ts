@@ -1,4 +1,4 @@
-import { useWorkspaceActive } from './workspaceContext'
+import { useWorkspaceActive } from '../shared/ui/workspaceContext'
 import { onBeforeUnmount, ref, shallowRef, watch, type Ref } from 'vue'
 import { openConnectionsStream } from '../services/runtime'
 import { apiErrorMessage } from '../utils/apiErrorMessage'

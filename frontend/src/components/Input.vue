@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useAttrs, useId } from 'vue'
 import FieldHelp from './FieldHelp.vue'
-import { useInterfaceMotion } from '../composables/useInterfaceMotion'
+import { useInterfaceMotion } from '../shared/ui/useInterfaceMotion'
 
 const interfaceMotion = useInterfaceMotion()
 defineOptions({ inheritAttrs: false })

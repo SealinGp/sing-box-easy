@@ -24,11 +24,11 @@
 
 <script setup lang="ts">
 import { computed, ref, watch, nextTick, useAttrs } from 'vue'
-import { useWorkspaceActive, useWorkspaceDraft } from '../composables/workspaceContext'
+import { useWorkspaceActive, useWorkspaceDraft } from '../shared/ui/workspaceContext'
 import { twMerge } from 'tailwind-merge'
 import Dialog, { type DialogPassThroughOptions, type DialogProps } from 'primevue/dialog'
 import { ptViewMerge } from './utils'
-import { dialogMotion, useInterfaceMotion } from '../composables/useInterfaceMotion'
+import { dialogMotion, useInterfaceMotion } from '../shared/ui/useInterfaceMotion'
 
 interface Props extends /* @vue-ignore */ DialogProps {
   compactHeader?: boolean

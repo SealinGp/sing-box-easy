@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useWorkspaceDraft } from '../composables/workspaceContext'
+import { useWorkspaceDraft } from '../shared/ui/workspaceContext'
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 

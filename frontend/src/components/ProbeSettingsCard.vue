@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useWorkspaceDraft } from '../composables/workspaceContext'
+import { useWorkspaceDraft } from '../shared/ui/workspaceContext'
 import FieldHelp from './FieldHelp.vue'
 /**
  * How often subscription nodes are URL-tested, and how much history is kept.

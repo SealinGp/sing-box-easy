@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useWorkspaceActive } from '../composables/workspaceContext'
+import { useWorkspaceActive } from '../shared/ui/workspaceContext'
 const workspaceActive = useWorkspaceActive()
 import { XMarkIcon, ClipboardDocumentIcon } from '@heroicons/vue/24/outline'
 import { useI18n } from 'vue-i18n'

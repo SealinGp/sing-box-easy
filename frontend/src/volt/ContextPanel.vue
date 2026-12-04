@@ -5,7 +5,7 @@ import { twMerge } from 'tailwind-merge'
 import type { DialogProps } from 'primevue/dialog'
 import Dialog from './Dialog.vue'
 import Popover from './Popover.vue'
-import { useWorkspaceActive, useWorkspaceDraft } from '../composables/workspaceContext'
+import { useWorkspaceActive, useWorkspaceDraft } from '../shared/ui/workspaceContext'
 import { useOverlayAnchor } from '../composables/useOverlayAnchor'
 
 // Contextual forms keep the header/footer API of Dialog, but open at their

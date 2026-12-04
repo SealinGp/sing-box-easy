@@ -11,7 +11,8 @@ import {
 
 export interface WorkspaceContext {
   active: Readonly<Ref<boolean>>
-  dirty: Map<symbol, boolean>
+  setDirty(key: symbol, value: boolean): void
+  removeDraft(key: symbol): void
 }
 export const workspaceKey: InjectionKey<WorkspaceContext> = Symbol('workspace')
 export function useWorkspaceActive() {
@@ -22,8 +23,8 @@ export function useWorkspaceDirty(value: () => boolean) {
   const workspace = inject(workspaceKey, null)
   const key = Symbol('draft')
   if (!workspace) return
-  watch(value, (dirty) => workspace.dirty.set(key, dirty), { immediate: true, flush: 'sync' })
-  onBeforeUnmount(() => workspace.dirty.delete(key))
+  watch(value, (dirty) => workspace.setDirty(key, dirty), { immediate: true, flush: 'sync' })
+  onBeforeUnmount(() => workspace.removeDraft(key))
 }
 
 /** Compare only the editable data, from when this form is ready until it closes. */

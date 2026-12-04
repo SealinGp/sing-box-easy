@@ -1,5 +1,5 @@
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { useWorkspaceActive } from './workspaceContext'
+import { useWorkspaceActive } from '../shared/ui/workspaceContext'
 
 /** Map the full-window panel onto a viewport rectangle without remounting its map. */
 function transformTo(rect: DOMRect, full: DOMRect) {

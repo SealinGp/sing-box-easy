@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
-import { useInterfaceMotion } from '../composables/useInterfaceMotion'
+import { useInterfaceMotion } from '../shared/ui/useInterfaceMotion'
 
 const interfaceMotion = useInterfaceMotion()
 

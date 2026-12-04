@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { useWorkspaceDraft } from './workspaceContext'
+import { useWorkspaceDraft } from '../shared/ui/workspaceContext'
 
 /** Saving keeps the form mounted and errors next to the submitting control. */
 export function useInlineSave(readDraft?: () => unknown, ready: () => boolean = () => true) {

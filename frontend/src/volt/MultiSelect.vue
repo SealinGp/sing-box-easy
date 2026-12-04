@@ -24,10 +24,10 @@ import MultiSelect, {
   type MultiSelectPassThroughOptions,
   type MultiSelectProps,
 } from 'primevue/multiselect'
-import { useWorkspaceActive } from '../composables/workspaceContext'
+import { useWorkspaceActive } from '../shared/ui/workspaceContext'
 import { ptViewMerge } from './utils'
 import { computed, watch, ref } from 'vue'
-import { popoverMotion, useInterfaceMotion } from '../composables/useInterfaceMotion'
+import { popoverMotion, useInterfaceMotion } from '../shared/ui/useInterfaceMotion'
 
 interface Props extends /* @vue-ignore */ MultiSelectProps {
   filterPaste?: (event: ClipboardEvent) => void
