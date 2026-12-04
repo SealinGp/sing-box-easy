@@ -1,6 +1,8 @@
 package install
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -49,7 +51,7 @@ func NewManager(initStateManager state.InitStateManager, configManager *config.M
 }
 
 func (m *Manager) Init() error {
-	installed, ver, _ := m.GetInstallStatus()
+	installed, ver, _ := m.GetInstallStatus(context.Background())
 	if installed {
 		err := m.initStateManager.SetSingBoxInstalled(ver)
 		logger.Info("Installer manager initialized",
@@ -100,7 +102,7 @@ func (m *Manager) InstallSingBox(version string, beta bool) (*InstallTask, error
 				installedVersion := version
 				if installedVersion == "" {
 					// Get actual installed version
-					_, installedVersion, _ = m.GetInstallStatus()
+					_, installedVersion, _ = m.GetInstallStatus(context.Background())
 				}
 				if err := m.initStateManager.SetSingBoxInstalled(installedVersion); err != nil {
 					logger.Error("Failed to update initialization state",
@@ -283,17 +285,23 @@ func (m *Manager) runInstallScript(task *InstallTask, version string, beta bool)
 }
 
 // GetInstallStatus checks if sing-box is installed and returns version
-func (m *Manager) GetInstallStatus() (bool, string, error) {
-	// Check if sing-box is installed
-	cmd := exec.Command("sing-box", "version")
-	output, err := cmd.Output()
-	if err != nil {
+func (m *Manager) GetInstallStatus(ctx context.Context) (bool, string, error) {
+	binary := "sing-box"
+	if m.configManager != nil {
+		binary = m.configManager.BinaryPath()
+	}
+	path, err := exec.LookPath(binary)
+	if errors.Is(err, exec.ErrNotFound) || errors.Is(err, os.ErrNotExist) {
 		return false, "", nil
 	}
-
-	// Parse version from output
-	version := core.DisplayCoreVersion(string(output))
-	return true, version, nil
+	if err != nil {
+		return false, "", fmt.Errorf("locate sing-box %q: %w", binary, err)
+	}
+	output, err := exec.CommandContext(ctx, path, "version").Output()
+	if err != nil {
+		return false, "", fmt.Errorf("read sing-box version from %q: %w", path, err)
+	}
+	return true, core.DisplayCoreVersion(string(output)), nil
 }
 
 // UpdateSingBox updates sing-box

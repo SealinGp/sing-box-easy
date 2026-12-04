@@ -79,7 +79,7 @@ func (h *Service) GetInstallTask(ctx context.Context, taskID string) (any, error
 }
 
 func (h *Service) GetInstallStatus(ctx context.Context) (any, error) {
-	installed, version, err := h.installer.GetInstallStatus()
+	installed, version, err := h.installer.GetInstallStatus(ctx)
 	if err != nil {
 		return nil, fault.New(fault.Internal, err.Error())
 	}

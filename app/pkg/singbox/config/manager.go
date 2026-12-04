@@ -101,6 +101,9 @@ func NewManagerWithCore(configPath string, adapter core.CoreAdapter) *Manager {
 	return m
 }
 
+// BinaryPath is the configured executable, or "sing-box" for PATH lookup.
+func (m *Manager) BinaryPath() string { return m.singBoxPath }
+
 // GetConfigPath returns the configuration file path
 func (m *Manager) GetConfigPath() string {
 	return m.configPath
