@@ -4,6 +4,7 @@ import SubscriptionNameLink from './SubscriptionNameLink.vue'
 import CardActions from '../../../components/CardActions.vue'
 import TruncatedText from '../../../components/TruncatedText.vue'
 import SubscriptionActions from './SubscriptionActions.vue'
+import type { Subscription } from '../model'
 import { computed, type UnwrapRef } from 'vue'
 import { useFocusTarget } from '../../../composables/useFocusTarget'
 import { useI18n } from 'vue-i18n'
@@ -16,14 +17,14 @@ import SubscriptionQualityCell from '../SubscriptionQualityCell.vue'
 import SubscriptionQuotaDetails from './SubscriptionQuotaDetails.vue'
 import { ClockIcon } from '@heroicons/vue/24/outline'
 const { page } = defineProps<{ page: UnwrapRef<ReturnType<typeof useSubscriptionsPage>> }>()
+const emit = defineEmits<{ add: []; edit: [subscription: Subscription] }>()
 const { t } = useI18n()
 const { summarizePlan, officialLink, formatDate, getSubscriptionStatus } = page
 const subscriptions = computed(() => page.subscriptions)
 const { isFocused } = useFocusTarget(() => subscriptions.value.length > 0)
 const isUpdating = computed(() => page.isUpdating)
 const probeLatest = computed(() => page.probeLatest)
-const { loadProbeStatus, openAddModal, openEditModal, deleteSubscription, updateSubscription } =
-  page
+const { loadProbeStatus, deleteSubscription, updateSubscription } = page
 const columns = computed(() => [
   { key: 'name', label: t('subscriptions.table.subscription'), class: 'w-56' },
   { key: 'status', label: t('subscriptions.table.status'), class: 'w-36' },
@@ -48,7 +49,7 @@ const columns = computed(() => [
         <p>{{ t('subscriptions.empty.title') }}</p>
         <Button
           class="mt-3"
-          @click="openAddModal"
+          @click="emit('add')"
         >
           {{ t('subscriptions.add') }}
         </Button>
@@ -98,7 +99,7 @@ const columns = computed(() => [
             :subscription="subscription"
             :busy="isUpdating.includes(subscription.id)"
             @update="updateSubscription(subscription)"
-            @edit="openEditModal(subscription)"
+            @edit="emit('edit', subscription)"
             @delete="deleteSubscription(subscription)"
           />
         </td>
@@ -218,7 +219,7 @@ const columns = computed(() => [
                 :subscription="subscription"
                 :busy="isUpdating.includes(subscription.id)"
                 @update="updateSubscription(subscription)"
-                @edit="openEditModal(subscription)"
+                @edit="emit('edit', subscription)"
                 @delete="deleteSubscription(subscription)"
               />
             </CardActions>

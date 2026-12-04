@@ -1,12 +1,11 @@
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { subscriptionService } from '../client'
 import type { Subscription } from '../model'
 import { useNotify } from '../../../composables/useNotify'
-import { parseDurationToHours, isValidDuration } from '../../../plugins/dayjs'
 import { subscriptionHealth } from './subscriptionHealth'
 import { summarizeUpdate, updateSubscriptionsSequentially } from './subscriptionUpdate'
-import { isLinkableSiteInput, safeExternalUrl } from '../../../utils/safeExternalUrl'
+import { safeExternalUrl } from '../../../utils/safeExternalUrl'
 import { summarizePlan } from './subscriptionInfo'
 import { subProbeService } from '../probeClient'
 import type { ProbePoint } from '../subprobe'
@@ -15,63 +14,10 @@ export function useSubscriptionsPage() {
   const { t } = useI18n()
   const notify = useNotify()
 
-  interface FormData {
-    name: string
-    url: string
-    official_url: string
-    auto_update: boolean
-    update_interval: string
-    fetch_mode: '' | 'clean_dns' | 'proxy'
-    proxy_url: string
-    probe_enabled: boolean
-    probe_url: string
-  }
-
   const subscriptions = ref<Subscription[]>([])
   const isLoading = ref(false)
-  const isSaving = ref(false)
-  const saveError = ref('')
   const isUpdating = ref<string[]>([])
-  const showModal = ref(false)
-  const editingSubscription = ref<Subscription | null>(null)
-  // Editor for the labels that mark a feed entry as account metadata rather than
-  // a proxy node — provider-specific, hence operator-editable.
-  const showInfoKeywords = ref(false)
 
-  // Form data
-  const formData = ref<FormData>({
-    name: '',
-    url: '',
-    official_url: '',
-    auto_update: true,
-    update_interval: '24h',
-    fetch_mode: '',
-    proxy_url: '',
-    // On by default for a new subscription: the quality chart is the point of
-    // the feature, and an opt-in metric leaves it empty on a fresh install.
-    probe_enabled: true,
-    probe_url: '',
-  })
-
-  const fetchModeOptions = computed(() => [
-    { value: '', label: t('subscriptions.form.fetchModeDirect') },
-    { value: 'clean_dns', label: t('subscriptions.form.fetchModeCleanDns') },
-    { value: 'proxy', label: t('subscriptions.form.fetchModeProxy') },
-  ])
-
-  // Form errors
-  const formErrors = ref<Record<string, string>>({})
-
-  // Computed properties
-  const isEditing = computed(() => !!editingSubscription.value)
-  const modalTitle = computed(() =>
-    isEditing.value ? t('subscriptions.modal.edit') : t('subscriptions.modal.add'),
-  )
-  const isFormValid = computed(() => {
-    return formData.value.name.trim() !== '' && formData.value.url.trim() !== ''
-  })
-
-  // Methods
   const loadSubscriptions = async () => {
     try {
       isLoading.value = true
@@ -81,153 +27,6 @@ export function useSubscriptionsPage() {
       notify.apiError(error, t('subscriptions.notify.loadError'))
     } finally {
       isLoading.value = false
-    }
-  }
-
-  const resetForm = () => {
-    formData.value = {
-      name: '',
-      url: '',
-      official_url: '',
-      auto_update: true,
-      update_interval: '24h',
-      fetch_mode: '',
-      proxy_url: '',
-      probe_enabled: true,
-      probe_url: '',
-    } as FormData
-    formErrors.value = {}
-    editingSubscription.value = null
-  }
-
-  const openAddModal = () => {
-    if (isSaving.value) return
-    saveError.value = ''
-    resetForm()
-    showModal.value = true
-  }
-
-  const openEditModal = (subscription: Subscription) => {
-    if (isSaving.value) return
-    saveError.value = ''
-    formData.value = {
-      name: subscription.name,
-      url: subscription.url,
-      official_url: subscription.official_url ?? '',
-      auto_update: subscription.auto_update ?? false,
-      update_interval: subscription.update_interval, // Already a string from backend (e.g., "24h")
-      fetch_mode: subscription.fetch_mode ?? '',
-      proxy_url: subscription.proxy_url ?? '',
-      probe_enabled: subscription.probe_enabled ?? true,
-      probe_url: subscription.probe_url ?? '',
-    }
-    editingSubscription.value = subscription
-    showModal.value = true
-  }
-
-  const validateForm = () => {
-    const errors: Record<string, string> = {}
-
-    if (!formData.value.name.trim()) {
-      errors.name = t('subscriptions.validation.nameRequired')
-    }
-
-    if (!formData.value.url.trim()) {
-      errors.url = t('subscriptions.validation.urlRequired')
-    } else {
-      // The backend fetches this URL server-side. Reject non-http(s) schemes
-      // (file://, gopher://, etc.) to avoid SSRF / local-file disclosure.
-      try {
-        const parsed = new URL(formData.value.url)
-        if (!['http:', 'https:'].includes(parsed.protocol)) {
-          errors.url = t('subscriptions.validation.urlScheme')
-        }
-      } catch {
-        errors.url = t('subscriptions.validation.urlInvalid')
-      }
-    }
-
-    // The official site ends up in an href, so the same http(s)-only rule the
-    // backend enforces on save is applied here — the operator gets the error at
-    // the field instead of a rejected request. A bare domain is accepted, since
-    // that is what the backend stores after promoting it to https.
-    if (formData.value.official_url.trim() && !isLinkableSiteInput(formData.value.official_url)) {
-      errors.official_url = t('subscriptions.validation.officialUrlScheme')
-    }
-
-    // The latency target must be https. sing-box silently discards an http://
-    // delay-test URL and substitutes its own default, so an accepted http value
-    // would report latency for an endpoint the operator never chose. The backend
-    // enforces this too; checking here puts the error on the field.
-    if (formData.value.probe_enabled && formData.value.probe_url.trim()) {
-      try {
-        const parsed = new URL(formData.value.probe_url.trim())
-        if (parsed.protocol !== 'https:') {
-          errors.probe_url = t('subProbe.validation.urlScheme')
-        }
-      } catch {
-        errors.probe_url = t('subProbe.validation.urlInvalid')
-      }
-    }
-
-    // Validate update_interval format if auto_update is enabled
-    if (formData.value.auto_update) {
-      if (!formData.value.update_interval) {
-        errors.update_interval = t('subscriptions.validation.intervalRequired')
-      } else if (!isValidDuration(formData.value.update_interval)) {
-        errors.update_interval = t('subscriptions.validation.intervalInvalid')
-      } else {
-        const hours = parseDurationToHours(formData.value.update_interval)
-        if (hours && hours < 1) {
-          errors.update_interval = t('subscriptions.validation.intervalMin')
-        }
-      }
-    }
-
-    formErrors.value = errors
-    return Object.keys(errors).length === 0
-  }
-
-  const saveSubscription = async () => {
-    if (isSaving.value) return
-    saveError.value = ''
-    if (!validateForm()) {
-      return
-    }
-
-    isSaving.value = true
-    try {
-      const subscriptionData = {
-        name: formData.value.name,
-        url: formData.value.url,
-        official_url: formData.value.official_url.trim(),
-        auto_update: formData.value.auto_update,
-        update_interval: formData.value.auto_update ? formData.value.update_interval : '24h',
-        fetch_mode: formData.value.fetch_mode,
-        // proxy_url only matters in proxy mode; send empty otherwise.
-        proxy_url: formData.value.fetch_mode === 'proxy' ? formData.value.proxy_url.trim() : '',
-        probe_enabled: formData.value.probe_enabled,
-        probe_url: formData.value.probe_enabled ? formData.value.probe_url.trim() : '',
-      }
-
-      let response
-      if (isEditing.value && editingSubscription.value) {
-        response = await subscriptionService.updateSubscription(
-          editingSubscription.value.id,
-          subscriptionData,
-        )
-      } else {
-        response = await subscriptionService.addSubscription(subscriptionData)
-      }
-
-      notify.success(response.data.message || t('subscriptions.notify.savedOk'))
-      showModal.value = false
-      resetForm()
-      await loadSubscriptions()
-    } catch (error) {
-      saveError.value = error instanceof Error ? error.message : t('subscriptions.notify.saveError')
-    } finally {
-      isSaving.value = false
     }
   }
 
@@ -339,25 +138,11 @@ export function useSubscriptionsPage() {
     loadProbeStatus()
   })
   return {
-    isSaving,
-    saveError,
     summarizePlan,
-    t,
     subscriptions,
     isLoading,
     isUpdating,
-    showModal,
-    showInfoKeywords,
-    formData,
-    fetchModeOptions,
-    formErrors,
-    isEditing,
-    modalTitle,
-    isFormValid,
     loadSubscriptions,
-    openAddModal,
-    openEditModal,
-    saveSubscription,
     officialLink,
     deleteSubscription,
     updateSubscription,
