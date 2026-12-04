@@ -1,3 +1,4 @@
+import { session } from '../app/session'
 import { apiService } from './api'
 import { ConfigService } from './config'
 import { DashboardService } from './dashboard'
@@ -65,7 +66,7 @@ export const subProbeService = new SubProbeService(apiService)
 export const subscriptionService = new SubscriptionService(apiService)
 export const systemService = new SystemService(apiService)
 export const templateService = new TemplateService(apiService)
-export const userService = new UserService(apiService)
+export const userService = new UserService(apiService, session)
 export const versionService = new VersionService(apiService)
 
 // Re-export the base API service

@@ -1,3 +1,4 @@
+import { installAppTransport } from './app/transport'
 import { createApp } from 'vue'
 import './style.css'
 import App from './App.vue'
@@ -6,6 +7,7 @@ import { loadPlugins } from './plugins/plugins'
 import './plugins/monaco' // Initialize Monaco Editor workers
 
 async function bootstrap() {
+  installAppTransport()
   if (import.meta.env.DEV && new URLSearchParams(location.search).get('mock') === 'node-quality') {
     const { installNodeQualityPreview } = await import('./lab/nodeQualityPreview')
     installNodeQualityPreview()

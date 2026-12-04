@@ -1,3 +1,4 @@
+import { session } from '../app/session'
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { ensureDeployment, useDeployment } from '../composables/useDeployment'
 
@@ -347,7 +348,7 @@ router.beforeEach(async (to, _, next) => {
     return
   }
 
-  const token = localStorage.getItem('sb_token')
+  const token = session.getToken()
 
   // 0. When the deployment has authentication disabled (server.auth:
   //    disabled, or "auto" on OpenWrt) there is no login flow and no

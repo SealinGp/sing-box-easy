@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { session } from '../app/session'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDeployment } from '../composables/useDeployment'
@@ -9,7 +10,7 @@ import { routeConditionGroups, routeRuleOutcome } from '../utils/routeRulePresen
 const { t } = useI18n()
 const rules = ref<RouteRule[]>([])
 const { authEnabled } = useDeployment()
-const canRead = computed(() => !authEnabled.value || Boolean(localStorage.getItem('sb_token')))
+const canRead = computed(() => !authEnabled.value || Boolean(session.getToken()))
 const loaded = ref(false)
 const loading = ref(false)
 const error = ref('')
@@ -18,7 +19,7 @@ const hovered = ref<number>()
 const selectedTarget = ref('')
 const active = computed(() => selected.value ?? hovered.value)
 async function load() {
-  if (loading.value || (authEnabled.value && !localStorage.getItem('sb_token'))) return
+  if (loading.value || (authEnabled.value && !session.getToken())) return
   loading.value = true
   error.value = ''
   try {

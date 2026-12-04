@@ -1,3 +1,4 @@
+import { installAppTransport } from '../app/transport'
 import { createApp } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { loadPlugins } from '../plugins/plugins'
@@ -6,6 +7,7 @@ import { installDemoApi } from './api'
 import DemoApp from './DemoApp.vue'
 import './style.css'
 
+installAppTransport()
 installDemoApi()
 installDemoStreams()
 const router = createRouter({

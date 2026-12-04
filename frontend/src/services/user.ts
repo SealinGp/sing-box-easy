@@ -6,10 +6,18 @@ export interface UserPreferences {
   overview_hidden?: string[]
 }
 
+interface SessionWriter {
+  setToken(token: string): void
+  clearToken(): void
+}
+
 export class UserService {
   private api: ApiService
 
-  constructor(api: ApiService) {
+  private session: SessionWriter
+
+  constructor(api: ApiService, session: SessionWriter) {
+    this.session = session
     this.api = api
   }
 
@@ -25,7 +33,7 @@ export class UserService {
       password,
       remember_me: rememberMe,
     })
-    this.api.setToken(data.data.token)
+    this.session.setToken(data.data.token)
     return data.data
   }
 
@@ -33,7 +41,7 @@ export class UserService {
     try {
       await this.api.post<BasicResponse<void>>('/user/logout')
     } finally {
-      this.api.clearToken()
+      this.session.clearToken()
     }
   }
 
