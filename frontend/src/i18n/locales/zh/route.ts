@@ -325,7 +325,7 @@ export default {
       edit: '编辑规则集',
     },
     form: {
-      tag: '标签 *',
+      tag: '规则集名称（标签）',
       tagPlaceholder: '规则集标签',
       type: '类型 *',
       typePlaceholder: '选择类型',

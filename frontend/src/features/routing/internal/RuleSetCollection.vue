@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import RuleSetRename from '../rulesets/RuleSetRename.vue'
-import Button from '../../../shared/ui/Button.vue'
 import ListSearch from '../../../shared/ui/ListSearch.vue'
 import { useListSearch } from '../../../shared/ui/useListSearch'
 import { computed, ref, watch } from 'vue'
@@ -12,15 +10,18 @@ import RuleSetRefreshAction from './RuleSetRefreshAction.vue'
 import type { RuleSet } from '../../../shared/config/routeConfig'
 
 const props = defineProps<{
-  rename: (tag: string, replacement: string) => Promise<void>
   ruleSets: RuleSet[]
   loading: boolean
   isFocused: (tag: string) => boolean
   references: Record<string, { loading: boolean; cascade: boolean; details: string }>
 }>()
-defineEmits<{ edit: [ruleSet: RuleSet]; delete: [tag: string]; references: [tag: string] }>()
+defineEmits<{
+  edit: [ruleSet: RuleSet]
+  editFile: [tag: string]
+  delete: [tag: string]
+  references: [tag: string]
+}>()
 const { t } = useI18n()
-const renaming = ref('')
 const selectedKeys = ref<string[]>([])
 const { query, results } = useListSearch(
   () => props.ruleSets,
@@ -87,7 +88,22 @@ const columns = computed(() => [
       <td>{{ ruleSet.tag }}</td>
       <td>{{ ruleSet.type }}</td>
       <td>{{ ruleSet.format || '—' }}</td>
-      <td>{{ ruleSet.path || ruleSet.url || '—' }}</td>
+      <td>
+        <button
+          v-if="
+            ruleSet.type === 'local' &&
+            (ruleSet.format === 'source' || (!ruleSet.format && ruleSet.path?.endsWith('.json')))
+          "
+          type="button"
+          class="max-w-full truncate text-primary-600 underline underline-offset-2"
+          :aria-label="t('localRules.edit') + ' · ' + ruleSet.tag"
+          :title="t('localRules.edit')"
+          @click="$emit('editFile', ruleSet.tag)"
+        >
+          {{ ruleSet.path || t('localRules.edit') }}
+        </button>
+        <template v-else>{{ ruleSet.path || ruleSet.url || '—' }}</template>
+      </td>
       <td>{{ ruleSet.download_detour || '—' }}</td>
       <td>{{ ruleSet.update_interval || '—' }}</td>
       <td class="col-actions">
@@ -95,14 +111,6 @@ const columns = computed(() => [
           class="flex items-center justify-end gap-1"
           :inert="busy"
         >
-          <Button
-            variant="ghost"
-            size="sm"
-            :aria-label="t('managed.renameSet') + ' ' + ruleSet.tag"
-            @click="renaming = ruleSet.tag"
-          >
-            {{ t('managed.renameSet') }}
-          </Button>
           <RuleSetRefreshAction
             v-if="ruleSet.type === 'remote'"
             :tag="ruleSet.tag"
@@ -132,11 +140,4 @@ const columns = computed(() => [
       </td>
     </tr>
   </Table>
-  <RuleSetRename
-    :rename="rename"
-    v-if="renaming"
-    :tag="renaming"
-    :sets="ruleSets"
-    @close="renaming = ''"
-  />
 </template>

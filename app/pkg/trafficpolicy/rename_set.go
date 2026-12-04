@@ -6,28 +6,37 @@ import (
 )
 
 // renameRuleSet moves the definition and its references in the same journaled
-// config/metadata transaction. Paths, URLs and unrelated tag namespaces stay intact.
-func (draft *planDraft) renameRuleSet(old, next string) error {
+// config/metadata transaction. An optional definition edit is checked against
+// the snapshot the user opened before any of its fields are replaced.
+func (draft *planDraft) renameRuleSet(old, next string, edit *RuleSetEdit) error {
 	if old == "" || next == "" || strings.TrimSpace(next) != next || old == next {
 		return fmt.Errorf("choose a different, non-empty rule-set tag")
 	}
-	var definition Rule
-	for _, item := range array(section(draft.document, "route")["rule_set"]) {
+	sets := array(section(draft.document, "route")["rule_set"])
+	index := -1
+	for i, item := range sets {
 		set, _ := item.(map[string]any)
 		switch set["tag"] {
 		case next:
 			return fmt.Errorf("rule set %q already exists", next)
 		case old:
-			if definition != nil {
+			if index >= 0 {
 				return fmt.Errorf("duplicate rule-set tag %q", old)
 			}
-			definition = set
+			index = i
 		}
 	}
-	if definition == nil {
+	if index < 0 {
 		return fmt.Errorf("rule set %q not found", old)
 	}
-	definition["tag"] = next
+	if edit != nil {
+		if hash(sets[index]) != hash(edit.Before) {
+			return fmt.Errorf("rule set %q changed; reopen the editor before saving", old)
+		}
+		sets[index] = edit.After
+	} else {
+		sets[index].(map[string]any)["tag"] = next
+	}
 	for _, scope := range []string{"dns", "route"} {
 		for _, r := range rules(draft.document, scope) {
 			renameRuleMatcher(r, old, next)

@@ -1,3 +1,4 @@
+import type { RuleSet } from '../../shared/config/routeConfig'
 import { apiService } from '../../shared/runtime/http'
 import type { BasicResponse } from '../../shared/runtime/envelope'
 import type { ManagedGroup } from './managedGroup'
@@ -44,6 +45,7 @@ export interface ManagedCommand {
   source_dns?: Record<string, unknown>[]
   dns_selection?: { start: number; count: number }
   route_selection?: { start: number; count: number }
+  rule_set_edit?: { before: RuleSet; after: RuleSet }
   replacement?: string
   group?: ManagedGroup
   policy?: ManagedPolicy

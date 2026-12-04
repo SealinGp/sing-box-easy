@@ -44,7 +44,14 @@ func build(raw []byte, state State, c Command) (Plan, error) {
 
 	switch c.Action {
 	case "rename_rule_set":
-		err = draft.renameRuleSet(c.ID, c.Replacement)
+		err = draft.renameRuleSet(c.ID, c.Replacement, nil)
+	case "edit_and_rename_rule_set":
+		if c.RuleSetEdit == nil {
+			return draft.plan, fmt.Errorf("rule set edit required")
+		}
+		old, _ := c.RuleSetEdit.Before["tag"].(string)
+		next, _ := c.RuleSetEdit.After["tag"].(string)
+		err = draft.renameRuleSet(old, next, c.RuleSetEdit)
 	case "normalize_dns":
 		err = draft.normalizeDNS()
 	case "import_dns":

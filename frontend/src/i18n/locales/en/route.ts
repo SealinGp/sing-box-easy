@@ -341,7 +341,7 @@ export default {
       edit: 'Edit Rule Set',
     },
     form: {
-      tag: 'Tag *',
+      tag: 'Rule-set name (tag)',
       tagPlaceholder: 'Rule set tag',
       type: 'Type *',
       typePlaceholder: 'Select type',

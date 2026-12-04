@@ -93,7 +93,9 @@ export class RouteService {
   }
 
   async getRuleSetByTag(tag: string): Promise<BasicResponse<RuleSet>> {
-    const response = await this.api.get<BasicResponse<RuleSet>>(`/route/rule-sets/${tag}`)
+    const response = await this.api.get<BasicResponse<RuleSet>>(
+      `/route/rule-sets/${encodeURIComponent(tag)}`,
+    )
     return response.data
   }
 
@@ -102,7 +104,7 @@ export class RouteService {
     ruleSet: RuleSet,
   ): Promise<BasicResponse<{ message: string; tag: string }>> {
     const response = await this.api.put<BasicResponse<{ message: string; tag: string }>>(
-      `/route/rule-sets/${tag}`,
+      `/route/rule-sets/${encodeURIComponent(tag)}`,
       ruleSet,
     )
     return response.data
@@ -124,7 +126,7 @@ export class RouteService {
         route_count: number
         dns_count: number
       }>
-    >(`/route/rule-sets/${tag}/references`)
+    >(`/route/rule-sets/${encodeURIComponent(tag)}/references`)
     return response.data
   }
 
@@ -135,7 +137,7 @@ export class RouteService {
   ): Promise<BasicResponse<{ message: string; tag: string }>> {
     const query = opts?.cascade ? '?cascade=true' : ''
     const response = await this.api.delete<BasicResponse<{ message: string; tag: string }>>(
-      `/route/rule-sets/${tag}${query}`,
+      `/route/rule-sets/${encodeURIComponent(tag)}${query}`,
     )
     return response.data
   }

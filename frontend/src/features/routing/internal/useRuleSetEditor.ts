@@ -10,7 +10,7 @@ import { useFocusTarget } from '../../../shared/ui/useFocusTarget'
 import { useConfirm } from '../../../shared/ui/useConfirm'
 import { useRouter } from 'vue-router'
 
-export function useRuleSetEditor() {
+export function useRuleSetEditor(rename: (before: RuleSet, after: RuleSet) => Promise<void>) {
   const toast = useToast()
   const { t } = useI18n()
   const { confirm } = useConfirm()
@@ -24,8 +24,9 @@ export function useRuleSetEditor() {
 
   // State for dialog
   const showAddRuleSetDialog = ref(false)
-  const editingRuleSet = ref<{ tag: string; ruleSet: RuleSet } | null>(null)
+  const editingRuleSet = ref<{ original: RuleSet; ruleSet: RuleSet } | null>(null)
 
+  const saving = ref(false)
   const localEditor = ref<{ initialTag: string; existing: boolean } | null>(null)
   const localSavedMessage = ref('')
   const currentRuleSetPath = computed({
@@ -168,15 +169,20 @@ export function useRuleSetEditor() {
 
   // Functions
   function startEditRuleSet(ruleSet: RuleSet) {
-    if (
-      ruleSet.type === 'local' &&
-      (ruleSet.format === 'source' || (!ruleSet.format && ruleSet.path?.endsWith('.json')))
-    ) {
-      localEditor.value = { initialTag: ruleSet.tag, existing: true }
-      return
-    }
-    editingRuleSet.value = { tag: ruleSet.tag, ruleSet: { ...ruleSet } }
+    editingRuleSet.value = { original: ruleSet, ruleSet: { ...ruleSet } }
   }
+
+  const tagError = computed(() => {
+    const tag = currentRuleSetTag.value.trim()
+    if (!tag) return t('localRules.nameRequired')
+    if (
+      tag !== editingRuleSet.value?.original.tag &&
+      ruleSets.value.some((set) => set.tag === tag)
+    ) {
+      return t('managed.setNameTaken')
+    }
+    return ''
+  })
 
   // Remote rule sets are fetched server-side by sing-box. Restrict to http(s)
   // so the URL field can't be coerced into a file:// / gopher:// scheme.
@@ -195,8 +201,10 @@ export function useRuleSetEditor() {
     return null
   }
 
-  function ruleSetPayload(form: RuleSet): RuleSet {
-    const result = { ...form }
+  function ruleSetPayload(form: RuleSet, original?: RuleSet): RuleSet {
+    const result = { ...form, tag: form.tag.trim() }
+    // Preserve the original file format when the edit only changes metadata.
+    if (original && result.type === original.type && result.path === original.path) return result
     if (result.type === 'local') {
       delete result.url
       delete result.download_detour
@@ -207,6 +215,7 @@ export function useRuleSetEditor() {
   }
 
   async function handleAddRuleSet() {
+    if (tagError.value || saving.value) return
     const urlError = validateRuleSetUrl(ruleSetForm.value)
     if (urlError) {
       toast.add({
@@ -218,7 +227,8 @@ export function useRuleSetEditor() {
       return
     }
     // Capture the tag before dialogVisible reset clears the form.
-    const addedTag = ruleSetForm.value.tag
+    const addedTag = ruleSetForm.value.tag.trim()
+    saving.value = true
     try {
       await routeStore.addRuleSet(ruleSetPayload(ruleSetForm.value))
       toast.add({
@@ -228,22 +238,6 @@ export function useRuleSetEditor() {
         life: 3000,
       })
       dialogVisible.value = false
-
-      // A rule set that nothing routes to does nothing, so offer the next step.
-      // It hands off to the Routing Rules tab through the URL rather than opening
-      // a second form here: the rule editor lives there, and a query parameter
-      // keeps the two tabs from having to know about each other's internals.
-      if (addedTag) {
-        const wantRoute = await confirm({
-          title: t('route.ruleSets.configurePrompt.title'),
-          message: t('route.ruleSets.configurePrompt.message', { tag: addedTag }),
-          confirmLabel: t('route.ruleSets.configurePrompt.confirm'),
-          cancelLabel: t('route.ruleSets.configurePrompt.cancel'),
-        })
-        if (wantRoute) {
-          router.push({ path: '/dashboard/route/rules', query: { rule_set: addedTag } })
-        }
-      }
     } catch (err: any) {
       toast.add({
         severity: 'error',
@@ -251,11 +245,30 @@ export function useRuleSetEditor() {
         detail: err.message || t('route.ruleSets.toast.addFailed'),
         life: 3000,
       })
+      return
+    } finally {
+      saving.value = false
+    }
+
+    // A rule set that nothing routes to does nothing, so offer the next step.
+    // It hands off to the Routing Rules tab through the URL rather than opening
+    // a second form here: the rule editor lives there, and a query parameter
+    // keeps the two tabs from having to know about each other's internals.
+    if (addedTag) {
+      const wantRoute = await confirm({
+        title: t('route.ruleSets.configurePrompt.title'),
+        message: t('route.ruleSets.configurePrompt.message', { tag: addedTag }),
+        confirmLabel: t('route.ruleSets.configurePrompt.confirm'),
+        cancelLabel: t('route.ruleSets.configurePrompt.cancel'),
+      })
+      if (wantRoute) {
+        router.push({ path: '/dashboard/route/rules', query: { rule_set: addedTag } })
+      }
     }
   }
 
   async function handleUpdateRuleSet() {
-    if (editingRuleSet.value) {
+    if (editingRuleSet.value && !saving.value && !tagError.value) {
       const urlError = validateRuleSetUrl(editingRuleSet.value.ruleSet)
       if (urlError) {
         toast.add({
@@ -266,11 +279,11 @@ export function useRuleSetEditor() {
         })
         return
       }
+      const { original, ruleSet } = editingRuleSet.value
+      const payload = ruleSetPayload(ruleSet, original)
+      saving.value = true
       try {
-        await routeStore.updateRuleSet(
-          editingRuleSet.value.tag,
-          ruleSetPayload(editingRuleSet.value.ruleSet),
-        )
+        await routeStore.updateRuleSet(original, payload, rename)
         toast.add({
           severity: 'success',
           summary: t('common.success'),
@@ -285,6 +298,8 @@ export function useRuleSetEditor() {
           detail: err.message || t('route.ruleSets.toast.updateFailed'),
           life: 3000,
         })
+      } finally {
+        saving.value = false
       }
     }
   }
@@ -383,6 +398,8 @@ export function useRuleSetEditor() {
     ruleSets,
     loading,
     showAddRuleSetDialog,
+    saving,
+    tagError,
     editingRuleSet,
     localEditor,
     localSavedMessage,

@@ -22,7 +22,7 @@ The tracked source tree passed 662 frontend tests, type checking, formatting, ar
 
 Chrome exercised the dashboard sections, authenticated Profile, the six demo screens, the route-flow lab and five standalone previews. Mock writes covered rule-set rename with its planned revision, raw configuration review and confirmation, and preservation of unknown fields, explicit false values and zeroes. Browser checks also covered schema and preset editors, DNS and outbound catalog lookups, log source switching, a route probe, cached-pane drafts, narrow-screen keyboard interaction and light/dark tokens. The built demo’s browser measurements used local fixtures.
 
-At a 1280-pixel viewport the 144-pixel actions column clips the center of the rule-set Rename button. A comparison with `e28cb57` reproduced the same hit target. Keyboard activation completed the rename workflow in the migrated screen.
+Rule-set names are editable in the rule-set editor. When the name changes, the application submits the definition and reference updates in one revision-checked commit. Local source file contents remain accessible from the file path in the list.
 
 ## Pilot review
 

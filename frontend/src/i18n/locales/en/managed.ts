@@ -1,6 +1,4 @@
 export default {
-  renameSet: 'Rename',
-  newSetName: 'New name',
   setNameTaken: 'This rule-set name is already in use',
   renameSetHint: 'References in routing, DNS and traffic policies will be updated.',
 

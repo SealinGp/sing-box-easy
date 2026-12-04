@@ -27,3 +27,49 @@ func TestRenameRuleSetPreservesOwnershipAndOtherNamespaces(t *testing.T) {
 		}
 	}
 }
+
+func TestEditAndRenameRuleSetCommitsDefinitionAndReferencesTogether(t *testing.T) {
+	s, manager, core := setup(t)
+	initial := []byte(`{"outbounds":[{"type":"direct","tag":"direct"}],"route":{"rule_set":[{"tag":"a","type":"remote","url":"https://old.test/set","format":"binary"}],"rules":[{"rule_set":"a","outbound":"direct"}]},"dns":{"servers":[{"type":"local","tag":"local"}],"rules":[{"rule_set":"a","server":"local"}]}}`)
+	if err := s.SaveRaw(ctx, initial, ""); err != nil {
+		t.Fatal(err)
+	}
+	before := Rule{"tag": "a", "type": "remote", "url": "https://old.test/set", "format": "binary"}
+	after := Rule{"tag": "b", "type": "local", "path": "rules.srs", "format": "binary"}
+	cmd := Command{Action: "edit_and_rename_rule_set", RuleSetEdit: &RuleSetEdit{Before: before, After: after}}
+	plan, err := s.Plan(ctx, cmd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	core.fail = true
+	if err := s.Commit(ctx, plan.Command); err == nil {
+		t.Fatal("invalid candidate was saved")
+	}
+	saved, err := manager.GetConfigDocument()
+	if err != nil {
+		t.Fatal(err)
+	}
+	prev, _ := decode(initial)
+	got, _ := decode(saved.Raw)
+	if hash(prev) != hash(got) {
+		t.Fatal("failed commit changed configuration")
+	}
+	core.fail = false
+	stale := Command{Action: cmd.Action, RuleSetEdit: &RuleSetEdit{Before: Rule{"tag": "a", "url": "outdated"}, After: after}}
+	if _, err := s.Plan(ctx, stale); err == nil {
+		t.Fatal("accepted an obsolete editor draft")
+	}
+	apply(t, s, cmd)
+	saved, err = manager.GetConfigDocument()
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, _ = decode(saved.Raw)
+	if hash(array(section(got, "route")["rule_set"])[0]) != hash(after) ||
+		rules(got, "route")[0]["rule_set"] != "b" || rules(got, "dns")[0]["rule_set"] != "b" {
+		t.Fatalf("incomplete edit: %s", saved.Raw)
+	}
+	if err := s.Commit(ctx, plan.Command); err == nil {
+		t.Fatal("accepted a stale commit")
+	}
+}

@@ -63,16 +63,25 @@ export const useRouteStore = defineStore('route', () => {
     }
   }
 
-  const updateRuleSet = async (tag: string, ruleSet: RuleSet) => {
+  const updateRuleSet = async (
+    original: RuleSet,
+    ruleSet: RuleSet,
+    rename: (before: RuleSet, after: RuleSet) => Promise<void>,
+  ) => {
     loading.value = true
     try {
-      await routeService.updateRuleSet(tag, ruleSet)
-      await fetchRuleSets()
-    } catch (err: any) {
-      console.error('Failed to update rule set:', err)
-      throw err
+      if (original.tag === ruleSet.tag) {
+        await routeService.updateRuleSet(original.tag, ruleSet)
+      } else {
+        await rename(original, ruleSet)
+      }
+      ruleSets.value = ruleSets.value.map((set) => (set.tag === original.tag ? ruleSet : set))
     } finally {
-      loading.value = false
+      // After a conflict, reopening the editor should show the latest version.
+      // A failed refresh must not turn an already committed edit into a failed save.
+      await fetchRuleSets().catch(() => {
+        ruleSetsLoaded.value = false
+      })
     }
   }
 

@@ -73,17 +73,23 @@ type Selection struct {
 	Start int `json:"start"`
 	Count int `json:"count"`
 }
+type RuleSetEdit struct {
+	Before Rule `json:"before"`
+	After  Rule `json:"after"`
+}
+
 type Command struct {
-	CandidateHash  string     `json:"candidate_hash,omitempty"`
-	SourceDNS      []Rule     `json:"source_dns,omitempty"`
-	DNSSelection   *Selection `json:"dns_selection,omitempty"`
-	RouteSelection *Selection `json:"route_selection,omitempty"`
-	Action         string     `json:"action"`
-	ID             string     `json:"id"`
-	Replacement    string     `json:"replacement"`
-	Group          *Group     `json:"group,omitempty"`
-	Policy         *Policy    `json:"policy,omitempty"`
-	Revision       string     `json:"revision"`
+	RuleSetEdit    *RuleSetEdit `json:"rule_set_edit,omitempty"`
+	CandidateHash  string       `json:"candidate_hash,omitempty"`
+	SourceDNS      []Rule       `json:"source_dns,omitempty"`
+	DNSSelection   *Selection   `json:"dns_selection,omitempty"`
+	RouteSelection *Selection   `json:"route_selection,omitempty"`
+	Action         string       `json:"action"`
+	ID             string       `json:"id"`
+	Replacement    string       `json:"replacement"`
+	Group          *Group       `json:"group,omitempty"`
+	Policy         *Policy      `json:"policy,omitempty"`
+	Revision       string       `json:"revision"`
 }
 
 type Plan struct {
