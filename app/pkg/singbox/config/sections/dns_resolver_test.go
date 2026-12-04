@@ -41,3 +41,31 @@ func TestPreserveImplicitDNSResolver(t *testing.T) {
 		})
 	}
 }
+
+func TestPresetResolverFallback(t *testing.T) {
+	servers := []json.RawMessage{json.RawMessage(`{"type":"local","tag":"local"}`), json.RawMessage(`{"type":"fakeip","tag":"fake"}`)}
+	for _, tc := range []struct {
+		name, resolver, want string
+		count                int
+	}{
+		{"select for multi-server preset", "null", `"local"`, 2},
+		{"single server is implicit", "null", "null", 1},
+		{"retain operator's resolver", `{"server":"local","strategy":"ipv4_only"}`, `{"server":"local","strategy":"ipv4_only"}`, 2},
+		{"replace deleted resolver", `"old"`, `"local"`, 1},
+		{"preserve resolver options", `{"server":"old","strategy":"ipv4_only","future":false}`, `{"future":false,"server":"local","strategy":"ipv4_only"}`, 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sections := map[string]json.RawMessage{"route": json.RawMessage(`{"final":"direct","default_domain_resolver":` + tc.resolver + `}`)}
+			if err := applyResolverFallback(sections, servers[:tc.count], "local"); err != nil {
+				t.Fatal(err)
+			}
+			route, err := readRawObjectSection(sections["route"], "route")
+			if err != nil || string(route["default_domain_resolver"]) != tc.want || string(route["final"]) != `"direct"` {
+				t.Fatalf("unexpected route %s: %v", sections["route"], err)
+			}
+		})
+	}
+	if err := applyResolverFallback(map[string]json.RawMessage{}, servers, "absent"); err == nil {
+		t.Fatal("accepted missing fallback")
+	}
+}

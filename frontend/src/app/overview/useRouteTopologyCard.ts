@@ -31,9 +31,7 @@ export function useRouteTopologyCard() {
   /**
    * Two diagnostics worth pulling out of the picture and into words.
    *
-   * A missing outbound is only reported by sing-box at START, and an unreachable
-   * rule is never reported at all — `sing-box check` passes on both. Someone
-   * scanning the card should not have to spot a red node to learn about them.
+   * Count missing outbounds and unreachable rules even when the core is stopped.
    */
   const unreachableCount = computed(
     () => topology.value.rules.filter((rule) => !rule.reachable).length,

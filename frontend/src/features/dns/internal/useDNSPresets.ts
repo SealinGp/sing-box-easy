@@ -196,9 +196,18 @@ export function useDNSPresets(onApplied: () => void) {
 
   const saveDNSConfig = async () => {
     if (saving.value || success.value) return
+    const preset = dnsPresets.value.find((p) => p.id === selectedPreset.value)
+    const resolver = preset?.servers[0]?.tag
+    if (!preset || !resolver) {
+      error.value = t('setup.dns.invalidPreset')
+      return
+    }
     if (
       !(await confirm({
-        message: t('workspace.presets.dnsImpact'),
+        message: [
+          t('workspace.presets.dnsImpact'),
+          t('workspace.presets.dnsResolverFallback', { resolver }),
+        ].join(' '),
         confirmLabel: t('workspace.presets.apply'),
       }))
     )
@@ -208,12 +217,6 @@ export function useDNSPresets(onApplied: () => void) {
     success.value = false
 
     try {
-      const preset = dnsPresets.value.find((p) => p.id === selectedPreset.value)
-      if (!preset) {
-        error.value = t('setup.dns.invalidPreset')
-        return
-      }
-
       const servers: DNSServerOptions[] = [...preset.servers]
 
       // 添加 hosts DNS 服务器（如果启用）
@@ -238,12 +241,12 @@ export function useDNSPresets(onApplied: () => void) {
           type: 'fakeip',
           tag: 'dns-fakeip',
           inet4_range: '198.18.0.0/15',
-          inet6_range: 'fc00::/18',
+          inet6_range: '2001:2::/48',
         })
       }
 
       // 添加规则和 final 服务器
-      switch (selectedPreset.value) {
+      switch (preset.id) {
         case 'smart':
           dnsConfig.rules = [
             {
@@ -292,7 +295,7 @@ export function useDNSPresets(onApplied: () => void) {
           { action: 'route', query_type: ['A', 'AAAA'], server: 'dns-fakeip' },
         ]
       }
-      await dnsService.updateDNS(dnsConfig)
+      await dnsService.updateDNS(dnsConfig, resolver)
       success.value = true
 
       // Notify the owning dashboard module to reload after the operation.

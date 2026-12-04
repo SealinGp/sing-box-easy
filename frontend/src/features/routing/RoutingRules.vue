@@ -33,6 +33,7 @@ const {
   matchersKey,
   activeRule,
   currentAction,
+  actionRetired,
   actionOptions,
   actionIsDefaulted,
   actionFields,
@@ -286,7 +287,14 @@ const { query, results } = useListSearch(
               class="w-full"
             />
             <p
-              v-if="actionIsDefaulted"
+              v-if="actionRetired"
+              role="alert"
+              class="mt-1 text-sm text-red-600 dark:text-red-400"
+            >
+              {{ $t('route.rules.errors.directRemoved') }}
+            </p>
+            <p
+              v-else-if="actionIsDefaulted"
               class="mt-1 text-xs text-gray-500 dark:text-gray-400"
             >
               {{ $t('route.rules.actionDefaultHint') }}
@@ -303,6 +311,7 @@ const { query, results } = useListSearch(
             state does not leak — same reason matchersKey exists above.
           -->
           <SchemaFieldsEditor
+            v-if="!actionRetired"
             :key="currentAction"
             v-model="actionRecord"
             :fields="actionFields"
@@ -328,7 +337,7 @@ const { query, results } = useListSearch(
         <Button
           :label="editingRule ? $t('common.update') : $t('common.add')"
           :loading="submitting"
-          :disabled="submitting || (currentAction === 'route' && outboundsLoading)"
+          :disabled="submitting || actionRetired || (currentAction === 'route' && outboundsLoading)"
           @click="editingRule ? submitUpdateRule() : submitAddRule()"
         />
       </template>

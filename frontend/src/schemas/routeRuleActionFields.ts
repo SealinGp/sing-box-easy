@@ -54,7 +54,14 @@ import {
   type RouteRuleActionFieldKey,
   type RouteRuleActionTypeName,
 } from './routeRuleActionInventory.generated'
-import { createSchema, isFieldFilled, type FieldCuration } from './optionSchema'
+import {
+  compareVersions,
+  createSchema,
+  isFieldFilled,
+  isRetired,
+  type FieldCuration,
+  type ResolvedField,
+} from './optionSchema'
 import { DOMAIN_STRATEGIES, NETWORK_STRATEGIES } from './vocabularies'
 
 /** Every field name across every action — so the shared map cannot hold a typo. */
@@ -185,8 +192,38 @@ const schema = createSchema<RouteRuleActionTypeName>({
   identityKeys: ['action'],
 })
 
-export const resolveRouteRuleActionFields = schema.resolveFields
-export const pruneForeignFields = schema.pruneForeignFields
+// Upstream removed the unimplemented rule action in 1.14.4. Direct outbounds remain valid.
+export function retiredRouteAction(action: string, version?: string): boolean {
+  return action === 'direct' && isRetired({ removed: '1.14.4' }, version)
+}
+
+export function resolveRouteRuleActionFields(
+  action: RouteRuleActionTypeName,
+  version?: string,
+): ResolvedField[] {
+  const fields = schema.resolveFields(action)
+  if (
+    !version ||
+    compareVersions(version, '1.14.7') < 0 ||
+    (action !== 'route' && action !== 'route-options')
+  )
+    return fields
+  return fields.map((field) =>
+    field.key === 'fallback_delay'
+      ? { ...field, kind: 'duration', control: 'text', placeholder: '300ms' }
+      : field,
+  )
+}
+export function pruneForeignFields(
+  rule: Readonly<Record<string, unknown>>,
+  action: RouteRuleActionTypeName,
+) {
+  const next = schema.pruneForeignFields(rule, action)
+  // network_type is also a match condition. The legacy direct action lists it
+  // among its dial fields, so pruning by the action inventory alone loses it.
+  if ('network_type' in rule) next.network_type = rule.network_type
+  return next
+}
 export const applyActionDefaults = schema.applyTypeDefaults
 export const isRouteRuleAction = schema.isKnownType
 
@@ -242,8 +279,7 @@ export function validateRouteRuleAction(
 
   if (action === 'route') {
     if (!isFieldFilled(rule.outbound)) return 'route.rules.errors.outboundRequired'
-    // `sing-box check` PASSES for an outbound tag that does not exist, so this
-    // is the only place it can be caught before the rule silently misroutes.
+    // Report the missing target beside the editor, including on older cores.
     if (knownOutbounds && !knownOutbounds.includes(rule.outbound as string)) {
       return 'route.rules.errors.outboundUnknown'
     }

@@ -328,7 +328,7 @@ async function inspectExit(name: string, anchor: HTMLElement) {
           {{ $t('routeFlow.live.unmatched', { n: unmatchedConnections }, unmatchedConnections) }}
         </p>
 
-        <!-- Config-level problems `sing-box check` does not report. -->
+        <!-- Diagnostics for the current configuration. -->
         <div
           v-if="!loading && (unreachableCount || missingCount)"
           class="flex flex-wrap gap-2 mb-3"

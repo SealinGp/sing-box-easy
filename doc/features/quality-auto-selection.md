@@ -2,14 +2,15 @@
 
 ## 与 sing-box URLTest 的区别
 
-已核对 sing-box v1.14.1：URLTest 通过节点发送 HTTP HEAD 请求，记录最新成功延迟，失败则删除该节点的内存测速结果。
+已核对 sing-box v1.14.7：URLTest 通过节点发送 HTTP HEAD 请求，记录最新成功延迟，失败则删除该节点的内存测速结果。
 选择时从当前节点开始遍历候选，只有新候选延迟加 tolerance 小于当前候选延迟才替换；并非历史达标率排名。
 因此 tolerance 为 200ms 时，当前 300ms、另一个节点 150ms 不会触发替换。没有有效测速结果时回退到首个支持该网络的节点。
-TCP 和 UDP 分别选择；启动时测试，活跃时按 interval 测试，超过 idle_timeout 后停止周期测试，后续使用再恢复。
+TCP 和 UDP 分别选择。Clash API 的 `now` 显示 TCP 当前成员，延迟历史按 TCP 选中的实际节点读取。
+启动时测试，活跃时按 interval 测试，超过 idle_timeout 后停止周期测试，后续使用再恢复。
 默认 interval=3m、tolerance=50ms、idle_timeout=30m。测试并发数为 10。
 
-- 选择与调度源码：https://github.com/SagerNet/sing-box/blob/v1.14.1/protocol/group/urltest.go
-- 延迟测量源码：https://github.com/SagerNet/sing-box/blob/v1.14.1/common/urltest/urltest.go
+- 选择与调度源码：https://github.com/SagerNet/sing-box/blob/v1.14.7/protocol/group/urltest.go
+- 延迟测量源码：https://github.com/SagerNet/sing-box/blob/v1.14.7/common/urltest/urltest.go
 - 配置文档：https://sing-box.sagernet.org/configuration/outbound/urltest/
 
 ## 面板内置质量自动选择

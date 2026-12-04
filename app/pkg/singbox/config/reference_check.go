@@ -8,24 +8,15 @@ import (
 	"strings"
 )
 
-// The reference check: the part of "is this config loadable" that
-// `sing-box check` leaves out.
-//
-// `sing-box check` builds the outbounds and parses the route, but it does not
-// START the router, and it is at start that sing-box resolves the tags the
-// route names. A `route.final`, a route rule or a detour naming an outbound
-// that does not exist therefore PASSES the check and kills the service when it
-// starts — "default outbound not found: Other Nodes". On a host whose init
-// system respawns, one such edit is a crash loop, and on a router that is the
-// whole network down. Operators met this exactly as described: the check said
-// fine, and only the runtime log said otherwise (#14).
+// The panel checks outbound references before invoking the installed core so
+// callers can identify the exact setting to repair. Before 1.14.5, a missing
+// route target could pass sing-box check and fail when the service started.
 //
 // So the panel resolves those references itself, at the two places every
 // config passes through:
 //
 //   - saveDocumentLocked — every write. A save is refused when it would ADD a
-//     problem. Problems that were already there do not block it, or a config
-//     with two broken references could never be repaired one edit at a time.
+//     problem. The installed core must still accept the entire candidate.
 //   - ValidateCurrentConfig — before start, restart and reload. Here ANY
 //     problem is fatal, because the core is about to fail on it anyway and
 //     "route.final names a missing outbound" is a better thing to be told than
@@ -99,7 +90,7 @@ func (e *ReferenceError) Error() string {
 		}
 	}
 	return "sing-box would refuse to start with this config: " + strings.Join(parts, "; ") +
-		". `sing-box check` does not detect this; choose an existing outbound for each setting"
+		". Choose an existing outbound for each setting."
 }
 
 func (e *ReferenceError) Is(target error) bool { return target == ErrOutboundReference }

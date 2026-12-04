@@ -5,6 +5,7 @@ import {
   applyActionDefaults,
   pruneForeignFields,
   resolveRouteRuleActionFields,
+  retiredRouteAction,
   validateRouteRuleAction,
 } from './routeRuleActionFields'
 import {
@@ -59,6 +60,29 @@ describe('actionOf', () => {
   })
 })
 
+describe('installed-core route action compatibility', () => {
+  test('only retires the legacy direct action starting with 1.14.4', () => {
+    expect(retiredRouteAction('direct', '1.14.3')).toBe(false)
+    expect(retiredRouteAction('direct', 'v1.14.4')).toBe(true)
+    expect(retiredRouteAction('direct', '1.14.7')).toBe(true)
+    expect(retiredRouteAction('direct', undefined)).toBe(false)
+    expect(retiredRouteAction('route', '1.14.7')).toBe(false)
+  })
+
+  test('route fallback_delay takes duration text on 1.14.7 and numbers on older cores', () => {
+    for (const action of ['route', 'route-options'] as const) {
+      const delay = (version: string) =>
+        resolveRouteRuleActionFields(action, version).find((f) => f.key === 'fallback_delay')
+      expect(delay('1.14.6')?.control).toBe('number')
+      expect(delay('1.14.7')).toMatchObject({
+        kind: 'duration',
+        control: 'text',
+        placeholder: '300ms',
+      })
+    }
+  })
+})
+
 describe('resolveRouteRuleActionFields', () => {
   const keysFor = (a: Parameters<typeof resolveRouteRuleActionFields>[0]) =>
     resolveRouteRuleActionFields(a).map((f) => f.key)
@@ -108,6 +132,11 @@ describe('resolveRouteRuleActionFields', () => {
 })
 
 describe('pruneForeignFields', () => {
+  test('repairing a retired direct action preserves its network matcher', () => {
+    const rule = { action: 'direct', network_type: ['wifi'], bind_interface: 'en0' }
+    expect(pruneForeignFields(rule, 'route')).toEqual({ action: 'route', network_type: ['wifi'] })
+  })
+
   // THE BUG. There was no pruning at all on the route path, so switching the
   // action shipped the previous action's fields. Against a running panel:
   //   {"action":"reject","outbound":"direct"} -> 200, outbound silently dropped

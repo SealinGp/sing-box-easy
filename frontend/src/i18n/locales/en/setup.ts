@@ -132,7 +132,7 @@ export default {
     enableFakeip: 'Enable FakeIP',
     enableFakeipDesc: 'Return fake IP addresses for DNS queries to speed up connections',
     fakeipEnabledTitle: 'FakeIP Enabled',
-    fakeipEnabledDesc: 'FakeIP will use ranges: 198.18.0.0/15 (IPv4) and fc00::/18 (IPv6)',
+    fakeipEnabledDesc: 'FakeIP will use ranges: 198.18.0.0/15 (IPv4) and 2001:2::/48 (IPv6)',
     saveContinue: 'Save & Continue',
     saved: 'Saved',
     skip: 'Skip this step',

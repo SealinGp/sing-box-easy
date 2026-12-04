@@ -63,7 +63,7 @@ export default {
       inet4Range: 'IPv4 范围',
       inet4RangePlaceholder: '198.18.0.0/15',
       inet6Range: 'IPv6 范围',
-      inet6RangePlaceholder: 'fc00::/18',
+      inet6RangePlaceholder: '2001:2::/48',
       predefinedHosts: '预定义 Hosts',
       predefinedHostsHelp: '每行一条映射：{format}。以 {hash} 开头的行和空行将被忽略。',
       hostsFilePaths: 'Hosts 文件路径',

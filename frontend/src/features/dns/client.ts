@@ -18,8 +18,14 @@ export class DNSService {
     return response.data
   }
 
-  async updateDNS(dns: DNS): Promise<BasicResponse<{ message: string }>> {
-    const response = await this.api.put<BasicResponse<{ message: string }>>('/dns', dns)
+  async updateDNS(
+    dns: DNS,
+    resolverFallback?: string,
+  ): Promise<BasicResponse<{ message: string }>> {
+    const path = resolverFallback
+      ? '/dns?resolver_fallback=' + encodeURIComponent(resolverFallback)
+      : '/dns'
+    const response = await this.api.put<BasicResponse<{ message: string }>>(path, dns)
     return response.data
   }
 

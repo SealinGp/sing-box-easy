@@ -15,7 +15,7 @@ func (h *Handler) GetDNS(ctx context.Context, c *app.RequestContext) {
 }
 
 func (h *Handler) UpdateDNS(ctx context.Context, c *app.RequestContext) {
-	result, err := h.configuration().UpdateDNS(ctx, c.Request.Body())
+	result, err := h.configuration().UpdateDNS(ctx, c.Request.Body(), c.Query("resolver_fallback"))
 	if err != nil {
 		respondOperationError(ctx, c, err)
 		return

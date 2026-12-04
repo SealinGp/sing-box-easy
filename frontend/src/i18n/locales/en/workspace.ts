@@ -47,8 +47,9 @@ export default {
     inbounds: 'Inbound presets',
     routes: 'Routing presets',
     ruleSets: 'Rule-set presets',
-    dnsImpact:
-      'This replaces DNS servers, rules and global DNS settings. Review the preset before applying.',
+    dnsImpact: 'This replaces DNS servers, rules and global DNS settings.',
+    dnsResolverFallback:
+      'If the default domain resolver is missing or ambiguous, it will use {resolver}.',
     routesImpact:
       'This replaces route rules and the final outbound. Other route settings remain in place.',
     inboundsImpact:

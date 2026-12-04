@@ -3,9 +3,8 @@
  * App-wide dialog for a config the panel's pre-check refused: a setting names
  * an outbound that does not exist, or a group with no members.
  *
- * `sing-box check` passes such a config and the core then fails to start on
- * it, so the panel checks first (backend: reference_check.go) and this is
- * where the operator is told. Each problem is listed in their terms, grouped
+ * The pre-check in reference_check.go supplies paths on every supported core.
+ * Each problem is listed in the operator's terms, grouped
  * by the page that fixes it, with a button that goes there — the fix is never
  * on the page that triggered the error.
  *

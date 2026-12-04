@@ -22,13 +22,13 @@ func (h *Service) GetDNS(ctx context.Context) (any, error) {
 	return dns, nil
 }
 
-func (h *Service) UpdateDNS(ctx context.Context, body []byte) (any, error) {
+func (h *Service) UpdateDNS(ctx context.Context, body []byte, resolverFallback string) (any, error) {
 	var err error
 
 	if err := requireJSONObject(body); err != nil {
 		return nil, fault.New(fault.Input, "invalid DNS configuration: "+err.Error())
 	}
-	err = h.updateDNSDocument(ctx, func(dns map[string]stdjson.RawMessage) error {
+	err = h.updateDNSWithResolver(ctx, resolverFallback, func(dns map[string]stdjson.RawMessage) error {
 		clear(dns)
 		return stdjson.Unmarshal(body, &dns)
 	})
@@ -386,6 +386,14 @@ func (h *Service) updateDNSDocument(
 	ctx context.Context,
 	update func(map[string]stdjson.RawMessage) error,
 ) error {
+	return h.updateDNSWithResolver(ctx, "", update)
+}
+
+func (h *Service) updateDNSWithResolver(
+	ctx context.Context,
+	resolverFallback string,
+	update func(map[string]stdjson.RawMessage) error,
+) error {
 	return h.configManager.UpdateConfigSections(ctx, func(sections map[string]stdjson.RawMessage) error {
 		dns := map[string]stdjson.RawMessage{}
 		raw := sections["dns"]
@@ -398,8 +406,14 @@ func (h *Service) updateDNSDocument(
 		if err := update(dns); err != nil {
 			return err
 		}
-		if err := preserveImplicitDNSResolver(sections, previousServers, rawList(dns, "servers")); err != nil {
+		servers := rawList(dns, "servers")
+		if err := preserveImplicitDNSResolver(sections, previousServers, servers); err != nil {
 			return err
+		}
+		if resolverFallback != "" {
+			if err := applyResolverFallback(sections, servers, resolverFallback); err != nil {
+				return err
+			}
 		}
 		encoded, err := stdjson.Marshal(dns)
 		if err != nil {

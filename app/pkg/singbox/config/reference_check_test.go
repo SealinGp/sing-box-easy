@@ -115,7 +115,7 @@ func TestReferenceErrorNamesEachSettingAndIsRecognisable(t *testing.T) {
 	if !errors.As(err, &reference) || len(reference.Problems) != 2 {
 		t.Fatalf("errors.As lost the problems: %#v", err)
 	}
-	for _, want := range []string{"route.final", `"Other Nodes"`, "route.rules[3]", "no members", "sing-box check"} {
+	for _, want := range []string{"route.final", `"Other Nodes"`, "route.rules[3]", "no members", "existing outbound"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("message %q does not mention %s", err.Error(), want)
 		}
@@ -156,8 +156,7 @@ func dropOutbound(tag string) func(*SingBoxConfig) error {
 }
 
 // Issue #14: the fallback group is dropped because it matches no nodes while
-// route.final still names it. The fake core here accepts everything, exactly as
-// the real `sing-box check` accepts this config.
+// route.final still names it. A permissive core verifies that the panel itself catches it.
 func TestSaveRefusesToStrandRouteFinal(t *testing.T) {
 	manager, configPath := newReferenceManager(t, fallbackFinalConfig)
 

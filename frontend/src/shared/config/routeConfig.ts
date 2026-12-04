@@ -42,7 +42,7 @@ export interface RouteRule {
   override_address?: string
   override_port?: number
   network_strategy?: string
-  fallback_delay?: string
+  fallback_delay?: number | string
   udp_disable_domain_unmapping?: boolean
   udp_connect?: boolean
   udp_timeout?: string

@@ -131,7 +131,7 @@ describe('applyTypeDefaults', () => {
   test('seeds fakeip ranges, which are useless when empty', () => {
     const next = applyTypeDefaults({ tag: 'f' }, 'fakeip')
     expect(next.inet4_range).toBe('198.18.0.0/15')
-    expect(next.inet6_range).toBe('fc00::/18')
+    expect(next.inet6_range).toBe('2001:2::/48')
   })
 
   test('never overwrites a value already set', () => {

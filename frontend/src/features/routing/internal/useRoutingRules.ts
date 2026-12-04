@@ -10,6 +10,7 @@ import {
   applyActionDefaults,
   pruneForeignFields,
   resolveRouteRuleActionFields,
+  retiredRouteAction,
   validateRouteRuleAction,
   isTerminalAction,
   type RouteRuleActionTypeName,
@@ -21,7 +22,10 @@ import { getCoreInfo } from '../../../shared/config/readCoreInfo'
 import { useDragReorder } from '../../../shared/ui/useDragReorder'
 import { routeRuleOutcome } from '../../../shared/config/rules/routeRulePresentation'
 
+import { useSingBoxVersion } from '../../../shared/system/useSingBoxVersion'
+
 export function useRoutingRules() {
+  const { singBoxVersion } = useSingBoxVersion()
   const toast = useToast()
   const { t } = useI18n()
   const snapshot = configSnapshot(() => t('nav.stalePage'))
@@ -185,7 +189,9 @@ export function useRoutingRules() {
   }
 
   const actionOptions = computed(() =>
-    ROUTE_RULE_ACTION_TYPE_NAMES.map((value) => ({
+    ROUTE_RULE_ACTION_TYPE_NAMES.filter(
+      (value) => value === currentAction.value || !retiredRouteAction(value, singBoxVersion.value),
+    ).map((value) => ({
       value,
       label: ACTION_LABEL_KEYS[value] ? t(ACTION_LABEL_KEYS[value]!) : value,
     })),
@@ -234,7 +240,12 @@ export function useRoutingRules() {
    * that one must NOT persist the default, so a rule that omitted `action` keeps
    * omitting it and `actionIsDefaulted` stays true.
    */
-  const actionFields = computed(() => resolveRouteRuleActionFields(currentAction.value))
+  const actionRetired = computed(() =>
+    retiredRouteAction(currentAction.value, singBoxVersion.value),
+  )
+  const actionFields = computed(() =>
+    resolveRouteRuleActionFields(currentAction.value, singBoxVersion.value),
+  )
 
   /**
    * The rule as a plain record, for the schema editor.
@@ -268,6 +279,7 @@ export function useRoutingRules() {
    * matchers — and `type`/`mode`/`rules` on a logical rule — survive untouched.
    */
   function changeAction(action: RouteRuleActionTypeName) {
+    if (retiredRouteAction(action, singBoxVersion.value)) return
     const pruned = pruneForeignFields(activeRule.value as Record<string, unknown>, action)
     activeRule.value = applyActionDefaults(pruned, action) as RouteRule
   }
@@ -284,7 +296,7 @@ export function useRoutingRules() {
   const flowContinues = computed(() => !isTerminalAction(currentAction.value))
 
   /**
-   * Tags a rule may route to, for the validation `sing-box check` skips.
+   * Tags the editor can offer for a routing target.
    * Endpoints count: `"outbound": "tparts-endpoint"` naming a wireguard endpoint
    * is a working rule, and leaving them out rejected it as unknown on save.
    */
@@ -328,14 +340,12 @@ export function useRoutingRules() {
   }
 
   /**
-   * Constraints sing-box enforces while decoding or starting, which surface as an
-   * opaque upstream string — or, for an outbound tag that does not exist, not at
-   * all: `sing-box check` PASSES for that one, so the client is the only place it
-   * can be caught.
+   * Validate locally before passing the draft to the installed core.
    *
    * Returns false and shows the reason when the rule cannot be saved.
    */
   function guardAction(rule: RouteRule): boolean {
+    if (retiredRouteAction(rule.action ?? 'route', singBoxVersion.value)) return false
     if (outboundsLoading.value && (rule.action || 'route') === 'route') return false
     const invalid = validateRouteRuleAction(
       rule as Record<string, unknown>,
@@ -443,6 +453,7 @@ export function useRoutingRules() {
     matchersKey,
     activeRule,
     currentAction,
+    actionRetired,
     actionOptions,
     actionIsDefaulted,
     actionFields,

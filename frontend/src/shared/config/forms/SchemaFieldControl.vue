@@ -398,7 +398,11 @@ function onNumber(raw: string | number) {
 
   <Input
     v-else
-    :modelValue="(value as string | undefined) ?? ''"
+    :modelValue="
+      field.kind === 'duration' && typeof value === 'number'
+        ? `${value}ns`
+        : ((value as string | undefined) ?? '')
+    "
     :type="field.control === 'password' ? 'password' : 'text'"
     :placeholder="field.placeholder ?? (field.kind === 'duration' ? '5m' : undefined)"
     :disabled="disabled"

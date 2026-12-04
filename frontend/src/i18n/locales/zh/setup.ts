@@ -130,7 +130,7 @@ export default {
     enableFakeip: '启用 FakeIP',
     enableFakeipDesc: '为 DNS 查询返回虚假 IP 地址以加快连接',
     fakeipEnabledTitle: 'FakeIP 已启用',
-    fakeipEnabledDesc: 'FakeIP 将使用以下地址段：198.18.0.0/15（IPv4）和 fc00::/18（IPv6）',
+    fakeipEnabledDesc: 'FakeIP 将使用以下地址段：198.18.0.0/15（IPv4）和 2001:2::/48（IPv6）',
     saveContinue: '保存并继续',
     saved: '已保存',
     skip: '跳过此步骤',

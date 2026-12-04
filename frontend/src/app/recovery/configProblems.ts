@@ -1,9 +1,7 @@
 /**
  * The frontend half of the config pre-check (backend: reference_check.go).
  *
- * `sing-box check` passes a config whose `route.final`, route rule or detour
- * names an outbound that does not exist, and the core then fails to START on
- * it. The panel checks those references itself and, when one is broken,
+ * The panel checks outbound references before invoking the installed core and
  * answers with `code: ConfigError` and a body describing each problem. This
  * module reads that body and says where each problem is fixed.
  */

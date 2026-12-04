@@ -10,6 +10,17 @@ actually accept.
 
 ---
 
+### Compatibility through sing-box 1.14.7
+
+The Go option inventory reflects the pinned 1.12.12 library. Keep raw JSON through section edits and validate the complete candidate with the installed binary. Patch releases within 1.14 change which inputs that binary accepts.
+
+| First release | Panel behavior | Upstream evidence |
+|---|---|---|
+| 1.14.4 | Withhold the retired `direct` route action on newer cores. Show existing rules for repair. To route directly, use `action: "route"` with a configured direct outbound. | [Removed action](https://github.com/SagerNet/sing-box/commit/b6fc3a486) |
+| 1.14.4 | Use the upstream IPv6 example `2001:2::/48` for newly configured FakeIP servers. Previously configured ranges remain valid. | [FakeIP examples](https://github.com/SagerNet/sing-box/commit/269d71073) |
+| 1.14.5 | The core checks route targets and DNS server references during box construction. Keep panel diagnostics for older cores and for precise field paths. When a DNS preset replaces transports, retain a valid default resolver or use the preset’s advertised fallback. | [Outbound validation](https://github.com/SagerNet/sing-box/commit/9e0a6a393) and [DNS validation](https://github.com/SagerNet/sing-box/commit/4d6bcb1a5) |
+| 1.14.7 | Accept a duration such as `300ms` for `route` and `route-options` fallback delay. Preserve a legacy numeric value in nanoseconds on unrelated edits. Earlier cores in the 1.14 line take a number. | [Duration decoder](https://github.com/SagerNet/sing-box/commit/cb61eae75) |
+
 ## 1. The problem
 
 sing-box options are polymorphic: a `type` string selects a struct, and the rest

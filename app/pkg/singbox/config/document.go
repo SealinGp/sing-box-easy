@@ -161,10 +161,7 @@ func (m *Manager) validateDocumentLocked(ctx context.Context, document ConfigDoc
 		return err
 	}
 	document = validated
-	// The panel's own pre-check, BEFORE the core is asked — the core would pass
-	// what this catches (see reference_check.go). An explicit "validate" is a
-	// question about this document as a whole, so every problem is reported,
-	// not only the ones a save would add.
+	// Report all references with their config paths before invoking the core.
 	if problems := CheckReferences(document.Raw); len(problems) > 0 {
 		return &ValidationError{Stage: ValidationStagePanelGuard, Err: &ReferenceError{Problems: problems}}
 	}
@@ -212,9 +209,8 @@ func (m *Manager) saveDocumentLocked(ctx context.Context, document ConfigDocumen
 		return err
 	}
 	document = validated
-	// The panel's own pre-check, BEFORE the core is asked. A save is refused
-	// only for problems it would ADD, so a config with several broken
-	// references can still be repaired one edit at a time.
+	// The panel guard reports newly introduced problems. The installed core
+	// then validates the entire candidate, including pre-existing references.
 	if err := m.guardNewReferences(document.Raw); err != nil {
 		return err
 	}

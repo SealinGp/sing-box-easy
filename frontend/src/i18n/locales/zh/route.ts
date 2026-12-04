@@ -60,8 +60,8 @@ export default {
     },
     errors: {
       outboundRequired: 'route \u52a8\u4f5c\u5fc5\u987b\u6307\u5b9a\u4e00\u4e2a\u51fa\u7ad9\u3002',
-      outboundUnknown:
-        '\u4e0d\u5b58\u5728\u8be5\u6807\u7b7e\u7684\u51fa\u7ad9\u3002sing-box check \u4e0d\u4f1a\u53d1\u73b0\u3002',
+      outboundUnknown: '该出站标签不存在。',
+      directRemoved: '当前内核已移除 direct 路由动作。请选择「路由」和一个直连出站。',
       routeOptionsEmpty:
         'route-options \u52a8\u4f5c\u81f3\u5c11\u8981\u8bbe\u7f6e\u4e00\u9879 \u2014\u2014 sing-box \u4f1a\u62d2\u7edd\u7a7a\u52a8\u4f5c\u3002',
       tlsFragmentExclusive: 'TLS Fragment \u4e0e TLS Record Fragment \u4e92\u65a5\u3002',

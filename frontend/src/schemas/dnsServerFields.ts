@@ -127,7 +127,7 @@ const BY_TYPE: {
       default: '198.18.0.0/15',
       placeholder: '198.18.0.0/15',
     },
-    inet6_range: { tier: 'core', order: 20, default: 'fc00::/18', placeholder: 'fc00::/18' },
+    inet6_range: { tier: 'core', order: 20, default: '2001:2::/48', placeholder: '2001:2::/48' },
   },
 
   dhcp: {

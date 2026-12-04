@@ -63,7 +63,7 @@ export default {
       inet4Range: 'IPv4 Range',
       inet4RangePlaceholder: '198.18.0.0/15',
       inet6Range: 'IPv6 Range',
-      inet6RangePlaceholder: 'fc00::/18',
+      inet6RangePlaceholder: '2001:2::/48',
       predefinedHosts: 'Predefined Hosts',
       predefinedHostsHelp:
         'One mapping per line: {format}. Lines starting with {hash} and blank lines are ignored.',

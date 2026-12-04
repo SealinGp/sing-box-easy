@@ -63,7 +63,9 @@ export default {
     },
     errors: {
       outboundRequired: 'A route action needs an outbound to route to.',
-      outboundUnknown: 'No outbound with that tag exists. sing-box check does not catch this.',
+      outboundUnknown: 'No outbound with that tag exists.',
+      directRemoved:
+        'This core has removed the direct rule action. Choose Route and select a direct outbound.',
       routeOptionsEmpty:
         'A route-options action must set at least one option \u2014 sing-box rejects an empty one.',
       tlsFragmentExclusive: 'TLS Fragment and TLS Record Fragment are mutually exclusive.',
