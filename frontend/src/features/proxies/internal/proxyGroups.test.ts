@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { displayName } from '../shared/outboundName'
+import { displayName } from '../../../shared/outboundName'
 import {
   columnCount,
   dealIntoColumns,
@@ -11,7 +11,7 @@ import {
   withGroupDelays,
   withNodeDelay,
 } from './proxyGroups'
-import type { RuntimeGroup, RuntimeMember } from '../types/runtime'
+import type { RuntimeGroup, RuntimeMember } from '../model'
 
 const member = (name: string, delay: number, group = false): RuntimeMember => ({
   name,

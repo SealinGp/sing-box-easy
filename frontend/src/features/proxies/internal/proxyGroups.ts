@@ -1,10 +1,10 @@
-import { displayName } from '../shared/outboundName'
+import { displayName } from '../../../shared/outboundName'
 /**
  * Pure helpers for the runtime Proxies page. Kept out of the `.vue` files so
  * the rules that are easy to get subtly wrong — what counts as "slow", what a
  * tag's readable part is, where an untested node sorts — are tested directly.
  */
-import type { RuntimeGroup, RuntimeMember } from '../types/runtime'
+import type { RuntimeGroup, RuntimeMember } from '../model'
 
 export type LatencyTier = 'good' | 'fair' | 'poor' | 'none'
 

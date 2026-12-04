@@ -1,9 +1,9 @@
-import { useWorkspaceActive } from '../shared/ui/workspaceContext'
+import { useWorkspaceActive } from '../../../shared/ui/workspaceContext'
 import { onBeforeUnmount, ref, shallowRef, watch, type Ref } from 'vue'
-import { runtimeService } from '../services'
-import { apiErrorMessage } from '../utils/apiErrorMessage'
-import { withGroupDelays, withNodeDelay } from '../utils/proxyGroups'
-import type { RuntimeProxies } from '../types/runtime'
+import { runtimeService } from '../client'
+import { apiErrorMessage } from '../../../utils/apiErrorMessage'
+import { withGroupDelays, withNodeDelay } from './proxyGroups'
+import type { RuntimeProxies } from '../model'
 
 /**
  * A urltest group re-elects its node on its own schedule, so the page would

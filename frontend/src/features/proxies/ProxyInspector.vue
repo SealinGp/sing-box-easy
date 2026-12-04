@@ -1,21 +1,22 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Dialog from '../volt/Dialog.vue'
-import { inspectorMembers } from '../utils/inspectorMembers'
-import Button from './Button.vue'
+import Dialog from '../../volt/Dialog.vue'
+import { inspectorMembers } from './internal/inspectorMembers'
+import Button from '../../components/Button.vue'
 import ProxyGroupCard from './ProxyGroupCard.vue'
-import SaveFeedback from './SaveFeedback.vue'
-import SubscriptionSource from '../features/subscriptions/SubscriptionSource.vue'
-import ProxyNodeHistory from './ProxyNodeHistory.vue'
-import type { Outbound } from '../types/api'
-import { useRuntimeProxies } from '../composables/useRuntimeProxies'
-import { useServiceStore } from '../stores/service'
-import { useNodeQualityStore } from '../stores/nodeQuality'
-import { displayName } from '../shared/outboundName'
-import { apiErrorMessage } from '../utils/apiErrorMessage'
+import SaveFeedback from '../../components/SaveFeedback.vue'
+import { useRuntimeProxies } from './internal/useRuntimeProxies'
+import { displayName } from '../../shared/outboundName'
+import { apiErrorMessage } from '../../utils/apiErrorMessage'
 
-const props = defineProps<{ name: string; outbound?: Outbound; external?: boolean }>()
+import { useProxyContext } from './context'
+
+const props = defineProps<{
+  name: string
+  outbound?: { type: string; server?: unknown; server_port?: unknown }
+  external?: boolean
+}>()
 const { t } = useI18n()
 const trigger = ref<HTMLButtonElement>()
 
@@ -36,9 +37,12 @@ watch(
     message.value = ''
   },
 )
-const service = useServiceStore()
-const quality = useNodeQualityStore()
-const running = computed(() => service.status?.status === 'running')
+const {
+  running,
+  loadQuality,
+  nodeHistory: ProxyNodeHistory,
+  subscriptionSource: SubscriptionSource,
+} = useProxyContext()
 const enabled = computed(() => visible.value && running.value)
 const {
   view,
@@ -80,7 +84,7 @@ function opened() {
   actionError.value = ''
   message.value = ''
   visible.value = true
-  if (!quality.ready) void quality.load()
+  loadQuality(true)
 }
 async function run(action: () => Promise<void>, fallback: string, success = '') {
   const generation = actionGeneration

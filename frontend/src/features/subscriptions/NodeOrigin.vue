@@ -1,12 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { subscriptionService } from '../features/subscriptions/client'
-import {
-  nodeNameWithoutSubscription,
-  nodeSubscriptionId,
-} from '../features/subscriptions/nodeSubscription'
-import { FOCUS_PAGES, focusLink } from '../utils/focusTarget'
+import { subscriptionService } from './client'
+import { nodeNameWithoutSubscription, nodeSubscriptionId } from './nodeSubscription'
+import { FOCUS_PAGES, focusLink } from '../../utils/focusTarget'
 
 const props = defineProps<{ name: string }>()
 const id = computed(() => nodeSubscriptionId(props.name))

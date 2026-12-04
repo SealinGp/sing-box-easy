@@ -14,7 +14,6 @@ import { RouteService } from './route'
 import { ServiceControlService } from './service'
 import { SettingsService } from './settings'
 import { GitHubAuthService } from './githubauth'
-import { RuntimeService } from './runtime'
 import { SystemService } from './system'
 import { TemplateService } from './template'
 import { UserService } from './user'
@@ -36,7 +35,6 @@ export { RouteService } from './route'
 export { ServiceControlService } from './service'
 export { SettingsService } from './settings'
 export { GitHubAuthService } from './githubauth'
-export { RuntimeService } from './runtime'
 export { SystemService } from './system'
 export { TemplateService } from './template'
 export { UserService } from './user'
@@ -54,7 +52,6 @@ export const nodeRulesService = new NodeRulesService(apiService)
 export const nodesService = new NodesService(apiService)
 export const outboundService = new OutboundService(apiService)
 export const routeService = new RouteService(apiService)
-export const runtimeService = new RuntimeService(apiService)
 export const serviceControlService = new ServiceControlService(apiService)
 export const settingsService = new SettingsService(apiService)
 export const githubAuthService = new GitHubAuthService(apiService)

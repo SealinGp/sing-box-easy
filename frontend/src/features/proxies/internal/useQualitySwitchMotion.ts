@@ -1,6 +1,6 @@
 import { computed, nextTick, onScopeDispose, watch, type Ref } from 'vue'
-import type { RuntimeGroup, RuntimeMember } from '../types/runtime'
-import type { MemberSort } from '../utils/proxyGroups'
+import type { RuntimeGroup, RuntimeMember } from '../model'
+import type { MemberSort } from './proxyGroups'
 
 /** Keep previous selections in their displayed order when the quality selector promotes a node. */
 export function useQualitySwitchMotion(

@@ -20,7 +20,7 @@ const router = createRouter({
     {
       path: '/dashboard/proxies',
       name: 'DashboardProxies',
-      component: () => import('../views/dashboard/Proxies.vue'),
+      component: () => import('../app/ProxiesRoute.vue'),
     },
     {
       path: '/dashboard/outbounds/subscriptions',
@@ -32,7 +32,7 @@ const router = createRouter({
     {
       path: '/dashboard/settings',
       name: 'DashboardSettings',
-      component: () => import('../components/NodeQualitySettingsCard.vue'),
+      component: () => import('../features/node-quality/NodeQualitySettingsCard.vue'),
     },
     ...[
       ['log', 'DashboardLog'],

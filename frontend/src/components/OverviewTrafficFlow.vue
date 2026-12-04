@@ -15,7 +15,7 @@ import ConnectionsFlow from '../features/connections/ConnectionsFlow.vue'
 import FilterResultsReveal from './FilterResultsReveal.vue'
 import ConnectionSourcePicker from '../features/connections/ConnectionSourcePicker.vue'
 import ConnectionScrollArea from '../features/connections/ConnectionScrollArea.vue'
-import ProxyInspector from './ProxyInspector.vue'
+import ProxyInspector from '../features/proxies/ProxyInspector.vue'
 import Popover from '../volt/Popover.vue'
 import RouteTopologyCard from './RouteTopologyCard.vue'
 

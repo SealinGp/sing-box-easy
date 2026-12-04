@@ -24,6 +24,26 @@ const prototypeEntries = new Set([
 // Shrink these lists as the remaining controls and helpers acquire owners.
 // They describe the pilot's existing dependencies, keeping new legacy imports visible in review.
 const legacyDependencies: Record<string, Set<string>> = {
+  proxies: new Set([
+    'components/Button.vue',
+    'components/FieldHelp.vue',
+    'components/Input.vue',
+    'components/SaveFeedback.vue',
+    'components/TooltipTarget.vue',
+    'composables/useFocusTarget.ts',
+    'composables/useNotify.ts',
+    'utils/apiErrorMessage.ts',
+    'utils/focusTarget.ts',
+    'volt/Dialog.vue',
+    'volt/Popover.vue',
+  ]),
+  'node-quality': new Set([
+    'components/Button.vue',
+    'components/FieldHelp.vue',
+    'components/Input.vue',
+    'utils/apiErrorMessage.ts',
+    'volt/Popover.vue',
+  ]),
   subscriptions: new Set([
     'components/Button.vue',
     'components/CardActions.vue',

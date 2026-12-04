@@ -46,7 +46,7 @@ const NodeRules = () =>
   import(/* webpackChunkName: "node-rules" */ '../views/dashboard/NodeRules.vue')
 const Config = () => import(/* webpackChunkName: "config" */ '../views/dashboard/Config.vue')
 const Logs = () => import(/* webpackChunkName: "logs" */ '../views/dashboard/Logs.vue')
-const Proxies = () => import(/* webpackChunkName: "proxies" */ '../views/dashboard/Proxies.vue')
+const Proxies = () => import(/* webpackChunkName: "proxies" */ '../app/ProxiesRoute.vue')
 const Connections = () =>
   import(/* webpackChunkName: "connections" */ '../app/ConnectionsRoute.vue')
 const Users = () => import(/* webpackChunkName: "users" */ '../views/dashboard/Users.vue')

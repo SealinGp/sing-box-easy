@@ -1,6 +1,6 @@
-import type { RuntimeGroup, RuntimeProxies } from '../types/runtime'
-import type { NodeQualityRules } from '../utils/nodeQuality'
-import { nodeDelayPoints } from '../utils/nodeDelayHistory'
+import type { RuntimeGroup, RuntimeProxies } from '../features/proxies/model'
+import type { NodeQualityRules } from '../features/node-quality/rules'
+import { nodeDelayPoints } from '../features/node-quality/history'
 
 function demoCandidates(group: RuntimeGroup, rules: NodeQualityRules, now: number) {
   return group.members.flatMap((member) => {

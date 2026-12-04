@@ -1,17 +1,13 @@
 <script setup lang="ts">
-import { useWorkspaceDraft } from '../shared/ui/workspaceContext'
+import { useWorkspaceDraft } from '../../shared/ui/workspaceContext'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useNodeQualityStore } from '../stores/nodeQuality'
-import {
-  DEFAULT_NODE_QUALITY,
-  NODE_QUALITY_WATERMARKS,
-  nodeQualityErrors,
-} from '../utils/nodeQuality'
-import { apiErrorMessage } from '../utils/apiErrorMessage'
-import Input from './Input.vue'
-import Button from './Button.vue'
-import FieldHelp from './FieldHelp.vue'
+import { useNodeQualityStore } from './store'
+import { DEFAULT_NODE_QUALITY, NODE_QUALITY_WATERMARKS, nodeQualityErrors } from './rules'
+import { apiErrorMessage } from '../../utils/apiErrorMessage'
+import Input from '../../components/Input.vue'
+import Button from '../../components/Button.vue'
+import FieldHelp from '../../components/FieldHelp.vue'
 
 const { t } = useI18n()
 const store = useNodeQualityStore()

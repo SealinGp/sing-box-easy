@@ -3,28 +3,24 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { XMarkIcon } from '@heroicons/vue/24/outline'
 import { RouterLink } from 'vue-router'
-import NodeQualityBadge from './NodeQualityBadge.vue'
-import SubscriptionQualityCell from '../features/subscriptions/SubscriptionQualityCell.vue'
-import { useNodeQualityStore } from '../stores/nodeQuality'
-import Popover from '../volt/Popover.vue'
-import ProbeTrendChart from '../shared/ui/probe/ProbeTrendChart.vue'
-import { displayName } from '../shared/outboundName'
-import { nodeDelayPoints, nodeProbeSource } from '../utils/nodeDelayHistory'
-import type { NodeDelaySample } from '../shared/nodeDelay'
-import { runtimeService } from '../services'
-import { subscriptionService } from '../features/subscriptions/client'
-import { subProbeService } from '../features/subscriptions/probeClient'
-import type { Subscription } from '../features/subscriptions/model'
-import type { ProbePoint } from '../features/subscriptions/subprobe'
-import { apiErrorMessage } from '../utils/apiErrorMessage'
-import {
-  nodeNameWithoutSubscription,
-  nodeSubscriptionId,
-} from '../features/subscriptions/nodeSubscription'
-import { FOCUS_PAGES, focusLink } from '../utils/focusTarget'
-import { useNodeQuality } from '../composables/useNodeQuality'
+import NodeQualityBadge from './internal/NodeQualityBadge.vue'
+import { useNodeQualityStore } from './store'
+import Popover from '../../volt/Popover.vue'
+import ProbeTrendChart from '../../shared/ui/probe/ProbeTrendChart.vue'
+import { displayName } from '../../shared/outboundName'
+import { nodeDelayPoints, nodeProbeSource } from './history'
+import type { NodeDelaySample } from '../../shared/nodeDelay'
+import { apiErrorMessage } from '../../utils/apiErrorMessage'
+import { nodeQualityClient } from './client'
+import { useNodeQuality } from './internal/useNodeQuality'
 
-const props = defineProps<{ name: string; history?: NodeDelaySample[] }>()
+const props = defineProps<{
+  name: string
+  heading: string
+  history?: NodeDelaySample[]
+  detailOpen: boolean
+}>()
+const emit = defineEmits<{ refresh: []; closed: [] }>()
 const { t, locale } = useI18n()
 
 // Popover state and async request identity.
@@ -47,54 +43,15 @@ const recent = computed(() =>
     .sort((a, b) => Date.parse(b.time) - Date.parse(a.time)),
 )
 
-// The subscription owning this node, and its aggregate quality.
-const subscriptionId = computed(() => nodeSubscriptionId(props.name))
-const subscription = ref<Subscription | null>(null)
-const subscriptionName = computed(() => subscription.value?.name ?? '')
-const subscriptionPoint = ref<ProbePoint>()
-const subscriptionQualityOpen = ref(false)
-const subscriptionLoading = ref(false)
-const subscriptionError = ref(false)
-
-async function loadSubscription(current = generation) {
-  const id = subscriptionId.value
-  if (!id || subscriptionName.value) return
-
-  subscriptionLoading.value = true
-  subscriptionError.value = false
-  try {
-    const { data } = await subscriptionService.getSubscriptionByID(id)
-    if (current === generation) subscription.value = data
-  } catch {
-    if (current === generation) subscriptionError.value = true
-  } finally {
-    if (current === generation) subscriptionLoading.value = false
-  }
-}
-
-async function loadSubscriptionQuality(current = generation) {
-  const id = subscriptionId.value
-  if (!id) return
-
-  try {
-    const { data } = await subProbeService.getStatus()
-    if (current === generation) subscriptionPoint.value = data.latest?.[id]
-  } catch {
-    // Missing quality data stays unknown; the shared cell can still open history.
-    if (current === generation) subscriptionPoint.value = undefined
-  }
-}
-
 // Opening and refreshing the node panel also refreshes its subscription summary.
 async function load() {
   const current = ++generation
-  void loadSubscription(current)
-  void loadSubscriptionQuality(current)
+  emit('refresh')
   loading.value = true
   error.value = ''
 
   try {
-    const { data } = await runtimeService.getNodeHistory(props.name)
+    const { data } = await nodeQualityClient.getNodeHistory(props.name)
     if (current === generation) stored.value = data.points
   } catch (err) {
     if (current === generation) error.value = apiErrorMessage(err, t('proxies.loadFailed'))
@@ -107,11 +64,15 @@ function toggle(event: Event) {
   panel.value?.toggle(event)
 }
 
+function dismiss() {
+  panel.value?.hide()
+}
+
 function close() {
   open.value = false
   generation++
   loading.value = false
-  subscriptionLoading.value = false
+  emit('closed')
 }
 
 // Discard stale data and responses when the represented node changes.
@@ -120,11 +81,6 @@ watch(
   () => {
     generation++
     stored.value = null
-    subscription.value = null
-    subscriptionPoint.value = undefined
-    subscriptionQualityOpen.value = false
-    subscriptionError.value = false
-    subscriptionLoading.value = false
     if (open.value) void load()
   },
 )
@@ -157,7 +113,7 @@ watch(
     <Popover
       ref="panel"
       interaction="menu"
-      :dismissable="!subscriptionQualityOpen"
+      :dismissable="!detailOpen"
       :aria-label="label"
       panel-class="w-[32rem]"
       @show="
@@ -175,43 +131,12 @@ watch(
               {{ t('proxies.quality.title') }}
             </h3>
             <p class="mt-1 select-text break-all text-xs leading-relaxed text-text-secondary">
-              {{ nodeNameWithoutSubscription(name) }}
+              {{ heading }}
             </p>
-            <div
-              v-if="subscriptionId"
-              class="mt-1.5 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 text-xs"
-              :aria-busy="subscriptionLoading"
-            >
-              <span class="text-text-secondary">{{ t('proxies.quality.subscription') }}</span>
-              <RouterLink
-                :to="focusLink(FOCUS_PAGES.subscriptions, subscriptionId)"
-                class="break-all rounded-control text-primary-600 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-primary-500 dark:text-primary-400"
-                @click="panel?.hide()"
-              >
-                {{ subscriptionName || subscriptionId }}
-              </RouterLink>
-              <SubscriptionQualityCell
-                v-if="subscription"
-                :subscription="subscription"
-                :point="subscriptionPoint"
-                size="small"
-                @update:detail-visible="subscriptionQualityOpen = $event"
-                @refresh="loadSubscriptionQuality()"
-              />
-              <span
-                v-if="subscriptionError"
-                class="text-text-secondary"
-              >
-                {{ t('proxies.quality.subscriptionLoadFailed') }}
-                <button
-                  type="button"
-                  class="rounded-control underline focus-visible:outline-2 focus-visible:outline-primary-500"
-                  @click="loadSubscription()"
-                >
-                  {{ t('proxies.retry') }}
-                </button>
-              </span>
-            </div>
+            <slot
+              name="origin"
+              :dismiss="dismiss"
+            />
           </div>
           <button
             type="button"

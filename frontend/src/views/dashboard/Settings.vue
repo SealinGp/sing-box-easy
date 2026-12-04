@@ -10,7 +10,7 @@ import CoreSettingsCard from '../../components/CoreSettingsCard.vue'
 import LogSettingsCard from '../../components/LogSettingsCard.vue'
 import AboutCard from '../../components/AboutCard.vue'
 import ProbeSettingsCard from '../../features/subscriptions/ProbeSettingsCard.vue'
-import NodeQualitySettingsCard from '../../components/NodeQualitySettingsCard.vue'
+import NodeQualitySettingsCard from '../../features/node-quality/NodeQualitySettingsCard.vue'
 
 const notify = useNotify()
 const { t } = useI18n()

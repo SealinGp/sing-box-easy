@@ -1,7 +1,6 @@
-import type { ApiService } from './api'
-import type { BasicResponse } from '../types/api'
-import type { NodeDelaySample } from '../shared/nodeDelay'
-import type { AutoSelectionStatus, GroupDelays, NodeDelay, RuntimeProxies } from '../types/runtime'
+import { apiService, type ApiService } from '../../shared/runtime/http'
+import type { BasicResponse } from '../../shared/runtime/envelope'
+import type { AutoSelectionStatus, GroupDelays, NodeDelay, RuntimeProxies } from './model'
 
 /**
  * A group test dials every member with its own 5s deadline, ten at a time, so
@@ -12,7 +11,7 @@ import type { AutoSelectionStatus, GroupDelays, NodeDelay, RuntimeProxies } from
 const GROUP_TEST_TIMEOUT_MS = 100_000
 
 /**
- * The running sing-box: groups, latency tests, node switching, connections.
+ * The running sing-box: groups, latency tests, node switching.
  *
  * Outbound tags travel in write request bodies or encoded read queries, never
  * path segments — tags can contain spaces, emoji, "|" and "/".
@@ -26,13 +25,6 @@ export class RuntimeService {
 
   async getProxies(): Promise<BasicResponse<RuntimeProxies>> {
     const response = await this.api.get<BasicResponse<RuntimeProxies>>('/runtime/proxies')
-    return response.data
-  }
-
-  async getNodeHistory(name: string): Promise<BasicResponse<{ points: NodeDelaySample[] }>> {
-    const response = await this.api.get<BasicResponse<{ points: NodeDelaySample[] }>>(
-      `/runtime/proxies/history?name=${encodeURIComponent(name)}`,
-    )
     return response.data
   }
 
@@ -75,3 +67,5 @@ export class RuntimeService {
     return response.data
   }
 }
+
+export const runtimeService = new RuntimeService(apiService)

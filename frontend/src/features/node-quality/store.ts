@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { settingsService } from '../services'
-import { DEFAULT_NODE_QUALITY, type NodeQualityRules } from '../utils/nodeQuality'
+import { nodeQualityClient } from './client'
+import { DEFAULT_NODE_QUALITY, type NodeQualityRules } from './rules'
 
 export const useNodeQualityStore = defineStore('nodeQuality', () => {
   const rules = ref<NodeQualityRules>({ ...DEFAULT_NODE_QUALITY })
@@ -10,8 +10,7 @@ export const useNodeQualityStore = defineStore('nodeQuality', () => {
   async function load() {
     failed.value = false
     try {
-      const { data } = await settingsService.getSettings()
-      rules.value = data.node_quality ?? { ...DEFAULT_NODE_QUALITY }
+      rules.value = await nodeQualityClient.getRules()
       ready.value = true
     } catch {
       ready.value = false
@@ -19,8 +18,7 @@ export const useNodeQualityStore = defineStore('nodeQuality', () => {
     }
   }
   async function save(value: NodeQualityRules) {
-    const { data } = await settingsService.updateSettings({ node_quality: value })
-    rules.value = data.node_quality
+    rules.value = await nodeQualityClient.saveRules(value)
     ready.value = true
     failed.value = false
   }

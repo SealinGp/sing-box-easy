@@ -1,4 +1,4 @@
-import type { RuntimeMember } from '../types/runtime'
+import type { RuntimeMember } from '../model'
 
 /** Stable partition: keep the active member first without mutating runtime data. */
 export function inspectorMembers(

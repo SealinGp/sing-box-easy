@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import TooltipTarget from './TooltipTarget.vue'
-import ProxyAutoSelection from './ProxyAutoSelection.vue'
-import ProxyMemberCard from './ProxyMemberCard.vue'
-import ProxyNodeOrigin from './ProxyNodeOrigin.vue'
+import TooltipTarget from '../../components/TooltipTarget.vue'
+import ProxyAutoSelection from './internal/ProxyAutoSelection.vue'
+import ProxyMemberCard from './internal/ProxyMemberCard.vue'
+import { useProxyContext } from './context'
 /**
  * One group of the running sing-box: its current node, and its members either
  * as a strip of latency blocks (collapsed) or as cards (expanded).
@@ -28,8 +28,8 @@ import {
   MagnifyingGlassIcon,
   XMarkIcon,
 } from '@heroicons/vue/24/outline'
-import { FOCUS_PAGES, focusLink } from '../utils/focusTarget'
-import { displayName } from '../shared/outboundName'
+import { FOCUS_PAGES, focusLink } from '../../utils/focusTarget'
+import { displayName } from '../../shared/outboundName'
 import {
   type MemberSort,
   latencyTier,
@@ -37,10 +37,12 @@ import {
   tierShares,
   TIER_BADGE,
   TIER_BLOCK,
-} from '../utils/proxyGroups'
-import type { RuntimeGroup, RuntimeMember } from '../types/runtime'
+} from './internal/proxyGroups'
+import type { RuntimeGroup, RuntimeMember } from './model'
 
-import { useQualitySwitchMotion } from '../composables/useQualitySwitchMotion'
+import { useQualitySwitchMotion } from './internal/useQualitySwitchMotion'
+
+const { nodeOrigin: ProxyNodeOrigin } = useProxyContext()
 
 const props = defineProps<{
   group: RuntimeGroup

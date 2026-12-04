@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { inspectorMembers } from './inspectorMembers'
-import type { RuntimeMember } from '../types/runtime'
+import type { RuntimeMember } from '../model'
 const members: RuntimeMember[] = Array.from({ length: 300 }, (_, i) => ({
   name: `Node ${i}`,
   type: 'VLESS',

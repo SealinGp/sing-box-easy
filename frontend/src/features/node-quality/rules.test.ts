@@ -4,7 +4,7 @@ import {
   NODE_QUALITY_WATERMARKS,
   nodeQualityErrors,
   rateNode,
-} from './nodeQuality'
+} from './rules'
 
 const samples = (delays: number[]) =>
   delays.map((delay, i) => ({ time: new Date(1_800_000_000_000 + i * 60000).toISOString(), delay }))

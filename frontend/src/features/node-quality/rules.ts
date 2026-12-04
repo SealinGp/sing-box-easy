@@ -1,5 +1,5 @@
-import { nodeDelayPoints } from './nodeDelayHistory'
-import type { NodeDelaySample } from '../shared/nodeDelay'
+import { nodeDelayPoints } from './history'
+import type { NodeDelaySample } from '../../shared/nodeDelay'
 
 export interface NodeQualityRules {
   samples: number

@@ -1,6 +1,6 @@
 import { evaluateDemoSelection } from './autoSelection'
 import { apiService } from '../services/api'
-import { DEFAULT_NODE_QUALITY } from '../utils/nodeQuality'
+import { DEFAULT_NODE_QUALITY } from '../features/node-quality/rules'
 import {
   members,
   outbounds,

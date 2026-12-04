@@ -8,31 +8,28 @@
  * switch here is never written to config.json.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useNodeQualityStore } from '../../stores/nodeQuality'
 import { useI18n } from 'vue-i18n'
 import { BoltIcon } from '@heroicons/vue/24/outline'
 import TooltipTarget from '../../components/TooltipTarget.vue'
-import ProxyGroupsSkeleton from '../../components/ProxyGroupsSkeleton.vue'
-import ProxyGroupCard from '../../components/ProxyGroupCard.vue'
-import { useRuntimeProxies } from '../../composables/useRuntimeProxies'
+import ProxyGroupsSkeleton from './internal/ProxyGroupsSkeleton.vue'
+import ProxyGroupCard from './ProxyGroupCard.vue'
+import { useRuntimeProxies } from './internal/useRuntimeProxies'
 import { useNotify } from '../../composables/useNotify'
-import { useServiceStore } from '../../stores/service'
-import { useOutboundsStore } from '../../stores/outbounds'
 import { useFocusTarget } from '../../composables/useFocusTarget'
 import {
   columnCount,
   dealIntoColumns,
   visibleGroups,
   type MemberSort,
-} from '../../utils/proxyGroups'
+} from './internal/proxyGroups'
 
+import { useProxyContext } from './context'
+
+const props = defineProps<{ managed: ReadonlySet<string>; statusPending: boolean }>()
+const { running, loadQuality } = useProxyContext()
 const { t } = useI18n()
-const qualityStore = useNodeQualityStore()
-onMounted(() => qualityStore.load())
+onMounted(() => loadQuality())
 const notify = useNotify()
-const serviceStore = useServiceStore()
-const running = computed(() => serviceStore.status?.status === 'running')
-
 const {
   view,
   loading,
@@ -49,9 +46,7 @@ const {
 } = useRuntimeProxies(running, () => t('proxies.loadFailed'))
 
 const initialLoading = computed(
-  () =>
-    (!serviceStore.status && !serviceStore.error) ||
-    (running.value && loading.value && !view.value),
+  () => props.statusPending || (running.value && loading.value && !view.value),
 )
 
 const query = ref('')
@@ -147,15 +142,6 @@ const isOpen = (name: string, switchable: boolean) =>
   isFocused(name) ||
   focusedMemberGroups.value.has(name) ||
   (openSet.value ? openSet.value.has(name) : switchable)
-
-/**
- * Groups the node-rules engine generates. They are edited on the Node Rules
- * page, not here and not in the outbound form, so their cards link there.
- * Config data on a runtime page: a failure just means no links.
- */
-const outboundsStore = useOutboundsStore()
-const managed = computed(() => new Set(outboundsStore.managedTags))
-outboundsStore.fetchOutbounds().catch(() => undefined)
 
 const currentOpen = (): Set<string> =>
   new Set(

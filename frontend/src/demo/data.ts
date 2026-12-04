@@ -1,6 +1,6 @@
 import type { DNSServer, RouteRule } from '../types/api'
 import type { Subscription } from '../features/subscriptions/model'
-import type { RuntimeMember, RuntimeProxies } from '../types/runtime'
+import type { RuntimeMember, RuntimeProxies } from '../features/proxies/model'
 import type { ProbePoint } from '../features/subscriptions/subprobe'
 
 export const now = Date.now()

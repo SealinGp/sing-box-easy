@@ -1,10 +1,11 @@
 import { computed, provide, ref } from 'vue'
 import { connectionContextKey } from '../features/connections/context'
-import { runtimeService } from '../services'
+import { runtimeService } from '../features/proxies/client'
+import { provideProxies } from './proxies'
 import { useRouteStore } from '../stores/route'
 import { useDeviceLabelsStore } from '../stores/deviceLabels'
 import { useServiceStore } from '../stores/service'
-import ProxyInspector from '../components/ProxyInspector.vue'
+import ProxyInspector from '../features/proxies/ProxyInspector.vue'
 
 /**
  * What a connection's details may link to.
@@ -37,6 +38,7 @@ const loadGroups = (): Promise<void> => {
 }
 
 export function provideConnections() {
+  provideProxies()
   const routeStore = useRouteStore()
   const ruleSetTags = computed<ReadonlySet<string>>(
     () => new Set(routeStore.ruleSets.map((ruleSet) => ruleSet.tag)),

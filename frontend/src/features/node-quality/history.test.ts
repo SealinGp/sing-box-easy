@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { nodeDelayPoints, nodeProbeSource } from './nodeDelayHistory'
-import { layoutProbeChart } from '../shared/ui/probe/probeChart'
+import { nodeDelayPoints, nodeProbeSource } from './history'
+import { layoutProbeChart } from '../../shared/ui/probe/probeChart'
 
 test('explicit outcome distinguishes a sub-millisecond success from a failure', () => {
   const points = nodeDelayPoints([

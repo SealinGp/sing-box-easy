@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { useWorkspaceDirty } from '../shared/ui/workspaceContext'
+import { useWorkspaceDirty } from '../../../shared/ui/workspaceContext'
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowPathIcon } from '@heroicons/vue/24/outline'
-import type { AutoSelectionStatus, RuntimeGroup } from '../types/runtime'
-import { runtimeService } from '../services'
-import { apiErrorMessage } from '../utils/apiErrorMessage'
-import Popover from '../volt/Popover.vue'
-import Input from './Input.vue'
-import Button from './Button.vue'
-import FieldHelp from './FieldHelp.vue'
+import type { AutoSelectionStatus, RuntimeGroup } from '../model'
+import { runtimeService } from '../client'
+import { apiErrorMessage } from '../../../utils/apiErrorMessage'
+import Popover from '../../../volt/Popover.vue'
+import Input from '../../../components/Input.vue'
+import Button from '../../../components/Button.vue'
+import FieldHelp from '../../../components/FieldHelp.vue'
 const props = defineProps<{ group: RuntimeGroup }>()
 const emit = defineEmits<{ updated: [] }>()
 const { t, locale } = useI18n()

@@ -1,4 +1,4 @@
-import type { NodeDelaySample } from '../shared/nodeDelay'
+import type { NodeDelaySample } from '../../shared/nodeDelay'
 
 /**
  * Wire types for the /runtime endpoints: what the RUNNING sing-box is doing,

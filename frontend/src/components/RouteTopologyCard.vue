@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import RouteTopologyHeader from './RouteTopologyHeader.vue'
 import { computed, nextTick, ref } from 'vue'
-import ProxyInspector from './ProxyInspector.vue'
+import ProxyInspector from '../features/proxies/ProxyInspector.vue'
 import {
   ArrowPathIcon,
   ExclamationTriangleIcon,

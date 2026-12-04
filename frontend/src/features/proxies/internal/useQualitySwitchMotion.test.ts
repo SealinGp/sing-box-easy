@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { effectScope, reactive, ref } from 'vue'
-import type { RuntimeGroup } from '../types/runtime'
-import type { MemberSort } from '../utils/proxyGroups'
+import type { RuntimeGroup } from '../model'
+import type { MemberSort } from './proxyGroups'
 import { useQualitySwitchMotion } from './useQualitySwitchMotion'
 
 test('successive quality switches preserve the order of the remaining visible cards', () => {

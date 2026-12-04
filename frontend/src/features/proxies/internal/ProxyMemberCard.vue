@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import TooltipTarget from './TooltipTarget.vue'
-import ProxyNodeHistory from './ProxyNodeHistory.vue'
+import TooltipTarget from '../../../components/TooltipTarget.vue'
+import { useProxyContext } from '../context'
 import { MagnifyingGlassIcon, LockClosedIcon } from '@heroicons/vue/24/outline'
-import { displayName } from '../shared/outboundName'
-import { latencyTier, TIER_BADGE } from '../utils/proxyGroups'
-import type { RuntimeGroup, RuntimeMember } from '../types/runtime'
+import { displayName } from '../../../shared/outboundName'
+import { latencyTier, TIER_BADGE } from './proxyGroups'
+import type { RuntimeGroup, RuntimeMember } from '../model'
+
+const { nodeHistory: ProxyNodeHistory } = useProxyContext()
 
 defineProps<{
   group: RuntimeGroup

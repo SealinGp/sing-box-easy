@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import ProxyGroupCard from '../components/ProxyGroupCard.vue'
+import ProxyGroupCard from '../features/proxies/ProxyGroupCard.vue'
 import TrafficFlowMap from '../components/TrafficFlowMap.vue'
 import Dialog from '../volt/Dialog.vue'
 import ConnectionSourcePicker from '../features/connections/ConnectionSourcePicker.vue'
@@ -21,6 +21,9 @@ import {
 import { sampleFrame, totals } from './routeFlowSample'
 import { projectFlows, linkMotion, type MapItem, type MapNode } from '../utils/flowProjection'
 import { formatRate } from '../utils/flowOverlay'
+import { provideProxies } from '../app/proxies'
+
+provideProxies()
 const connection = ref<number>()
 const base = sampleFrame(0).map((r, id) => ({ ...r, id }))
 const closed = ref(new Set<number>())

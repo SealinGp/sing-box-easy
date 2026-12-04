@@ -1,5 +1,7 @@
-import { runtimeService, serviceControlService } from '../services'
-import type { RuntimeMember, RuntimeProxies } from '../types/runtime'
+import { serviceControlService } from '../services'
+import { runtimeService } from '../features/proxies/client'
+import { nodeQualityClient } from '../features/node-quality/client'
+import type { RuntimeMember, RuntimeProxies } from '../features/proxies/model'
 import { Code, type BasicResponse } from '../types/api'
 
 /** Opt-in Vite demo only. Never imported by a production build. */
@@ -58,7 +60,7 @@ export function installNodeQualityPreview() {
   const ok = <T>(data: T): BasicResponse<T> => ({ code: Code.Success, data, msg: 'mock' })
   serviceControlService.getServiceStatus = async () => ok({ status: 'running' })
   runtimeService.getProxies = async () => ok(structuredClone(view))
-  runtimeService.getNodeHistory = async (name) =>
+  nodeQualityClient.getNodeHistory = async (name) =>
     ok({ points: structuredClone(members.find((item) => item.name === name)?.history ?? []) })
   runtimeService.select = async (group, name) => {
     const target = view.groups.find((item) => item.name === group)

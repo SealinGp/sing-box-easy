@@ -8,9 +8,11 @@ import { installDemoApi } from '/src/demo/api.ts'
 import { installNodeQualityPreview } from '/src/lab/nodeQualityPreview.ts'
 import { subscriptionService } from '/src/features/subscriptions/client.ts'
 import { subProbeService } from '/src/features/subscriptions/probeClient.ts'
-import { runtimeService, apiService } from '/src/services/index.ts'
+import { apiService } from '/src/shared/runtime/http.ts'
+import { runtimeService } from '/src/features/proxies/client.ts'
+import { nodeQualityClient } from '/src/features/node-quality/client.ts'
 import { useServiceStore } from '/src/stores/service.ts'
-import Proxies from '/src/views/dashboard/Proxies.vue'
+import Proxies from '/src/app/ProxiesRoute.vue'
 import Subscriptions from '/src/app/SubscriptionsRoute.vue'
 import '/src/style.css'
 installDemoApi()
@@ -19,7 +21,7 @@ const tag = '🇰🇷Korea 01 · BGP · 流媒体专线 · Seoul Premium abc1234
 const sub = { id: 'sub_preview_kitty', name: 'Kitty Network（示例订阅）', url: 'https://example.com/subscription', update_interval: '24h', auto_update: false, probe_enabled: false }
 const ok = data => ({ code: 0, data, msg: 'mock' })
 const getProxies = runtimeService.getProxies
-const getHistory = runtimeService.getNodeHistory
+const getHistory = nodeQualityClient.getNodeHistory
 runtimeService.getProxies = async () => {
  const result = await getProxies()
  for(const group of result.data.groups) {
@@ -28,7 +30,7 @@ runtimeService.getProxies = async () => {
  }
  return result
 }
-runtimeService.getNodeHistory = name => getHistory(name === tag ? '香港 A' : name)
+nodeQualityClient.getNodeHistory = name => getHistory(name === tag ? '香港 A' : name)
 subscriptionService.getSubscriptionByID = async () => ok(sub)
 subscriptionService.getSubscriptions = async () => ok({ subscriptions: [sub] })
 subProbeService.getStatus = async () => ok({ latest: {}, running: false })

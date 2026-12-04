@@ -3,25 +3,25 @@
 import { createApp, h } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import { installApp } from '/src/app/bootstrap.ts'
-import { settingsService, runtimeService } from '/src/services/index.ts'
-import { DEFAULT_NODE_QUALITY } from '/src/utils/nodeQuality.ts'
-import NodeQualitySettingsCard from '/src/components/NodeQualitySettingsCard.vue'
-import ProxyNodeHistory from '/src/components/ProxyNodeHistory.vue'
+import { nodeQualityClient } from '/src/features/node-quality/client.ts'
+import { DEFAULT_NODE_QUALITY } from '/src/features/node-quality/rules.ts'
+import NodeQualitySettingsCard from '/src/features/node-quality/NodeQualitySettingsCard.vue'
+import ProxyNodeHistory from '/src/app/ProxyNodeHistory.vue'
 import '/src/style.css'
 let rules = { ...DEFAULT_NODE_QUALITY }
 window.savedQuality = null
 const ok = data => ({ code:0, data, msg:'mock' })
-settingsService.getSettings = async () => ok({ node_quality: { ...rules } })
-settingsService.updateSettings = async payload => {
- rules = { ...payload.node_quality }; window.savedQuality = { ...rules }
- return ok({ node_quality: { ...rules } })
+nodeQualityClient.getRules = async () => ({ ...rules })
+nodeQualityClient.saveRules = async payload => {
+ rules = { ...payload }; window.savedQuality = { ...rules }
+ return { ...rules }
 }
 const history = (passed, count) => Array.from({length:count}, (_, i) => ({
  time:new Date(Date.now() - (count - i) * 600000).toISOString(),
  delay:i < passed ? 200 + i % 4 * 100 : 0, success:i < passed, source:'subscription',
 }))
 const nodes = [ ['97 / 100 · 达到默认水位',97,100], ['96 / 100 · 低于默认水位',96,100], ['99 / 99 · 样本不足',99,99], ['0 / 0 · 暂无记录',0,0] ]
-runtimeService.getNodeHistory = async name => {
+nodeQualityClient.getNodeHistory = async name => {
  const n=nodes.find(n=>n[0]===name);return ok({points:history(n[1],n[2])})
 }
 const app = createApp({ render:() => h('main', {class:'mx-auto max-w-3xl space-y-4 p-4'}, [
