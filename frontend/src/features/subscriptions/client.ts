@@ -1,10 +1,6 @@
-import type { ApiService } from './api'
-import type {
-  BasicResponse,
-  Subscription,
-  SubscriptionInfoKeywords,
-  SubscriptionUpdateResult,
-} from '../types/api'
+import { apiService, type ApiService } from '../../shared/runtime/http'
+import type { BasicResponse } from '../../shared/runtime/envelope'
+import type { Subscription, SubscriptionInfoKeywords, SubscriptionUpdateResult } from './model'
 
 export class SubscriptionService {
   private api: ApiService
@@ -79,3 +75,5 @@ export class SubscriptionService {
     return response.data
   }
 }
+
+export const subscriptionService = new SubscriptionService(apiService)

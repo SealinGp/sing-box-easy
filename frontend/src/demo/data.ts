@@ -1,6 +1,7 @@
-import type { DNSServer, RouteRule, Subscription } from '../types/api'
+import type { DNSServer, RouteRule } from '../types/api'
+import type { Subscription } from '../features/subscriptions/model'
 import type { RuntimeMember, RuntimeProxies } from '../types/runtime'
-import type { ProbePoint } from '../types/subprobe'
+import type { ProbePoint } from '../features/subscriptions/subprobe'
 
 export const now = Date.now()
 export const subscriptions: Subscription[] = ['示例网络 · 亚太', '示例网络 · 环球'].map(

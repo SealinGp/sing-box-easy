@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { layoutProbeChart, niceCeiling, formatLatency } from './probeChart'
-import type { ProbePoint } from '../types/subprobe'
+import type { ProbePoint } from './subprobe'
 
 /** Builds a point `minutesAgo` before a fixed epoch. */
 const at = (minutesAgo: number) =>

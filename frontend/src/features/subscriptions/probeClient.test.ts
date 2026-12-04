@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { SubProbeService } from './subprobe'
-import type { ApiService } from './api'
+import { SubProbeService } from './probeClient'
+import type { ApiService } from '../../shared/runtime/http'
 
 test('refresh probes just the refreshed subscription and respects disabled measurement', async () => {
   const requests: string[] = []

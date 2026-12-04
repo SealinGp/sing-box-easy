@@ -1,5 +1,5 @@
 import { onMounted, readonly, shallowRef } from 'vue'
-import { subscriptionService } from '../services'
+import { subscriptionService } from './client'
 
 // One list read serves every visible node, including cards and nested panels.
 const names = shallowRef<Record<string, string>>({})

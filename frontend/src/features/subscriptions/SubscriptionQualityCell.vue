@@ -10,12 +10,12 @@
  * that dialog too, so every caller gets the same rendering and interaction.
  */
 import { computed, ref, watch } from 'vue'
-import type { Subscription } from '../types/api'
-import type { ProbePoint } from '../types/subprobe'
-import { availabilityRatio, formatAvailability, formatLatency } from '../utils/probeChart'
-import { qualityStepColors } from '../utils/qualitySteps'
-import SegmentedProgress from './SegmentedProgress.vue'
-import SubscriptionQualityDialog from './SubscriptionQualityDialog.vue'
+import type { Subscription } from './model'
+import type { ProbePoint } from './subprobe'
+import { availabilityRatio, formatAvailability, formatLatency } from './probeChart'
+import { qualityStepColors } from './internal/qualitySteps'
+import SegmentedProgress from '../../components/SegmentedProgress.vue'
+import SubscriptionQualityDialog from './internal/SubscriptionQualityDialog.vue'
 
 const props = withDefaults(
   defineProps<{

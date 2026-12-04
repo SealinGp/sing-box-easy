@@ -5,9 +5,12 @@ import { computed, ref, watch } from 'vue'
 import OutboundJsonInput from './OutboundJsonInput.vue'
 import SaveFeedback from './SaveFeedback.vue'
 import IconButton from './IconButton.vue'
-import SubscriptionSource from './SubscriptionSource.vue'
-import { useSubscriptionNames } from '../composables/useSubscriptionNames'
-import { nodeSubscriptionId, nodeNameWithoutSubscription } from '../utils/nodeSubscription'
+import SubscriptionSource from '../features/subscriptions/SubscriptionSource.vue'
+import { useSubscriptionNames } from '../features/subscriptions/useSubscriptionNames'
+import {
+  nodeSubscriptionId,
+  nodeNameWithoutSubscription,
+} from '../features/subscriptions/nodeSubscription'
 import Button from './Button.vue'
 import Input from './Input.vue'
 import Badge from './Badge.vue'

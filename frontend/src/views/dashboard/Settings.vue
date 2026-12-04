@@ -9,7 +9,7 @@ import { useNotify } from '../../composables/useNotify'
 import CoreSettingsCard from '../../components/CoreSettingsCard.vue'
 import LogSettingsCard from '../../components/LogSettingsCard.vue'
 import AboutCard from '../../components/AboutCard.vue'
-import ProbeSettingsCard from '../../components/ProbeSettingsCard.vue'
+import ProbeSettingsCard from '../../features/subscriptions/ProbeSettingsCard.vue'
 import NodeQualitySettingsCard from '../../components/NodeQualitySettingsCard.vue'
 
 const notify = useNotify()

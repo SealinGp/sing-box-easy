@@ -4,12 +4,16 @@
 import { createApp, h, onMounted } from 'vue'
 import { createRouter, createWebHistory, RouterView } from 'vue-router'
 import { installApp } from '/src/app/bootstrap.ts'
+import { installDemoApi } from '/src/demo/api.ts'
 import { installNodeQualityPreview } from '/src/lab/nodeQualityPreview.ts'
-import { runtimeService, subscriptionService, SubscriptionService, subProbeService, apiService } from '/src/services/index.ts'
+import { subscriptionService } from '/src/features/subscriptions/client.ts'
+import { subProbeService } from '/src/features/subscriptions/probeClient.ts'
+import { runtimeService, apiService } from '/src/services/index.ts'
 import { useServiceStore } from '/src/stores/service.ts'
 import Proxies from '/src/views/dashboard/Proxies.vue'
-import Subscriptions from '/src/views/dashboard/Subscriptions.vue'
+import Subscriptions from '/src/app/SubscriptionsRoute.vue'
 import '/src/style.css'
+installDemoApi()
 installNodeQualityPreview()
 const tag = '🇰🇷Korea 01 · BGP · 流媒体专线 · Seoul Premium abc12345 | sub_preview_kitty'
 const sub = { id: 'sub_preview_kitty', name: 'Kitty Network（示例订阅）', url: 'https://example.com/subscription', update_interval: '24h', auto_update: false, probe_enabled: false }
@@ -26,7 +30,7 @@ runtimeService.getProxies = async () => {
 }
 runtimeService.getNodeHistory = name => getHistory(name === tag ? '香港 A' : name)
 subscriptionService.getSubscriptionByID = async () => ok(sub)
-SubscriptionService.prototype.getSubscriptions = async () => ok({ subscriptions: [sub] })
+subscriptionService.getSubscriptions = async () => ok({ subscriptions: [sub] })
 subProbeService.getStatus = async () => ok({ latest: {}, running: false })
 // A review page must never persist changes, including subscription actions.
 for(const method of ['post', 'put', 'delete', 'patch']) apiService[method] = async () => { throw Error('示例预览不保存或更新配置') }

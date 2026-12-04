@@ -41,7 +41,7 @@ const ClashAPISettings = () =>
 const V2RayAPISettings = () =>
   import(/* webpackChunkName: "v2ray-api" */ '../components/V2RayAPISettings.vue')
 const Subscriptions = () =>
-  import(/* webpackChunkName: "subscriptions" */ '../views/dashboard/Subscriptions.vue')
+  import(/* webpackChunkName: "subscriptions" */ '../app/SubscriptionsRoute.vue')
 const NodeRules = () =>
   import(/* webpackChunkName: "node-rules" */ '../views/dashboard/NodeRules.vue')
 const Config = () => import(/* webpackChunkName: "config" */ '../views/dashboard/Config.vue')

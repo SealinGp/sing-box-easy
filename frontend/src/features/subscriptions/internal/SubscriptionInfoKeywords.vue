@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import StatusIndicator from './StatusIndicator.vue'
+import StatusIndicator from '../../../components/StatusIndicator.vue'
 /**
  * Editor for the subscription "info label" keywords.
  *
@@ -16,20 +16,18 @@ import StatusIndicator from './StatusIndicator.vue'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowUturnLeftIcon } from '@heroicons/vue/24/outline'
-import Button from './Button.vue'
-import ChipsField from './ChipsField.vue'
+import Button from '../../../components/Button.vue'
+import ChipsField from '../../../components/ChipsField.vue'
 
-import { apiService } from '../services/api'
-import { SubscriptionService } from '../services/subscription'
-import { useNotify } from '../composables/useNotify'
-import { ContextPanel } from '../volt'
+import { subscriptionService } from '../client'
+import { useNotify } from '../../../composables/useNotify'
+import { ContextPanel } from '../../../volt'
 
 const props = defineProps<{ modelValue: boolean }>()
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
 
 const { t } = useI18n()
 const notify = useNotify()
-const subscriptionService = new SubscriptionService(apiService)
 
 // Fallbacks used only until the first successful load; the server is the
 // authority on both bounds.

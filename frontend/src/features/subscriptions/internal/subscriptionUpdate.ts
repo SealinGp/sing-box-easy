@@ -1,4 +1,4 @@
-import type { SubscriptionUpdateResult } from '../types/api'
+import type { SubscriptionUpdateResult } from '../model'
 
 /**
  * A `vue-i18n` translator, narrowed to what this module needs. Passing it in

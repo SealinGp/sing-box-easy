@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { CheckCircleIcon, MinusCircleIcon, XCircleIcon } from '@heroicons/vue/24/outline'
-import TooltipTarget from './TooltipTarget.vue'
-import { displayName } from '../utils/proxyGroups'
-import type { ProbeNodeResult } from '../types/subprobe'
+import TooltipTarget from '../../../components/TooltipTarget.vue'
+import { displayName } from '../../../utils/proxyGroups'
+import type { ProbeNodeResult } from '../subprobe'
 
 const props = defineProps<{ nodes: ProbeNodeResult[] }>()
 const sorted = computed(() =>

@@ -1,5 +1,5 @@
-import { apiService } from './api'
-import type { BasicResponse } from '../types/api'
+import { apiService } from '../../../shared/runtime/http'
+import type { BasicResponse } from '../../../shared/runtime/envelope'
 
 export interface OrphanPlan {
   revision: string

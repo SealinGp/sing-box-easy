@@ -25,7 +25,7 @@ const router = createRouter({
     {
       path: '/dashboard/outbounds/subscriptions',
       name: 'DashboardSubscriptions',
-      component: () => import('../views/dashboard/Subscriptions.vue'),
+      component: () => import('../app/SubscriptionsRoute.vue'),
     },
     { path: '/dashboard/route/rules', component: () => import('../components/RoutingRules.vue') },
     { path: '/dashboard/dns/servers', component: () => import('../components/DNSServers.vue') },

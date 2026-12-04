@@ -11,16 +11,16 @@
  * file is markup. Same split as the route flow diagram.
  */
 import { computed } from 'vue'
-import { useProbeChartHover } from '../composables/useProbeChartHover'
-import Tooltip from './Tooltip.vue'
-import Skeleton from './Skeleton.vue'
-import type { ProbePoint } from '../types/subprobe'
+import { useProbeChartHover } from './internal/useProbeChartHover'
+import Tooltip from '../../components/Tooltip.vue'
+import Skeleton from '../../components/Skeleton.vue'
+import type { ProbePoint } from './subprobe'
 import {
   availabilityRatio,
   formatAvailability,
   formatLatency,
   layoutProbeChart,
-} from '../utils/probeChart'
+} from './probeChart'
 
 const props = defineProps<{
   points: ProbePoint[]

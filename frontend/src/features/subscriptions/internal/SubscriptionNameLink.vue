@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { ArrowTopRightOnSquareIcon } from '@heroicons/vue/24/outline'
-import Tooltip from './Tooltip.vue'
-import TruncatedText from './TruncatedText.vue'
+import Tooltip from '../../../components/Tooltip.vue'
+import TruncatedText from '../../../components/TruncatedText.vue'
 
 defineProps<{ name: string; href: string | null }>()
 const { t } = useI18n()

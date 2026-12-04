@@ -13,6 +13,8 @@ afterAll(() => Object.assign(apiService, original))
 
 test('static demo serves copies, simulates local changes and rejects unsupported operations', async () => {
   installDemoApi()
+  const orphans = await apiService.get<{ data: { node_count: number } }>('/subscription-orphans')
+  expect(orphans.data.data.node_count).toBe(0)
   const response = await apiService.get<{ data: typeof proxies }>('/runtime/proxies')
   response.data.data.groups.length = 0
   expect(proxies.groups.length).toBe(3)

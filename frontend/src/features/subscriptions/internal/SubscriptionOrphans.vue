@@ -1,21 +1,22 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Button from './Button.vue'
-import Dialog from '../volt/Dialog.vue'
-import { userService, serviceControlService } from '../services'
-import { ensureDeployment, useDeployment } from '../composables/useDeployment'
+import Button from '../../../components/Button.vue'
+import Dialog from '../../../volt/Dialog.vue'
 import {
   detectSubscriptionOrphans,
   cleanupSubscriptionOrphans,
   type OrphanPlan,
   type OrphanCleanupResult,
-} from '../services/subscriptionOrphans'
+} from './orphans'
 
-const props = defineProps<{ refreshKey: string }>()
+const props = defineProps<{
+  refreshKey: string
+  canManageOrphans: () => Promise<boolean>
+  restartCore: () => Promise<unknown>
+}>()
 const emit = defineEmits<{ cleaned: [] }>()
 const { t } = useI18n()
-const { authEnabled } = useDeployment()
 const plan = ref<OrphanPlan>()
 const result = ref<OrphanCleanupResult>()
 const visible = ref(false)
@@ -63,7 +64,7 @@ async function restart() {
   busy.value = true
   error.value = ''
   try {
-    await serviceControlService.restartService()
+    await props.restartCore()
     if (result.value) result.value.restart_required = false
   } catch (e) {
     error.value = message(e)
@@ -74,8 +75,7 @@ async function restart() {
 watch(() => props.refreshKey, check, { immediate: true })
 onMounted(async () => {
   try {
-    await ensureDeployment()
-    canClean.value = !authEnabled.value || (await userService.getMe()).role === 'admin'
+    canClean.value = await props.canManageOrphans()
   } catch {
     canClean.value = false
   }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import TooltipTarget from './TooltipTarget.vue'
+import TooltipTarget from '../../../components/TooltipTarget.vue'
 /**
  * A subscription plan's traffic, expiry, and provider-defined details.
  *
@@ -8,10 +8,10 @@ import TooltipTarget from './TooltipTarget.vue'
  * tooltips—so callers only choose whether expiry is already shown elsewhere.
  */
 import { computed } from 'vue'
-import Tooltip from './Tooltip.vue'
+import Tooltip from '../../../components/Tooltip.vue'
 import { useI18n } from 'vue-i18n'
 import { ClockIcon } from '@heroicons/vue/24/outline'
-import { formatPlanExtras, type PlanSummary } from '../utils/subscriptionInfo'
+import { formatPlanExtras, type PlanSummary } from './subscriptionInfo'
 
 const {
   plan,

@@ -43,6 +43,16 @@ export function installDemoApi() {
         memory_usage: 78 * 1024 * 1024,
       }
     if (path === '/outbounds') return { outbounds, endpoints: [], managed_tags: [] }
+    if (path === '/subscription-orphans') {
+      return {
+        revision: 'demo',
+        subscriptions: [],
+        node_count: 0,
+        updated_groups: [],
+        removed_groups: [],
+        blockers: [],
+      }
+    }
     if (path === '/subscriptions') return { subscriptions }
     if (path.startsWith('/subscriptions/'))
       return subscriptions.find((s) => s.id === path.split('/')[2])

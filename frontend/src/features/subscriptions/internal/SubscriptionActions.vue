@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { Subscription } from '../types/api'
-import TooltipTarget from './TooltipTarget.vue'
-import IconButton from './IconButton.vue'
-import PopConfirm from './PopConfirm.vue'
+import type { Subscription } from '../model'
+import TooltipTarget from '../../../components/TooltipTarget.vue'
+import IconButton from '../../../components/IconButton.vue'
+import PopConfirm from '../../../components/PopConfirm.vue'
 import { CloudArrowDownIcon } from '@heroicons/vue/24/outline'
 defineProps<{ subscription: Subscription; busy: boolean; expanded?: boolean }>()
 const emit = defineEmits<{ update: []; edit: []; delete: [] }>()

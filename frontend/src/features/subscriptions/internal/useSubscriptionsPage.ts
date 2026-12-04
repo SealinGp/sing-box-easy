@@ -1,19 +1,17 @@
 import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { apiService } from '../services/api'
-import { SubscriptionService } from '../services/subscription'
-import { type Subscription } from '../types/api'
-import { useNotify } from '../composables/useNotify'
-import { parseDurationToHours, isValidDuration } from '../plugins/dayjs'
-import { subscriptionHealth } from '../utils/subscriptionHealth'
-import { summarizeUpdate, updateSubscriptionsSequentially } from '../utils/subscriptionUpdate'
-import { isLinkableSiteInput, safeExternalUrl } from '../utils/safeExternalUrl'
-import { summarizePlan } from '../utils/subscriptionInfo'
-import { subProbeService } from '../services'
-import type { ProbePoint } from '../types/subprobe'
+import { subscriptionService } from '../client'
+import type { Subscription } from '../model'
+import { useNotify } from '../../../composables/useNotify'
+import { parseDurationToHours, isValidDuration } from '../../../plugins/dayjs'
+import { subscriptionHealth } from './subscriptionHealth'
+import { summarizeUpdate, updateSubscriptionsSequentially } from './subscriptionUpdate'
+import { isLinkableSiteInput, safeExternalUrl } from '../../../utils/safeExternalUrl'
+import { summarizePlan } from './subscriptionInfo'
+import { subProbeService } from '../probeClient'
+import type { ProbePoint } from '../subprobe'
 
 export function useSubscriptionsPage() {
-  const subscriptionService = new SubscriptionService(apiService)
   const { t } = useI18n()
   const notify = useNotify()
 

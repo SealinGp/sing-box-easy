@@ -1,4 +1,4 @@
-import type { Subscription } from '../types/api'
+import type { Subscription } from '../model'
 
 /** One provider-supplied metadata entry, as stored on the subscription. */
 export type SubInfoEntry = { key: string; value: string }

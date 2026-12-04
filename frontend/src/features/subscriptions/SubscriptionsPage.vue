@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { reactive } from 'vue'
 import Reveal from '../../components/Reveal.vue'
-import SubscriptionOrphans from '../../components/SubscriptionOrphans.vue'
-import SubscriptionCollection from '../../components/SubscriptionCollection.vue'
+import SubscriptionOrphans from './internal/SubscriptionOrphans.vue'
+import SubscriptionCollection from './internal/SubscriptionCollection.vue'
 import FieldHelp from '../../components/FieldHelp.vue'
 import Button from '../../components/Button.vue'
 import Input from '../../components/Input.vue'
-import SubscriptionInfoKeywords from '../../components/SubscriptionInfoKeywords.vue'
+import SubscriptionInfoKeywords from './internal/SubscriptionInfoKeywords.vue'
 import { PlusIcon, ArrowPathIcon, CloudArrowDownIcon, TagIcon } from '@heroicons/vue/24/outline'
 import { Select } from '../../volt'
 import { ContextPanel } from '../../volt'
-import { useSubscriptionsPage } from '../../composables/useSubscriptionsPage'
+import { useSubscriptionsPage } from './internal/useSubscriptionsPage'
+defineProps<{ canManageOrphans: () => Promise<boolean>; restartCore: () => Promise<unknown> }>()
 const page = useSubscriptionsPage()
 const collection = reactive(page)
 const {
@@ -91,6 +92,8 @@ const {
     </div>
 
     <SubscriptionOrphans
+      :can-manage-orphans="canManageOrphans"
+      :restart-core="restartCore"
       :refresh-key="
         subscriptions.map((s) => s.id + s.last_update).join('|') + isLoading + isUpdating.join('|')
       "

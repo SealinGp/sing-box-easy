@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useWorkspaceDraft } from '../shared/ui/workspaceContext'
-import FieldHelp from './FieldHelp.vue'
+import { useWorkspaceDraft } from '../../shared/ui/workspaceContext'
+import FieldHelp from '../../components/FieldHelp.vue'
 /**
  * How often subscription nodes are URL-tested, and how much history is kept.
  *
@@ -12,9 +12,9 @@ import FieldHelp from './FieldHelp.vue'
  */
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { subProbeService } from '../services'
-import { useNotify } from '../composables/useNotify'
-import { formatBytes } from '../utils/formatBytes'
+import { subProbeService } from './probeClient'
+import { useNotify } from '../../composables/useNotify'
+import { formatBytes } from '../../utils/formatBytes'
 
 const { t } = useI18n()
 const notify = useNotify()

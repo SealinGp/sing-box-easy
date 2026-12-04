@@ -1,12 +1,13 @@
-import type { ApiService } from './api'
-import type { BasicResponse, Subscription } from '../types/api'
+import { apiService, type ApiService } from '../../shared/runtime/http'
+import type { BasicResponse } from '../../shared/runtime/envelope'
+import type { Subscription } from './model'
 import type {
   ProbeHistoryResponse,
   ProbeNodesResponse,
   ProbeRange,
   ProbeSettings,
   ProbeStatusResponse,
-} from '../types/subprobe'
+} from './subprobe'
 
 /**
  * Subscription quality metrics.
@@ -66,9 +67,9 @@ export class SubProbeService {
    */
   async run(
     id: string,
-  ): Promise<BasicResponse<{ sample: Omit<import('../types/subprobe').ProbePoint, 'at'> }>> {
+  ): Promise<BasicResponse<{ sample: Omit<import('./subprobe').ProbePoint, 'at'> }>> {
     const response = await this.api.post<
-      BasicResponse<{ sample: Omit<import('../types/subprobe').ProbePoint, 'at'> }>
+      BasicResponse<{ sample: Omit<import('./subprobe').ProbePoint, 'at'> }>
     >(`/subscription-probes/${encodeURIComponent(id)}/run`, undefined, { timeout: 11 * 60 * 1000 })
     return response.data
   }
@@ -100,3 +101,5 @@ export class SubProbeService {
     return response.data
   }
 }
+
+export const subProbeService = new SubProbeService(apiService)
