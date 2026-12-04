@@ -53,8 +53,12 @@ jobs:
           key: ${{ runner.os }}-bun-${{ hashFiles('frontend/bun.lock') }}
           restore-keys: ${{ runner.os }}-bun-
 
-      - name: Type-check and build
+      - name: Check frontend and build both entry points
         working-directory: frontend
         run: |
           bun install --frozen-lockfile
+          bun run check:architecture
+          bun run format:check
+          bun test
           bun run build
+          bun run build:demo

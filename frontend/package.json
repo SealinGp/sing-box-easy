@@ -8,10 +8,11 @@
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview",
     "test": "bun test",
+    "check:architecture": "bun scripts/check-architecture.ts",
     "build:demo": "vue-tsc -b && vite build --config vite.demo.config.ts",
     "preview:demo": "vite preview --config vite.demo.config.ts --port 5180",
-    "format": "prettier --write src vite.config.ts",
-    "format:check": "prettier --check src vite.config.ts"
+    "format": "prettier --write src scripts vite.config.ts",
+    "format:check": "prettier --check src scripts vite.config.ts"
   },
   "dependencies": {
     "@heroicons/vue": "^2.2.0",
