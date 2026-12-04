@@ -14,7 +14,7 @@ import {
 import { readDNSRuleDraft, writeDNSRuleDraft } from '../utils/dnsRuleDraft'
 import { refreshResolverCatalog } from '../utils/managedResolverCatalog'
 import { managedPolicyDraft } from '../utils/managedPolicyDraft'
-import { matchValues } from '../lab/trafficPolicyConfig'
+import { matchValues } from '../features/traffic-policy/trafficPolicyConfig'
 
 export function useManagedTraffic() {
   const { t } = useI18n()

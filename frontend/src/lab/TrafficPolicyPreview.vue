@@ -11,12 +11,13 @@ import Textarea from '../components/Textarea.vue'
 import IconButton from '../components/IconButton.vue'
 import Select from '../volt/Select.vue'
 import Popover from '../volt/Popover.vue'
-import DNSGroupForm from './DNSGroupForm.vue'
-import { previewDNSServers, type PreviewDNSGroup } from './dnsGroupPreview'
+import DNSGroupForm from '../features/traffic-policy/DNSGroupForm.vue'
+import { previewDNSServers } from './dnsGroupPreview'
+import type { ManagedGroup } from '../features/traffic-policy/managedGroup'
 import TrafficPolicyOutcome from './TrafficPolicyOutcome.vue'
 import { useTrafficPolicyPreview } from './useTrafficPolicyPreview'
-const props = defineProps<{ groups: PreviewDNSGroup[] }>()
-const emit = defineEmits<{ manageGroups: []; groupCreated: [group: PreviewDNSGroup] }>()
+const props = defineProps<{ groups: ManagedGroup[] }>()
+const emit = defineEmits<{ manageGroups: []; groupCreated: [group: ManagedGroup] }>()
 const {
   previewView,
   t,

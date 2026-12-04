@@ -5,8 +5,8 @@ const { t } = useI18n()
 import { ref } from 'vue'
 import TrafficPolicyPreview from '../lab/TrafficPolicyPreview.vue'
 import DNSGroupPreview from '../lab/DNSGroupPreview.vue'
-import type { PreviewDNSGroup } from '../lab/dnsGroupPreview'
-const dnsGroups = ref<PreviewDNSGroup[]>([])
+import type { ManagedGroup } from '../features/traffic-policy/managedGroup'
+const dnsGroups = ref<ManagedGroup[]>([])
 const trafficPolicy = ref<InstanceType<typeof TrafficPolicyPreview>>()
 const returningToPolicy = ref(false)
 function managePolicyGroups() {

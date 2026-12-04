@@ -6,10 +6,11 @@ import { computed, nextTick, ref } from 'vue'
 import { PlusIcon, GlobeAltIcon, ArrowRightIcon } from '@heroicons/vue/24/outline'
 import Card from '../components/Card.vue'
 import Button from '../components/Button.vue'
-import DNSGroupForm from './DNSGroupForm.vue'
+import DNSGroupForm from '../features/traffic-policy/DNSGroupForm.vue'
 import IconButton from '../components/IconButton.vue'
-import { previewDNSServers, type PreviewDNSGroup } from './dnsGroupPreview'
-const groups = defineModel<PreviewDNSGroup[]>({ required: true })
+import { previewDNSServers } from './dnsGroupPreview'
+import type { ManagedGroup } from '../features/traffic-policy/managedGroup'
+const groups = defineModel<ManagedGroup[]>({ required: true })
 const emit = defineEmits<{ use: [id: string]; saved: [id: string]; cancel: [] }>()
 const candidates = [
   {
@@ -46,7 +47,7 @@ const discovered = computed(() =>
 )
 const servers = previewDNSServers
 const editing = ref<string | null>(null)
-const draft = ref<PreviewDNSGroup>({
+const draft = ref<ManagedGroup>({
   id: '',
   name: '',
   servers: [],
@@ -58,7 +59,7 @@ const review = ref<string | null>(null)
 let trigger: HTMLElement | null = null
 const root = ref<HTMLElement>()
 
-async function start(key: string, event: Event | undefined, existing?: PreviewDNSGroup) {
+async function start(key: string, event: Event | undefined, existing?: ManagedGroup) {
   trigger = event?.currentTarget as HTMLElement | null
   const candidate = candidates.find((c) => c.id === key)
   draft.value = existing
@@ -84,7 +85,7 @@ async function cancel() {
   await nextTick()
   trigger?.isConnected && trigger.focus({ preventScroll: true })
 }
-function save(group: PreviewDNSGroup) {
+function save(group: ManagedGroup) {
   const index = groups.value.findIndex((g) => g.id === group.id)
   groups.value =
     index < 0 ? [...groups.value, group] : groups.value.map((g) => (g.id === group.id ? group : g))
@@ -97,7 +98,7 @@ function save(group: PreviewDNSGroup) {
       ?.focus({ preventScroll: true }),
   )
 }
-function resolve(group: PreviewDNSGroup, adopt: boolean) {
+function resolve(group: ManagedGroup, adopt: boolean) {
   groups.value = groups.value.map((g) =>
     g.id === group.id
       ? { ...g, timeout: adopt ? (g.timeout === 3 ? 5 : 3) : g.timeout, drift: false }

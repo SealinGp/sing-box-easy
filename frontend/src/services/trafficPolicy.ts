@@ -1,7 +1,7 @@
 import { apiService } from './api'
 import type { BasicResponse } from '../types/api'
-import type { PreviewDNSGroup } from '../lab/dnsGroupPreview'
-export type ManagedGroup = PreviewDNSGroup
+import type { ManagedGroup } from '../features/traffic-policy/managedGroup'
+export type { ManagedGroup } from '../features/traffic-policy/managedGroup'
 export interface ManagedPolicy {
   id: string
   name: string

@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import MultiSelect from '../../volt/MultiSelect.vue'
-import { matchValues } from '../../lab/trafficPolicyConfig'
+import { matchValues } from '../../features/traffic-policy/trafficPolicyConfig'
 
 const props = defineProps<{ options: string[]; label: string }>()
 const model = defineModel<string>({ required: true })

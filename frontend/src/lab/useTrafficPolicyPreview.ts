@@ -1,14 +1,14 @@
 import { useI18n } from 'vue-i18n'
-import { createDNSResponsePrefix } from './dnsResponseTag'
+import { createDNSResponsePrefix } from '../features/traffic-policy/dnsResponseTag'
 import { computed, nextTick, onBeforeUnmount, onDeactivated, ref, watch } from 'vue'
 import Select from '../volt/Select.vue'
 import Popover from '../volt/Popover.vue'
-import { buildTrafficPolicyConfig, matchValues } from './trafficPolicyConfig'
-import { type PreviewDNSGroup } from './dnsGroupPreview'
+import { buildTrafficPolicyConfig, matchValues } from '../features/traffic-policy/trafficPolicyConfig'
+import type { ManagedGroup } from '../features/traffic-policy/managedGroup'
 
 export function useTrafficPolicyPreview(
-  props: { groups: PreviewDNSGroup[] },
-  emit: { (event: 'manageGroups'): void; (event: 'groupCreated', group: PreviewDNSGroup): void },
+  props: { groups: ManagedGroup[] },
+  emit: { (event: 'manageGroups'): void; (event: 'groupCreated', group: ManagedGroup): void },
 ) {
   const { t } = useI18n()
 
@@ -80,7 +80,7 @@ export function useTrafficPolicyPreview(
   const dnsSearch = ref('')
   const groupPopover = ref<InstanceType<typeof Popover>>()
   const groupPopoverOpen = ref(false)
-  const newGroup = ref<PreviewDNSGroup>({
+  const newGroup = ref<ManagedGroup>({
     id: '',
     name: '',
     servers: [],
@@ -121,7 +121,7 @@ export function useTrafficPolicyPreview(
     await nextTick()
     groupPopover.value?.showAt(anchor)
   }
-  async function saveQuickGroup(group: PreviewDNSGroup) {
+  async function saveQuickGroup(group: ManagedGroup) {
     emit('groupCreated', group)
     await nextTick()
     dns.value = group.id

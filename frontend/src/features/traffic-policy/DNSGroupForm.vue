@@ -1,25 +1,25 @@
 <script setup lang="ts">
-import { useWorkspaceDraft } from '../shared/ui/workspaceContext'
+import { useWorkspaceDraft } from '../../shared/ui/workspaceContext'
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 
 import { createDNSResponsePrefix } from './dnsResponseTag'
 import { computed, nextTick, ref, useId } from 'vue'
-import Input from '../components/Input.vue'
-import Button from '../components/Button.vue'
-import Select from '../volt/Select.vue'
-import MultiSelect from '../volt/MultiSelect.vue'
-import CopyIcon from '../components/CopyIcon.vue'
+import Input from '../../components/Input.vue'
+import Button from '../../components/Button.vue'
+import Select from '../../volt/Select.vue'
+import MultiSelect from '../../volt/MultiSelect.vue'
+import CopyIcon from '../../components/CopyIcon.vue'
 import { buildTrafficPolicyConfig, type TrafficPolicyConfigSpec } from './trafficPolicyConfig'
-import type { PreviewDNSGroup } from './dnsGroupPreview'
+import type { ManagedGroup } from './managedGroup'
 // Shared form only: callers own presentation, persistence and selection.
 const props = withDefaults(
   defineProps<{
     live?: boolean
     busy?: boolean
     loadingServers?: boolean
-    initial: PreviewDNSGroup
-    groups: PreviewDNSGroup[]
+    initial: ManagedGroup
+    groups: ManagedGroup[]
     servers: string[]
     locked?: boolean
     compact?: boolean
@@ -29,7 +29,7 @@ const props = withDefaults(
   }>(),
   { locked: false, compact: false, mode: 'create', policyMatchValid: true },
 )
-const emit = defineEmits<{ save: [group: PreviewDNSGroup]; cancel: []; openServers: [] }>()
+const emit = defineEmits<{ save: [group: ManagedGroup]; cancel: []; openServers: [] }>()
 const draft = ref({ ...props.initial, servers: [...props.initial.servers] })
 const serverInputId = useId()
 const attempted = ref(false)

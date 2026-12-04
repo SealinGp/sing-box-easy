@@ -21,14 +21,6 @@ const prototypeEntries = new Set([
   'views/PalettePreview.vue',
   'components/PaletteStudio.vue',
 ])
-const legacyLabEdges = new Set([
-  'services/trafficPolicy.ts -> lab/dnsGroupPreview.ts',
-  'composables/useManagedTraffic.ts -> lab/trafficPolicyConfig.ts',
-  'components/traffic/ManagedPolicyEditor.vue -> lab/trafficPolicyConfig.ts',
-  'components/traffic/PolicyRuleSetSelect.vue -> lab/trafficPolicyConfig.ts',
-  'views/dashboard/ManagedTraffic.vue -> lab/DNSGroupForm.vue',
-])
-
 function checkEdge(source: string, target: string, dynamic: boolean) {
   const edge = source + ' -> ' + target
   const feature = (path: string) => /^features\/([^/]+)\//.exec(path)?.[1]
@@ -37,7 +29,7 @@ function checkEdge(source: string, target: string, dynamic: boolean) {
     const labRoute =
       dynamic && source === 'router/index.ts' && target === 'lab/RouteFlowPreview.vue'
     const devMock = dynamic && source === 'main.ts' && target === 'lab/nodeQualityPreview.ts'
-    if (!labRoute && !devMock && !legacyLabEdges.has(edge)) errors.add(edge)
+    if (!labRoute && !devMock) errors.add(edge)
   }
   if (source.startsWith('shared/') && !target.startsWith('shared/')) errors.add(edge)
   if (source.startsWith('shared/runtime/') && target.startsWith('shared/ui/')) errors.add(edge)
