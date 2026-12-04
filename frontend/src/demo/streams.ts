@@ -1,5 +1,5 @@
 import type { ConnectionsFrame } from '../features/connections/model'
-import type { TrafficFrame } from '../types/trafficFlow'
+import type { TrafficFrame } from '../shared/trafficFlow'
 import { proxies } from './data'
 
 export function connectionFrame(at: number): ConnectionsFrame {

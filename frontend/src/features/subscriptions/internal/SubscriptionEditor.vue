@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import Button from '../../../components/Button.vue'
-import Input from '../../../components/Input.vue'
-import FieldHelp from '../../../components/FieldHelp.vue'
-import Reveal from '../../../components/Reveal.vue'
-import { ContextPanel, Select } from '../../../volt'
+import Button from '../../../shared/ui/Button.vue'
+import Input from '../../../shared/ui/Input.vue'
+import FieldHelp from '../../../shared/ui/FieldHelp.vue'
+import Reveal from '../../../shared/ui/Reveal.vue'
+import { ContextPanel, Select } from '../../../shared/ui/volt'
 import type { useSubscriptionEditor } from './useSubscriptionEditor'
 
 const { editor } = defineProps<{ editor: ReturnType<typeof useSubscriptionEditor> }>()

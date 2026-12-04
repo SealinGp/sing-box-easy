@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { connectionFrame, demoFetch, trafficFrame } from './streams'
 import { lookupNetwork, measureImage } from './browserNetwork'
-import { ipProviders } from '../utils/browserNetwork'
+import { ipProviders } from '../features/diagnostics/browserNetwork'
 
 test('overview streams provide initial traffic history and close on abort', async () => {
   const controller = new AbortController()

@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import * as monaco from 'monaco-editor'
-import Button from '../components/Button.vue'
-import Input from '../components/Input.vue'
-import Textarea from '../components/Textarea.vue'
-import Select from '../volt/Select.vue'
-import Dialog from '../volt/Dialog.vue'
-import MonacoEditor from '../components/MonacoEditor.vue'
-import MonacoDiffEditor from '../components/MonacoDiffEditor.vue'
+import Button from '../shared/ui/Button.vue'
+import Input from '../shared/ui/Input.vue'
+import Textarea from '../shared/ui/Textarea.vue'
+import Select from '../shared/ui/volt/Select.vue'
+import Dialog from '../shared/ui/volt/Dialog.vue'
+import MonacoEditor from '../shared/ui/MonacoEditor.vue'
+import MonacoDiffEditor from '../shared/ui/MonacoDiffEditor.vue'
 
 type Rule = Record<string, unknown>
 interface Source {

@@ -28,8 +28,8 @@ import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useConnectionStats } from './internal/useConnectionStats'
 import { useConnectionContext } from './context'
-import { formatBytes } from '../../utils/formatBytes'
-import { formatRate } from '../../utils/flowOverlay'
+import { formatBytes } from '../../shared/formatBytes'
+import { formatRate } from '../../shared/flowOverlay'
 import {
   WINDOW_SAMPLES,
   countCeiling,
@@ -38,7 +38,7 @@ import {
   sampleX,
   seriesPath,
   valueY,
-} from '../../utils/trafficChart'
+} from '../../shared/trafficChart'
 
 const { t } = useI18n()
 const { running } = useConnectionContext()

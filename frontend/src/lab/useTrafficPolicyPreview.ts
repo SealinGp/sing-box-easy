@@ -1,8 +1,8 @@
 import { useI18n } from 'vue-i18n'
 import { createDNSResponsePrefix } from '../features/traffic-policy/dnsResponseTag'
 import { computed, nextTick, onBeforeUnmount, onDeactivated, ref, watch } from 'vue'
-import Select from '../volt/Select.vue'
-import Popover from '../volt/Popover.vue'
+import Select from '../shared/ui/volt/Select.vue'
+import Popover from '../shared/ui/volt/Popover.vue'
 import {
   buildTrafficPolicyConfig,
   matchValues,

@@ -2,13 +2,13 @@ import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { subscriptionService } from '../client'
 import type { Subscription } from '../model'
-import { useNotify } from '../../../composables/useNotify'
+import { useNotify } from '../../../shared/ui/useNotify'
 import { subscriptionHealth } from './subscriptionHealth'
 import { summarizeUpdate, updateSubscriptionsSequentially } from './subscriptionUpdate'
-import { safeExternalUrl } from '../../../utils/safeExternalUrl'
+import { safeExternalUrl } from '../../../shared/safeExternalUrl'
 import { summarizePlan } from './subscriptionInfo'
 import { subProbeService } from '../probeClient'
-import type { ProbePoint } from '../subprobe'
+import type { ProbePoint } from '../../../shared/probe'
 
 export function useSubscriptionsPage() {
   const { t } = useI18n()

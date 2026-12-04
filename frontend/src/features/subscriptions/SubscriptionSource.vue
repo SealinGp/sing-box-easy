@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { nodeSubscriptionId } from './nodeSubscription'
 import { useSubscriptionNames } from './useSubscriptionNames'
-import { FOCUS_PAGES, focusLink } from '../../utils/focusTarget'
+import { FOCUS_PAGES, focusLink } from '../../shared/focusTarget'
 const props = defineProps<{ name: string }>()
 const id = computed(() => nodeSubscriptionId(props.name))
 const names = useSubscriptionNames()

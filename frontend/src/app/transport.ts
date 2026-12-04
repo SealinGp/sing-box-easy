@@ -1,4 +1,4 @@
-import { reportConfigProblem } from '../composables/useConfigProblem'
+import { reportConfigProblem } from './useConfigProblem'
 import { installTransportPolicy } from '../shared/runtime/policy'
 import { session } from './session'
 

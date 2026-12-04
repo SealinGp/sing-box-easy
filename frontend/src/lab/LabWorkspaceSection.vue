@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import IconButton from '../components/IconButton.vue'
-import StatusIndicator from '../components/StatusIndicator.vue'
+import IconButton from '../shared/ui/IconButton.vue'
+import StatusIndicator from '../shared/ui/StatusIndicator.vue'
 import { CheckIcon } from '@heroicons/vue/24/outline'
-import { Badge, Button, Card, CopyIcon, Input, SegmentedProgress, Table } from '../components'
-import Select from '../volt/Select.vue'
+import { Badge, Button, Card, CopyIcon, Input, SegmentedProgress, Table } from '../shared/ui'
+import Select from '../shared/ui/volt/Select.vue'
 import { useLabWorkspace } from './useLabWorkspace'
 const {
   t,

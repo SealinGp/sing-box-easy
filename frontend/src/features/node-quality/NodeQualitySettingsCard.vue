@@ -4,10 +4,10 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useNodeQualityStore } from './store'
 import { DEFAULT_NODE_QUALITY, NODE_QUALITY_WATERMARKS, nodeQualityErrors } from './rules'
-import { apiErrorMessage } from '../../utils/apiErrorMessage'
-import Input from '../../components/Input.vue'
-import Button from '../../components/Button.vue'
-import FieldHelp from '../../components/FieldHelp.vue'
+import { apiErrorMessage } from '../../shared/apiErrorMessage'
+import Input from '../../shared/ui/Input.vue'
+import Button from '../../shared/ui/Button.vue'
+import FieldHelp from '../../shared/ui/FieldHelp.vue'
 
 const { t } = useI18n()
 const store = useNodeQualityStore()

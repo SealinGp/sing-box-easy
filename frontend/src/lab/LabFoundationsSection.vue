@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Card } from '../components'
+import { Card } from '../shared/ui'
 import { useLabWorkspace } from './useLabWorkspace'
 const { t, colors, metrics, tokenValues, fontFamily } = useLabWorkspace()
 </script>

@@ -1,0 +1,207 @@
+<script setup lang="ts">
+import LocalRuleFileEditor from './rulesets/LocalRuleFileEditor.vue'
+import FieldHelp from '../../shared/ui/FieldHelp.vue'
+import ModulePresets from '../../shared/config/forms/ModulePresets.vue'
+import RuleSetCollection from './internal/RuleSetCollection.vue'
+import Card from '../../shared/ui/Card.vue'
+import Input from '../../shared/ui/Input.vue'
+import { ContextPanel, Select } from '../../shared/ui/volt'
+import Button from '../../shared/ui/Button.vue'
+import { FILTER_THRESHOLD } from '../../shared/ui/selectFilter'
+import { useRuleSetEditor } from './internal/useRuleSetEditor'
+defineProps<{ rename: (tag: string, replacement: string) => Promise<void> }>()
+const loadPresetEditor = () => import('./internal/RuleSetPresets.vue')
+const {
+  t,
+  routeStore,
+  ruleSets,
+  loading,
+  showAddRuleSetDialog,
+  editingRuleSet,
+  localEditor,
+  localSavedMessage,
+  currentRuleSetPath,
+  localSaved,
+  typeOptions,
+  currentRuleSetTag,
+  currentRuleSetType,
+  currentRuleSetUrl,
+  currentRuleSetDownloadDetour,
+  detourOptions,
+  detourWarning,
+  currentRuleSetUpdateInterval,
+  dialogVisible,
+  startEditRuleSet,
+  handleAddRuleSet,
+  handleUpdateRuleSet,
+  referenceInfo,
+  loadRuleSetReferences,
+  handleDeleteRuleSet,
+  isFocused,
+} = useRuleSetEditor()
+</script>
+
+<template>
+  <div class="space-y-4 pt-2">
+    <Card>
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">
+          {{ $t('route.ruleSets.title') }}
+        </h3>
+        <div class="flex flex-wrap items-center gap-2">
+          <ModulePresets
+            :load-editor="loadPresetEditor"
+            kind="ruleSets"
+            @applied="routeStore.fetchRuleSets()"
+          />
+          <button
+            @click="showAddRuleSetDialog = true"
+            class="px-3 py-1.5 text-sm font-medium bg-primary-600 text-white rounded-control hover:bg-primary-700 transition-colors"
+          >
+            {{ $t('route.ruleSets.add') }}
+          </button>
+        </div>
+      </div>
+
+      <p
+        v-if="localSavedMessage"
+        role="status"
+        class="mb-3 text-sm text-primary-600"
+      >
+        {{ localSavedMessage }}
+      </p>
+      <RuleSetCollection
+        :rename="rename"
+        :rule-sets="ruleSets"
+        :loading="loading"
+        :is-focused="isFocused"
+        :references="referenceInfo"
+        @edit="startEditRuleSet"
+        @delete="handleDeleteRuleSet"
+        @references="loadRuleSetReferences"
+      />
+    </Card>
+
+    <LocalRuleFileEditor
+      v-if="localEditor"
+      v-bind="localEditor"
+      @close="localEditor = null"
+      @saved="localSaved"
+    />
+    <!-- Add/Edit Rule Set Dialog -->
+    <ContextPanel
+      v-model:visible="dialogVisible"
+      :draft="[
+        currentRuleSetTag,
+        currentRuleSetType,
+        currentRuleSetUrl,
+        currentRuleSetPath,
+        currentRuleSetDownloadDetour,
+        currentRuleSetUpdateInterval,
+      ]"
+      modal
+      :header="editingRuleSet ? $t('route.ruleSets.modal.edit') : $t('route.ruleSets.modal.add')"
+      class="w-full max-w-lg"
+    >
+      <div class="space-y-4">
+        <Input
+          v-model="currentRuleSetTag"
+          :label="$t('route.ruleSets.form.tag')"
+          :placeholder="$t('route.ruleSets.form.tagPlaceholder')"
+          :disabled="!!editingRuleSet"
+        />
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            {{ $t('route.ruleSets.form.type') }}
+          </label>
+          <Select
+            v-model="currentRuleSetType"
+            :options="typeOptions"
+            optionLabel="label"
+            optionValue="value"
+            :placeholder="$t('route.ruleSets.form.typePlaceholder')"
+            class="w-full"
+          />
+        </div>
+
+        <Input
+          v-if="currentRuleSetType === 'remote'"
+          v-model="currentRuleSetUrl"
+          field-size="wide"
+          :label="$t('route.ruleSets.form.url')"
+          :placeholder="$t('route.ruleSets.form.urlPlaceholder')"
+        />
+
+        <div
+          v-if="currentRuleSetType === 'local'"
+          class="space-y-3"
+        >
+          <Button
+            v-if="!editingRuleSet"
+            :label="t('localRules.create')"
+            @click="localEditor = { initialTag: currentRuleSetTag, existing: false }"
+          />
+          <Input
+            v-model="currentRuleSetPath"
+            :label="t('localRules.existingPath')"
+            placeholder="/etc/sing-box/rules.json"
+          />
+        </div>
+        <!--
+          download_detour decides which outbound sing-box dials to FETCH this
+          rule-set. It only applies to remote sets, and getting it wrong is how
+          a box ends up in a startup crash loop — hence the warning below.
+        -->
+        <div v-if="currentRuleSetType === 'remote'">
+          <div class="flex items-center gap-1">
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              {{ $t('route.ruleSets.form.downloadDetour') }}
+            </label>
+            <FieldHelp
+              :label="$t('route.ruleSets.form.downloadDetour')"
+              :text="$t('route.ruleSets.form.detourHint')"
+            />
+          </div>
+          <Select
+            v-model="currentRuleSetDownloadDetour"
+            :options="detourOptions"
+            optionLabel="label"
+            optionValue="value"
+            :filter="detourOptions.length >= FILTER_THRESHOLD"
+            :filterPlaceholder="$t('common.search')"
+            :emptyFilterMessage="$t('common.noMatch')"
+            :placeholder="$t('route.ruleSets.form.detourDefault')"
+            class="w-full"
+          />
+          <p
+            v-if="detourWarning"
+            class="mt-1.5 text-xs text-amber-600 dark:text-amber-400 leading-relaxed"
+          >
+            {{ detourWarning }}
+          </p>
+        </div>
+
+        <Input
+          v-if="currentRuleSetType === 'remote'"
+          v-model="currentRuleSetUpdateInterval"
+          field-size="compact"
+          :label="$t('route.ruleSets.form.updateInterval')"
+          :placeholder="$t('route.ruleSets.form.updateIntervalPlaceholder')"
+        />
+      </div>
+
+      <template #footer>
+        <Button
+          :label="$t('common.cancel')"
+          severity="secondary"
+          @click="dialogVisible = false"
+        />
+        <Button
+          :label="editingRuleSet ? $t('common.update') : $t('common.add')"
+          @click="editingRuleSet ? handleUpdateRuleSet() : handleAddRuleSet()"
+        />
+      </template>
+    </ContextPanel>
+  </div>
+</template>

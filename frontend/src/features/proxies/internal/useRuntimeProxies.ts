@@ -1,7 +1,7 @@
 import { useWorkspaceActive } from '../../../shared/ui/workspaceContext'
 import { onBeforeUnmount, ref, shallowRef, watch, type Ref } from 'vue'
 import { runtimeService } from '../client'
-import { apiErrorMessage } from '../../../utils/apiErrorMessage'
+import { apiErrorMessage } from '../../../shared/apiErrorMessage'
 import { withGroupDelays, withNodeDelay } from './proxyGroups'
 import type { RuntimeProxies } from '../model'
 

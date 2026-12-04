@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import TooltipTarget from '../../components/TooltipTarget.vue'
+import TooltipTarget from '../../shared/ui/TooltipTarget.vue'
 import { RouterLink } from 'vue-router'
 import {
   ArrowTopRightOnSquareIcon,
@@ -9,7 +9,7 @@ import {
   ExclamationCircleIcon,
   RectangleStackIcon,
 } from '@heroicons/vue/24/outline'
-import Button from '../../components/Button.vue'
+import Button from '../../shared/ui/Button.vue'
 import Tooltip from '../../shared/ui/Tooltip.vue'
 import SubscriptionQualityCell from './SubscriptionQualityCell.vue'
 import SubscriptionQuotaDetails from './internal/SubscriptionQuotaDetails.vue'

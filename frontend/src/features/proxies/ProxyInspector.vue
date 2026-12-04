@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Dialog from '../../volt/Dialog.vue'
+import Dialog from '../../shared/ui/volt/Dialog.vue'
 import { inspectorMembers } from './internal/inspectorMembers'
-import Button from '../../components/Button.vue'
+import Button from '../../shared/ui/Button.vue'
 import ProxyGroupCard from './ProxyGroupCard.vue'
-import SaveFeedback from '../../components/SaveFeedback.vue'
+import SaveFeedback from '../../shared/ui/SaveFeedback.vue'
 import { useRuntimeProxies } from './internal/useRuntimeProxies'
 import { displayName } from '../../shared/outboundName'
-import { apiErrorMessage } from '../../utils/apiErrorMessage'
+import { apiErrorMessage } from '../../shared/apiErrorMessage'
 
 import { useProxyContext } from './context'
 

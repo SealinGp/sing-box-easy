@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import TooltipTarget from '../../../components/TooltipTarget.vue'
+import TooltipTarget from '../../../shared/ui/TooltipTarget.vue'
 /**
  * A subscription plan's traffic, expiry, and provider-defined details.
  *

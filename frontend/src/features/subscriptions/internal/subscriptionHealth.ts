@@ -1,5 +1,5 @@
 import type { Subscription } from '../model'
-import { parseDurationToHours } from '../../../plugins/dayjs'
+import { parseDurationToHours } from '../../../shared/dayjs'
 
 /**
  * How current a subscription's node list is.

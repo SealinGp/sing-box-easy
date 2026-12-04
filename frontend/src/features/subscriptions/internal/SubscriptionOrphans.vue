@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Button from '../../../components/Button.vue'
-import Dialog from '../../../volt/Dialog.vue'
+import Button from '../../../shared/ui/Button.vue'
+import Dialog from '../../../shared/ui/volt/Dialog.vue'
 import {
   detectSubscriptionOrphans,
   cleanupSubscriptionOrphans,

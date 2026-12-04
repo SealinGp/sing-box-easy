@@ -1,8 +1,8 @@
-import { serviceControlService } from '../services'
+import { serviceControlService } from '../features/service/client'
 import { runtimeService } from '../features/proxies/client'
 import { nodeQualityClient } from '../features/node-quality/client'
 import type { RuntimeMember, RuntimeProxies } from '../features/proxies/model'
-import { Code, type BasicResponse } from '../types/api'
+import { Code, type BasicResponse } from '../shared/runtime/envelope'
 
 /** Opt-in Vite demo only. Never imported by a production build. */
 export function installNodeQualityPreview() {

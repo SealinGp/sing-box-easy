@@ -8,10 +8,10 @@
  * the row, so it opens at the row.
  */
 import { displayName } from '../../../shared/outboundName'
-import { formatBytes } from '../../../utils/formatBytes'
-import { formatRate } from '../../../utils/flowOverlay'
+import { formatBytes } from '../../../shared/formatBytes'
+import { formatRate } from '../../../shared/flowOverlay'
 import { durationOf, formatDuration, type TrackedConnection } from '../connectionsTable'
-import { FOCUS_PAGES, focusLink, splitRuleByRuleSets } from '../../../utils/focusTarget'
+import { FOCUS_PAGES, focusLink, splitRuleByRuleSets } from '../../../shared/focusTarget'
 import { inject } from 'vue'
 import { connectionContextKey } from '../context'
 

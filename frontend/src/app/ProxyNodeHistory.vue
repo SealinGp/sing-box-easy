@@ -6,7 +6,7 @@ import SubscriptionQualityCell from '../features/subscriptions/SubscriptionQuali
 import { nodeNameWithoutSubscription } from '../features/subscriptions/nodeSubscription'
 import { useNodeSubscriptionSummary } from '../features/subscriptions/useNodeSubscriptionSummary'
 import type { NodeDelaySample } from '../shared/nodeDelay'
-import { FOCUS_PAGES, focusLink } from '../utils/focusTarget'
+import { FOCUS_PAGES, focusLink } from '../shared/focusTarget'
 
 const props = defineProps<{ name: string; history?: NodeDelaySample[] }>()
 const { t } = useI18n()

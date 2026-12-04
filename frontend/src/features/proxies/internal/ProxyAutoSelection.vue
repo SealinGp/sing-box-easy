@@ -5,11 +5,11 @@ import { useI18n } from 'vue-i18n'
 import { ArrowPathIcon } from '@heroicons/vue/24/outline'
 import type { AutoSelectionStatus, RuntimeGroup } from '../model'
 import { runtimeService } from '../client'
-import { apiErrorMessage } from '../../../utils/apiErrorMessage'
-import Popover from '../../../volt/Popover.vue'
-import Input from '../../../components/Input.vue'
-import Button from '../../../components/Button.vue'
-import FieldHelp from '../../../components/FieldHelp.vue'
+import { apiErrorMessage } from '../../../shared/apiErrorMessage'
+import Popover from '../../../shared/ui/volt/Popover.vue'
+import Input from '../../../shared/ui/Input.vue'
+import Button from '../../../shared/ui/Button.vue'
+import FieldHelp from '../../../shared/ui/FieldHelp.vue'
 const props = defineProps<{ group: RuntimeGroup }>()
 const emit = defineEmits<{ updated: [] }>()
 const { t, locale } = useI18n()

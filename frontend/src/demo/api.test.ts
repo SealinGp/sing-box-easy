@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from 'bun:test'
-import { apiService } from '../services/api'
+import { apiService } from '../shared/runtime/http'
 import { installDemoApi } from './api'
 import { members, proxies } from './data'
 

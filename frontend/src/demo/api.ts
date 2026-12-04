@@ -1,5 +1,5 @@
 import { evaluateDemoSelection } from './autoSelection'
-import { apiService } from '../services/api'
+import { apiService } from '../shared/runtime/http'
 import { DEFAULT_NODE_QUALITY } from '../features/node-quality/rules'
 import {
   members,

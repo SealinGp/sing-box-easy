@@ -2,10 +2,10 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { useServiceStore } from '../stores/service'
-import Toast from '../volt/Toast.vue'
+import { useServiceStore } from '../features/service/store'
+import Toast from '../shared/ui/volt/Toast.vue'
 import DemoNavigation from './DemoNavigation.vue'
-import ConfirmDialog from '../components/ConfirmDialog.vue'
+import ConfirmDialog from '../shared/ui/ConfirmDialog.vue'
 import {
   ChartBarIcon,
   GlobeAltIcon,

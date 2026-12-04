@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useNotify } from '../../../composables/useNotify'
+import { useNotify } from '../../../shared/ui/useNotify'
 import type { Subscription } from '../model'
 import { subscriptionService } from '../client'
 import { createDraft, subscriptionPayload, validateDraft } from './subscriptionDraft'

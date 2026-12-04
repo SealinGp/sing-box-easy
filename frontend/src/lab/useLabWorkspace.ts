@@ -8,10 +8,10 @@ import {
   PlusIcon,
   SwatchIcon,
 } from '@heroicons/vue/24/outline'
-import type { TableColumn } from '../components/Table.vue'
-import Popover from '../volt/Popover.vue'
+import type { TableColumn } from '../shared/ui/Table.vue'
+import Popover from '../shared/ui/volt/Popover.vue'
 import { provideInterfaceMotion } from '../shared/ui/useInterfaceMotion'
-import { useNavIndicator } from '../composables/useNavIndicator'
+import { useNavIndicator } from '../shared/ui/useNavIndicator'
 import { inject, provide, type InjectionKey } from 'vue'
 
 function createLabWorkspace() {

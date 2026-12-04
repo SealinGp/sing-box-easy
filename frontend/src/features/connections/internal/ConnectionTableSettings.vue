@@ -11,8 +11,8 @@
  * carries ‹ › buttons.
  */
 import { computed, nextTick, ref, watch } from 'vue'
-import { Popover } from '../../../volt'
-import Button from '../../../components/Button.vue'
+import { Popover } from '../../../shared/ui/volt'
+import Button from '../../../shared/ui/Button.vue'
 import {
   ALL_COLUMNS,
   moveColumn,

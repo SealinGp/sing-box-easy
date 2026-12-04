@@ -1,5 +1,5 @@
 import { computed, provide } from 'vue'
-import { useServiceStore } from '../stores/service'
+import { useServiceStore } from '../features/service/store'
 import { proxyContextKey } from '../features/proxies/context'
 import { useNodeQualityStore } from '../features/node-quality/store'
 import NodeOrigin from '../features/subscriptions/NodeOrigin.vue'

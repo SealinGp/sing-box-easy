@@ -1,6 +1,6 @@
 import type { Subscription } from '../model'
-import { isLinkableSiteInput } from '../../../utils/safeExternalUrl'
-import { parseDurationToHours, isValidDuration } from '../../../plugins/dayjs'
+import { isLinkableSiteInput } from '../../../shared/safeExternalUrl'
+import { parseDurationToHours, isValidDuration } from '../../../shared/dayjs'
 
 export interface SubscriptionDraft {
   name: string

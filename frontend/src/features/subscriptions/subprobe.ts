@@ -1,5 +1,4 @@
 import type { ProbePoint } from '../../shared/probe'
-export type { ProbePoint } from '../../shared/probe'
 
 /**
  * Subscription quality metrics — availability and latency, sampled over time.

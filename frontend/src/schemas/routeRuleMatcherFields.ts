@@ -52,7 +52,7 @@ import {
 } from './routeRuleMatcherInventory'
 import { createSchema, type FieldCuration, type ResolvedField } from './optionSchema'
 import { INTERFACE_TYPES } from './vocabularies'
-import type { CoreInfo } from '../types/api'
+import type { CoreInfo } from '../shared/config/coreInfo'
 
 /** The sections the matcher form renders. Order is render order. */
 export const MATCHER_GROUPS = ['ruleSet', 'content', 'context'] as const

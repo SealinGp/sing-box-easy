@@ -1,3 +1,5 @@
+import { networkMeasurementsKey } from '../features/diagnostics/networkContext'
+import { lookupNetwork, measureImage } from './browserNetwork'
 import { createApp } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { installApp } from '../app/bootstrap'
@@ -15,7 +17,7 @@ const router = createRouter({
     {
       path: '/dashboard/overview',
       name: 'DashboardOverview',
-      component: () => import('../views/dashboard/Overview.vue'),
+      component: () => import('../app/overview/Overview.vue'),
     },
     {
       path: '/dashboard/proxies',
@@ -27,8 +29,8 @@ const router = createRouter({
       name: 'DashboardSubscriptions',
       component: () => import('../app/SubscriptionsRoute.vue'),
     },
-    { path: '/dashboard/route/rules', component: () => import('../components/RoutingRules.vue') },
-    { path: '/dashboard/dns/servers', component: () => import('../components/DNSServers.vue') },
+    { path: '/dashboard/route/rules', component: () => import('../app/RoutingRulesRoute.vue') },
+    { path: '/dashboard/dns/servers', component: () => import('../features/dns/DNSServers.vue') },
     {
       path: '/dashboard/settings',
       name: 'DashboardSettings',
@@ -49,5 +51,6 @@ const router = createRouter({
 })
 const app = createApp(DemoApp)
 installApp(app)
+app.provide(networkMeasurementsKey, { lookupNetwork, measureImage })
 app.use(router)
 app.mount('#app')

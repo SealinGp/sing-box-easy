@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import ProxyGroupCard from '../features/proxies/ProxyGroupCard.vue'
-import TrafficFlowMap from '../components/TrafficFlowMap.vue'
-import Dialog from '../volt/Dialog.vue'
+import TrafficFlowMap from '../features/topology/TrafficFlowMap.vue'
+import Dialog from '../shared/ui/volt/Dialog.vue'
 import ConnectionSourcePicker from '../features/connections/ConnectionSourcePicker.vue'
 import { sourceOptions } from '../features/connections/connectionsTable'
 import ConfiguredFlowMap from './ConfiguredFlowMap.vue'
-import FilterResultsReveal from '../components/FilterResultsReveal.vue'
+import FilterResultsReveal from '../shared/ui/FilterResultsReveal.vue'
 import FlowTraceResults from './FlowTraceResults.vue'
-import Popover from '../volt/Popover.vue'
+import Popover from '../shared/ui/volt/Popover.vue'
 import { computed, ref, nextTick, shallowRef, onMounted, onUnmounted } from 'vue'
-import { useFlowFullWindow } from '../composables/useFlowFullWindow'
+import { useFlowFullWindow } from '../shared/ui/useFlowFullWindow'
 import { useRoute } from 'vue-router'
 import {
   ArrowsPointingInIcon,
@@ -19,8 +19,13 @@ import {
   PlayIcon,
 } from '@heroicons/vue/24/outline'
 import { sampleFrame, totals } from './routeFlowSample'
-import { projectFlows, linkMotion, type MapItem, type MapNode } from '../utils/flowProjection'
-import { formatRate } from '../utils/flowOverlay'
+import {
+  projectFlows,
+  linkMotion,
+  type MapItem,
+  type MapNode,
+} from '../features/topology/flowProjection'
+import { formatRate } from '../shared/flowOverlay'
 import { provideProxies } from '../app/proxies'
 
 provideProxies()

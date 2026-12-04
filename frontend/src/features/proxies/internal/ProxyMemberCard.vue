@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import TooltipTarget from '../../../components/TooltipTarget.vue'
+import TooltipTarget from '../../../shared/ui/TooltipTarget.vue'
 import { useProxyContext } from '../context'
 import { MagnifyingGlassIcon, LockClosedIcon } from '@heroicons/vue/24/outline'
 import { displayName } from '../../../shared/outboundName'

@@ -1,5 +1,5 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch, type Ref } from 'vue'
-import { useFocusTarget } from '../../../composables/useFocusTarget'
+import { useFocusTarget } from '../../../shared/ui/useFocusTarget'
 import type { RuntimeProxies } from '../model'
 
 /**

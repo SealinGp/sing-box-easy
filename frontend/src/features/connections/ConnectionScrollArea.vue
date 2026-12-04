@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { vScrollActivity } from '../../directives/scrollActivity'
+import { vScrollActivity } from '../../shared/ui/scrollActivity'
 </script>
 <template>
   <div

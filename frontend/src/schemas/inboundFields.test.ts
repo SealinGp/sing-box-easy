@@ -7,8 +7,8 @@ import {
   withoutField,
   USER_FIELDS,
 } from './inboundFields'
-import { humanizeFieldName } from '../utils/fieldLabels'
-import { generateShadowsocksPassword } from '../utils/credentials'
+import { humanizeFieldName } from '../shared/config/fieldLabels'
+import { generateShadowsocksPassword } from '../shared/config/credentials'
 
 /**
  * These cover the schema's decision rules rather than its data. The per-type

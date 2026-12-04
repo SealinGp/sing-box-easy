@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Popover } from '../../../volt'
+import { Popover } from '../../../shared/ui/volt'
 import { useWorkspaceDirty } from '../../../shared/ui/workspaceContext'
-import Button from '../../../components/Button.vue'
+import Button from '../../../shared/ui/Button.vue'
 import { useConnectionContext } from '../context'
-import { apiErrorMessage } from '../../../utils/apiErrorMessage'
+import { apiErrorMessage } from '../../../shared/apiErrorMessage'
 
 const { t } = useI18n()
 const { saveLabel } = useConnectionContext()

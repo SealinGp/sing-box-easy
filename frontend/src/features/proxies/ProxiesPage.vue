@@ -10,11 +10,11 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { BoltIcon } from '@heroicons/vue/24/outline'
-import TooltipTarget from '../../components/TooltipTarget.vue'
+import TooltipTarget from '../../shared/ui/TooltipTarget.vue'
 import ProxyGroupsSkeleton from './internal/ProxyGroupsSkeleton.vue'
 import ProxyGroupCard from './ProxyGroupCard.vue'
 import { useRuntimeProxies } from './internal/useRuntimeProxies'
-import { useNotify } from '../../composables/useNotify'
+import { useNotify } from '../../shared/ui/useNotify'
 import { useProxyGroupExpansion } from './internal/useProxyGroupExpansion'
 import {
   columnCount,

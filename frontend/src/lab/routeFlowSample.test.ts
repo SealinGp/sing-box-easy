@@ -1,6 +1,6 @@
 import { createI18n } from 'vue-i18n'
 import routeFlow from '../i18n/locales/zh/routeFlow'
-import { projectFlows } from '../utils/flowProjection'
+import { projectFlows } from '../features/topology/flowProjection'
 import { expect, test } from 'bun:test'
 import { edgeKey, nodeKey, sampleFrame, selectPaths, totals } from './routeFlowSample'
 

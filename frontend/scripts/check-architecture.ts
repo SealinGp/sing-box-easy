@@ -10,113 +10,37 @@ for await (const file of new Bun.Glob('**/*.{ts,vue}').scan(root)) {
   if (!/\.(test|spec|d)\.ts$/.test(file)) files.add(file)
 }
 const errors = new Set<string>()
+const sourceRoots = new Set(['app', 'features', 'shared', 'schemas', 'i18n', 'lab', 'demo'])
+for (const file of files) {
+  if (file !== 'main.ts' && !sourceRoots.has(file.split('/')[0]!)) {
+    errors.add('Source module needs an owner: ' + file)
+  }
+}
 const graph = new Map<string, Set<string>>()
 
-// Existing prototype entry points. Only the router and development bootstrap may
-// dynamically load a lab module. Prototype screens may consume their fixtures.
-const prototypeEntries = new Set([
-  'views/Lab.vue',
-  'views/LabLayout.vue',
-  'views/LabFunctionality.vue',
-  'views/PalettePreview.vue',
-  'components/PaletteStudio.vue',
+// Generated schemas stay at the paths used by the Go generator.
+const isShared = (file: string) => file.startsWith('shared/') || file.startsWith('schemas/')
+const labRoutes = new Set([
+  'lab/Lab.vue',
+  'lab/LabFunctionality.vue',
+  'lab/LabLayout.vue',
+  'lab/PalettePreview.vue',
+  'lab/RouteFlowPreview.vue',
 ])
-// Shrink these lists as the remaining controls and helpers acquire owners.
-// They describe the pilot's existing dependencies, keeping new legacy imports visible in review.
-const legacyDependencies: Record<string, Set<string>> = {
-  proxies: new Set([
-    'components/Button.vue',
-    'components/FieldHelp.vue',
-    'components/Input.vue',
-    'components/SaveFeedback.vue',
-    'components/TooltipTarget.vue',
-    'composables/useFocusTarget.ts',
-    'composables/useNotify.ts',
-    'utils/apiErrorMessage.ts',
-    'utils/focusTarget.ts',
-    'volt/Dialog.vue',
-    'volt/Popover.vue',
-  ]),
-  'node-quality': new Set([
-    'components/Button.vue',
-    'components/FieldHelp.vue',
-    'components/Input.vue',
-    'utils/apiErrorMessage.ts',
-    'volt/Popover.vue',
-  ]),
-  subscriptions: new Set([
-    'components/Button.vue',
-    'components/CardActions.vue',
-    'components/ChipsField.vue',
-    'components/CopyIcon.vue',
-    'components/FieldHelp.vue',
-    'components/IconButton.vue',
-    'components/Input.vue',
-    'components/PopConfirm.vue',
-    'components/QualityPanelShell.vue',
-    'components/Reveal.vue',
-    'components/SegmentedProgress.vue',
-    'components/StatusIndicator.vue',
-    'components/Table.vue',
-    'components/TooltipTarget.vue',
-    'components/TruncatedText.vue',
-    'composables/useFocusTarget.ts',
-    'composables/useNotify.ts',
-    'plugins/dayjs.ts',
-    'utils/apiErrorMessage.ts',
-    'utils/focusTarget.ts',
-    'utils/formatBytes.ts',
-    'utils/relativeTime.ts',
-    'utils/safeExternalUrl.ts',
-    'volt/Dialog.vue',
-    'volt/index.ts',
-  ]),
-  connections: new Set([
-    'components/Button.vue',
-    'components/StatusIndicator.vue',
-    'components/Table.vue',
-    'components/TooltipTarget.vue',
-    'composables/useConfirm.ts',
-    'composables/useFillHeight.ts',
-    'composables/useNotify.ts',
-    'composables/useRowHighlight.ts',
-    'directives/scrollActivity.ts',
-    'utils/apiErrorMessage.ts',
-    'utils/flowOverlay.ts',
-    'utils/focusTarget.ts',
-    'utils/formatBytes.ts',
-    'utils/trafficChart.ts',
-    'volt/index.ts',
-  ]),
-  'traffic-policy': new Set([
-    'components/Button.vue',
-    'components/CopyIcon.vue',
-    'components/Input.vue',
-    'volt/MultiSelect.vue',
-    'volt/Select.vue',
-  ]),
-}
 
 function checkEdge(source: string, target: string, dynamic: boolean) {
   const edge = source + ' -> ' + target
   const feature = (path: string) => /^features\/([^/]+)\//.exec(path)?.[1]
   const owner = feature(source)
-  if (target.startsWith('lab/') && !source.startsWith('lab/') && !prototypeEntries.has(source)) {
-    const labRoute =
-      dynamic && source === 'router/index.ts' && target === 'lab/RouteFlowPreview.vue'
+  if (target.startsWith('lab/') && !source.startsWith('lab/')) {
+    const labRoute = dynamic && source === 'app/router/index.ts' && labRoutes.has(target)
     const devMock = dynamic && source === 'main.ts' && target === 'lab/nodeQualityPreview.ts'
     if (!labRoute && !devMock) errors.add(edge)
   }
-  if (source.startsWith('shared/') && !target.startsWith('shared/')) errors.add(edge)
+  if (isShared(source) && !isShared(target)) errors.add(edge)
   if (source.startsWith('shared/runtime/') && target.startsWith('shared/ui/')) errors.add(edge)
   if (source.startsWith('shared/ui/') && target.startsWith('shared/runtime/')) errors.add(edge)
-  if (
-    owner &&
-    !feature(target) &&
-    !target.startsWith('shared/') &&
-    !legacyDependencies[owner]?.has(target)
-  )
-    errors.add(edge)
+  if (owner && !feature(target) && !isShared(target)) errors.add(edge)
   if (owner && feature(target) && owner !== feature(target)) errors.add(edge)
   if (feature(target) !== owner && /^features\/[^/]+\/internal\//.test(target)) errors.add(edge)
 }
@@ -137,7 +61,7 @@ function collect(source: string, script: string) {
       if (target) {
         checkEdge(source, target, dynamic)
         if (!dynamic) graph.get(source)!.add(target)
-      } else if (!existsSync(join(root, base))) {
+      } else if (!existsSync(join(root, base)) || !/\.[a-z0-9]+$/i.test(base)) {
         errors.add(source + ' -> missing ' + spec.text)
       }
     }
@@ -157,8 +81,7 @@ for (const file of files) {
   } else collect(file, source)
 }
 
-// Check complete synchronous dependency paths, including paths through legacy
-// modules. A cycle entirely within one feature stays that feature's concern.
+// Reject synchronous cycles crossing layers. Cycles within one feature stay local.
 const layer = (file: string) => /^(features\/[^/]+|shared\/[^/]+|app)\//.exec(file)?.[1]
 function pathTo(file: string, destination: string, seen: Set<string>): string[] | undefined {
   if (file === destination) return [file]

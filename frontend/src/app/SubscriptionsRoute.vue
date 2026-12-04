@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import SubscriptionsPage from '../features/subscriptions/SubscriptionsPage.vue'
-import { ensureDeployment, useDeployment } from '../composables/useDeployment'
-import { userService, serviceControlService } from '../services'
+import { ensureDeployment, useDeployment } from './useDeployment'
+import { userService } from '../features/account/client'
+import { serviceControlService } from '../features/service/client'
 
 const { authEnabled } = useDeployment()
 async function canManageOrphans() {

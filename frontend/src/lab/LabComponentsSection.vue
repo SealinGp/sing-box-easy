@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { PlusIcon } from '@heroicons/vue/24/outline'
-import { Button, Card, CopyIcon, Input, Skeleton, Textarea } from '../components'
-import Chips from '../volt/Chips.vue'
-import MultiSelect from '../volt/MultiSelect.vue'
+import { Button, Card, CopyIcon, Input, Skeleton, Textarea } from '../shared/ui'
+import Chips from '../shared/ui/volt/Chips.vue'
+import MultiSelect from '../shared/ui/volt/MultiSelect.vue'
 import { useLabWorkspace } from './useLabWorkspace'
 const { t, domains, networks, notes, actionFeedback, sampleLoading, simulateRequest, notify } =
   useLabWorkspace()

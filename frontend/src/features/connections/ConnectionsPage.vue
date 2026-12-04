@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { vScrollActivity } from '../../directives/scrollActivity'
+import { vScrollActivity } from '../../shared/ui/scrollActivity'
 import type { ColumnKey } from './connectionsTable'
-import TooltipTarget from '../../components/TooltipTarget.vue'
+import TooltipTarget from '../../shared/ui/TooltipTarget.vue'
 import Tooltip from '../../shared/ui/Tooltip.vue'
 import { InformationCircleIcon, WrenchScrewdriverIcon } from '@heroicons/vue/24/outline'
 import ConnectionSourcePicker from './ConnectionSourcePicker.vue'

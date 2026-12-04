@@ -1,11 +1,4 @@
-/** Vite demo alias: keep the real cards, replace their browser measurements. */
-export {
-  LATENCY_ROUNDS,
-  latencyTargets,
-  latencyStats,
-  ipProviders,
-} from '../utils/browserNetwork.ts'
-import type { IPProvider, NetworkInfo } from '../utils/browserNetwork.ts'
+import type { IPProvider, NetworkInfo } from '../features/diagnostics/browserNetwork'
 let round = 0
 export async function measureImage(url: string, signal: AbortSignal): Promise<number | null> {
   if (signal.aborted) return null

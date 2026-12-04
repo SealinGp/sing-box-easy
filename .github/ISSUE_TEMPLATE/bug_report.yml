@@ -15,7 +15,7 @@ body:
 
   # The `id` of every field below is part of a contract: the panel pre-fills
   # this form through URL query parameters named after these ids
-  # (frontend/src/utils/bugReport.ts, checked by bugReport.test.ts).
+  # (frontend/src/shared/bugReport.ts, checked by bugReport.test.ts).
   # Renaming one silently drops that value from every report the panel opens.
   - type: textarea
     id: description

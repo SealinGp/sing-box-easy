@@ -11,14 +11,14 @@
  */
 import { computed, ref, watch } from 'vue'
 import type { Subscription } from './model'
-import type { ProbePoint } from './subprobe'
+import type { ProbePoint } from '../../shared/probe'
 import {
   availabilityRatio,
   formatAvailability,
   formatLatency,
 } from '../../shared/ui/probe/probeChart'
 import { qualityStepColors } from './internal/qualitySteps'
-import SegmentedProgress from '../../components/SegmentedProgress.vue'
+import SegmentedProgress from '../../shared/ui/SegmentedProgress.vue'
 import SubscriptionQualityDialog from './internal/SubscriptionQualityDialog.vue'
 
 const props = withDefaults(

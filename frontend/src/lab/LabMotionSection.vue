@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Button, Card } from '../components'
-import SearchPicker from '../components/SearchPicker.vue'
+import { Button, Card } from '../shared/ui'
+import SearchPicker from '../shared/ui/SearchPicker.vue'
 import { useLabWorkspace } from './useLabWorkspace'
 const {
   t,

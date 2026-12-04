@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import StatusIndicator from '../../../components/StatusIndicator.vue'
+import StatusIndicator from '../../../shared/ui/StatusIndicator.vue'
 /**
  * Editor for the subscription "info label" keywords.
  *
@@ -16,12 +16,12 @@ import StatusIndicator from '../../../components/StatusIndicator.vue'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowUturnLeftIcon } from '@heroicons/vue/24/outline'
-import Button from '../../../components/Button.vue'
-import ChipsField from '../../../components/ChipsField.vue'
+import Button from '../../../shared/ui/Button.vue'
+import ChipsField from '../../../shared/ui/ChipsField.vue'
 
 import { subscriptionService } from '../client'
-import { useNotify } from '../../../composables/useNotify'
-import { ContextPanel } from '../../../volt'
+import { useNotify } from '../../../shared/ui/useNotify'
+import { ContextPanel } from '../../../shared/ui/volt'
 
 const props = defineProps<{ modelValue: boolean }>()
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()

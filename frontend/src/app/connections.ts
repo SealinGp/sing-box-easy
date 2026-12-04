@@ -2,9 +2,9 @@ import { computed, provide, ref } from 'vue'
 import { connectionContextKey } from '../features/connections/context'
 import { runtimeService } from '../features/proxies/client'
 import { provideProxies } from './proxies'
-import { useRouteStore } from '../stores/route'
-import { useDeviceLabelsStore } from '../stores/deviceLabels'
-import { useServiceStore } from '../stores/service'
+import { useRouteStore } from '../features/routing/store'
+import { useDeviceLabelsStore } from '../features/devices/deviceLabels'
+import { useServiceStore } from '../features/service/store'
 import ProxyInspector from '../features/proxies/ProxyInspector.vue'
 
 /**

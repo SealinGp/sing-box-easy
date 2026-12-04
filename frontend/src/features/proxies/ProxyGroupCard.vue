@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import TooltipTarget from '../../components/TooltipTarget.vue'
+import TooltipTarget from '../../shared/ui/TooltipTarget.vue'
 import ProxyAutoSelection from './internal/ProxyAutoSelection.vue'
 import ProxyMemberCard from './internal/ProxyMemberCard.vue'
 import { useProxyContext } from './context'
@@ -28,7 +28,7 @@ import {
   MagnifyingGlassIcon,
   XMarkIcon,
 } from '@heroicons/vue/24/outline'
-import { FOCUS_PAGES, focusLink } from '../../utils/focusTarget'
+import { FOCUS_PAGES, focusLink } from '../../shared/focusTarget'
 import { displayName } from '../../shared/outboundName'
 import {
   type MemberSort,

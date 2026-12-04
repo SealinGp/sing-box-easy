@@ -1,9 +1,9 @@
 import { createApp } from 'vue'
 import './style.css'
-import App from './App.vue'
-import router from './router'
+import App from './app/App.vue'
+import router from './app/router'
 import { installApp } from './app/bootstrap'
-import './plugins/monaco' // Initialize Monaco Editor workers
+import './app/plugins/monaco' // Initialize Monaco Editor workers
 
 async function bootstrap() {
   if (import.meta.env.DEV && new URLSearchParams(location.search).get('mock') === 'node-quality') {

@@ -4,10 +4,10 @@ const { t } = useI18n()
 
 import { computed, nextTick, ref } from 'vue'
 import { PlusIcon, GlobeAltIcon, ArrowRightIcon } from '@heroicons/vue/24/outline'
-import Card from '../components/Card.vue'
-import Button from '../components/Button.vue'
+import Card from '../shared/ui/Card.vue'
+import Button from '../shared/ui/Button.vue'
 import DNSGroupForm from '../features/traffic-policy/DNSGroupForm.vue'
-import IconButton from '../components/IconButton.vue'
+import IconButton from '../shared/ui/IconButton.vue'
 import { previewDNSServers } from './dnsGroupPreview'
 import type { ManagedGroup } from '../features/traffic-policy/managedGroup'
 const groups = defineModel<ManagedGroup[]>({ required: true })

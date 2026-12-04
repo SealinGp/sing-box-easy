@@ -2,7 +2,7 @@
 import { reactive, ref } from 'vue'
 import SubscriptionOrphans from './internal/SubscriptionOrphans.vue'
 import SubscriptionCollection from './internal/SubscriptionCollection.vue'
-import Button from '../../components/Button.vue'
+import Button from '../../shared/ui/Button.vue'
 import SubscriptionInfoKeywords from './internal/SubscriptionInfoKeywords.vue'
 import { PlusIcon, ArrowPathIcon, CloudArrowDownIcon, TagIcon } from '@heroicons/vue/24/outline'
 import { useSubscriptionsPage } from './internal/useSubscriptionsPage'

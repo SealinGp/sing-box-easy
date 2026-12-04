@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import Table from '../../../components/Table.vue'
-import StatusIndicator from '../../../components/StatusIndicator.vue'
+import Table from '../../../shared/ui/Table.vue'
+import StatusIndicator from '../../../shared/ui/StatusIndicator.vue'
 /**
  * The connection rows. Markup only: what is shown, searched and sorted is
  * decided by utils/connectionsTable.ts and handed in.
@@ -22,8 +22,8 @@ import ConnectionDetailFold from '../../../shared/ui/DetailFold.vue'
 import { XMarkIcon } from '@heroicons/vue/24/outline'
 import ConnectionDetails from './ConnectionDetails.vue'
 import { displayName } from '../../../shared/outboundName'
-import { formatBytes } from '../../../utils/formatBytes'
-import { formatRate } from '../../../utils/flowOverlay'
+import { formatBytes } from '../../../shared/formatBytes'
+import { formatRate } from '../../../shared/flowOverlay'
 import {
   NUMERIC_COLUMNS,
   durationOf,

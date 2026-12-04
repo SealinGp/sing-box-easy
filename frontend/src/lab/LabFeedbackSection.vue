@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import StatusIndicator from '../components/StatusIndicator.vue'
-import { Alert, Badge, Button, Card } from '../components'
-import PopConfirm from '../components/PopConfirm.vue'
+import StatusIndicator from '../shared/ui/StatusIndicator.vue'
+import { Alert, Badge, Button, Card } from '../shared/ui'
+import PopConfirm from '../shared/ui/PopConfirm.vue'
 import { useLabWorkspace } from './useLabWorkspace'
 const { t, rows, listenerPanel, listenerOpen, overlayFeedback, alertVisible, toast } =
   useLabWorkspace()

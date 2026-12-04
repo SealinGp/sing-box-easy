@@ -2,10 +2,13 @@
 import { session } from '../app/session'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useDeployment } from '../composables/useDeployment'
-import { routeService } from '../services'
-import type { RouteRule } from '../types/api'
-import { routeConditionGroups, routeRuleOutcome } from '../utils/routeRulePresentation'
+import { useDeployment } from '../app/useDeployment'
+import { routeService } from '../features/routing/client'
+import type { RouteRule } from '../shared/config/routeConfig'
+import {
+  routeConditionGroups,
+  routeRuleOutcome,
+} from '../shared/config/rules/routeRulePresentation'
 
 const { t } = useI18n()
 const rules = ref<RouteRule[]>([])

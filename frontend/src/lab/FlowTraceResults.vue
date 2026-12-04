@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import DeviceConnections from './DeviceConnections.vue'
 import type { Sample } from './routeFlowSample'
-import { formatRate } from '../utils/flowOverlay'
+import { formatRate } from '../shared/flowOverlay'
 defineProps<{
   title: string
   connections: (Sample & { id: number })[]

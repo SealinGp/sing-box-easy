@@ -5,11 +5,11 @@ const { t } = useI18n()
 
 import { createDNSResponsePrefix } from './dnsResponseTag'
 import { computed, nextTick, ref, useId } from 'vue'
-import Input from '../../components/Input.vue'
-import Button from '../../components/Button.vue'
-import Select from '../../volt/Select.vue'
-import MultiSelect from '../../volt/MultiSelect.vue'
-import CopyIcon from '../../components/CopyIcon.vue'
+import Input from '../../shared/ui/Input.vue'
+import Button from '../../shared/ui/Button.vue'
+import Select from '../../shared/ui/volt/Select.vue'
+import MultiSelect from '../../shared/ui/volt/MultiSelect.vue'
+import CopyIcon from '../../shared/ui/CopyIcon.vue'
 import { buildTrafficPolicyConfig, type TrafficPolicyConfigSpec } from './trafficPolicyConfig'
 import type { ManagedGroup } from './managedGroup'
 // Shared form only: callers own presentation, persistence and selection.

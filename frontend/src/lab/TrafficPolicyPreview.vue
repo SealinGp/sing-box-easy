@@ -5,12 +5,12 @@ import {
   ArrowsRightLeftIcon,
   CheckCircleIcon,
 } from '@heroicons/vue/24/outline'
-import Button from '../components/Button.vue'
-import Card from '../components/Card.vue'
-import Textarea from '../components/Textarea.vue'
-import IconButton from '../components/IconButton.vue'
-import Select from '../volt/Select.vue'
-import Popover from '../volt/Popover.vue'
+import Button from '../shared/ui/Button.vue'
+import Card from '../shared/ui/Card.vue'
+import Textarea from '../shared/ui/Textarea.vue'
+import IconButton from '../shared/ui/IconButton.vue'
+import Select from '../shared/ui/volt/Select.vue'
+import Popover from '../shared/ui/volt/Popover.vue'
 import DNSGroupForm from '../features/traffic-policy/DNSGroupForm.vue'
 import { previewDNSServers } from './dnsGroupPreview'
 import type { ManagedGroup } from '../features/traffic-policy/managedGroup'

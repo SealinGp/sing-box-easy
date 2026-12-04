@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import ProxiesPage from '../features/proxies/ProxiesPage.vue'
-import { useOutboundsStore } from '../stores/outbounds'
-import { useServiceStore } from '../stores/service'
+import { useOutboundsStore } from '../features/outbounds/store'
+import { useServiceStore } from '../features/service/store'
 import { provideProxies } from './proxies'
 
 provideProxies()

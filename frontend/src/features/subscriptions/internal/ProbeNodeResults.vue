@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { CheckCircleIcon, MinusCircleIcon, XCircleIcon } from '@heroicons/vue/24/outline'
-import TooltipTarget from '../../../components/TooltipTarget.vue'
+import TooltipTarget from '../../../shared/ui/TooltipTarget.vue'
 import { displayName } from '../../../shared/outboundName'
 import type { ProbeNodeResult } from '../subprobe'
 
