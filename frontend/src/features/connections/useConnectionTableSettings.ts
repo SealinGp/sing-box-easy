@@ -1,5 +1,5 @@
 import { ref, watch } from 'vue'
-import { defaultSettings, normalizeSettings, type TableSettings } from '../utils/connectionsTable'
+import { defaultSettings, normalizeSettings, type TableSettings } from './connectionsTable'
 
 const STORAGE_KEY = 'sbe-connections-table'
 

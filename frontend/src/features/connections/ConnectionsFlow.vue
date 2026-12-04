@@ -2,13 +2,13 @@
 import { computed, ref, watch } from 'vue'
 import { ChevronDownIcon, ComputerDesktopIcon, PencilSquareIcon } from '@heroicons/vue/24/outline'
 import ConnectionFlowGroup from './ConnectionFlowGroup.vue'
-import DeviceLabelEditor from './DeviceLabelEditor.vue'
-import TooltipTarget from './TooltipTarget.vue'
-import type { ConnectionLayout } from '../composables/useConnectionPresentation'
-import { groupConnections, type ConnectionView } from '../utils/connectionFlow'
-import { type TableSettings, type TrackedConnection } from '../utils/connectionsTable'
-import { formatRate } from '../utils/flowOverlay'
-import { useRowHighlight } from '../composables/useRowHighlight'
+import DeviceLabelEditor from './internal/DeviceLabelEditor.vue'
+import TooltipTarget from '../../components/TooltipTarget.vue'
+import type { ConnectionLayout } from './useConnectionPresentation'
+import { groupConnections, type ConnectionView } from './connectionFlow'
+import { type TableSettings, type TrackedConnection } from './connectionsTable'
+import { formatRate } from '../../utils/flowOverlay'
+import { useRowHighlight } from '../../composables/useRowHighlight'
 
 const props = defineProps<{
   layout: ConnectionLayout

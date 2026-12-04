@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import ConnectionScrollArea from '../components/ConnectionScrollArea.vue'
-import ConnectionFlowGroup from '../components/ConnectionFlowGroup.vue'
-import type { TrackedConnection } from '../utils/connectionsTable'
+import ConnectionScrollArea from '../features/connections/ConnectionScrollArea.vue'
+import ConnectionFlowGroup from '../features/connections/ConnectionFlowGroup.vue'
+import type { TrackedConnection } from '../features/connections/connectionsTable'
 import type { Sample } from './routeFlowSample'
 
 const props = defineProps<{ connections: (Sample & { id: number })[] }>()

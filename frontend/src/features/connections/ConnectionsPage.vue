@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { vScrollActivity } from '../../directives/scrollActivity'
-import type { ColumnKey } from '../../utils/connectionsTable'
+import type { ColumnKey } from './connectionsTable'
 import TooltipTarget from '../../components/TooltipTarget.vue'
 import Tooltip from '../../components/Tooltip.vue'
 import { InformationCircleIcon, WrenchScrewdriverIcon } from '@heroicons/vue/24/outline'
-import ConnectionSourcePicker from '../../components/ConnectionSourcePicker.vue'
-import ConnectionTableSettings from '../../components/ConnectionTableSettings.vue'
-import ConnectionPresentation from '../../components/ConnectionPresentation.vue'
-import ConnectionsFlow from '../../components/ConnectionsFlow.vue'
-import { useConnectionsPage } from '../../composables/useConnectionsPage'
+import ConnectionSourcePicker from './ConnectionSourcePicker.vue'
+import ConnectionTableSettings from './internal/ConnectionTableSettings.vue'
+import ConnectionPresentation from './internal/ConnectionPresentation.vue'
+import ConnectionsFlow from './ConnectionsFlow.vue'
+import { useConnectionsPage } from './useConnectionsPage'
 const {
   active,
   closed,

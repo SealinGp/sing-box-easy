@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useConnectionDetail } from '../composables/useConnectionDetail'
-import ConnectionFlowRow from './ConnectionFlowRow.vue'
-import ConnectionDetails from './ConnectionDetails.vue'
-import ConnectionDetailFold from './ConnectionDetailFold.vue'
-import type { ConnectionLayout } from '../composables/useConnectionPresentation'
-import type { TableSettings, TrackedConnection } from '../utils/connectionsTable'
+import { useConnectionDetail } from './internal/useConnectionDetail'
+import ConnectionFlowRow from './internal/ConnectionFlowRow.vue'
+import ConnectionDetails from './internal/ConnectionDetails.vue'
+import ConnectionDetailFold from '../../shared/ui/DetailFold.vue'
+import type { ConnectionLayout } from './useConnectionPresentation'
+import type { TableSettings, TrackedConnection } from './connectionsTable'
 
 const props = defineProps<{
   canClose?: boolean

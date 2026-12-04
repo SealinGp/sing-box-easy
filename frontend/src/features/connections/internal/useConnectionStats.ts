@@ -1,9 +1,9 @@
-import { useWorkspaceActive } from '../shared/ui/workspaceContext'
+import { useWorkspaceActive } from '../../../shared/ui/workspaceContext'
 import { onBeforeUnmount, ref, shallowRef, watch, type Ref } from 'vue'
-import { openConnectionsStream } from '../services/runtime'
-import { apiErrorMessage } from '../utils/apiErrorMessage'
-import { pushSample, type TrafficSample } from '../utils/trafficChart'
-import type { ConnectionTotals } from '../types/runtime'
+import { openConnectionsStream } from '../client'
+import { apiErrorMessage } from '../../../utils/apiErrorMessage'
+import { pushSample, type TrafficSample } from '../../../utils/trafficChart'
+import type { ConnectionTotals } from '../model'
 
 const RECONNECT_DELAY_MS = 3_000
 

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { effectScope, nextTick, shallowRef } from 'vue'
-import type { TrackedConnection } from '../utils/connectionsTable'
+import type { TrackedConnection } from '../connectionsTable'
 import { useConnectionDetail } from './useConnectionDetail'
 
 const row: TrackedConnection = {

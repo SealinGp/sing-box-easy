@@ -1,17 +1,17 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useConnectionPresentation } from './useConnectionPresentation'
-import { useDeviceLabelsStore } from '../stores/deviceLabels'
-import { apiErrorMessage } from '../utils/apiErrorMessage'
-import { connectionView } from '../utils/connectionFlow'
+import { useDeviceLabelsStore } from '../../stores/deviceLabels'
+import { apiErrorMessage } from '../../utils/apiErrorMessage'
+import { connectionView } from './connectionFlow'
 import { useConnections } from './useConnections'
 import { useConnectionLinks } from './useConnectionLinks'
-import { useFillHeight } from './useFillHeight'
+import { useFillHeight } from '../../composables/useFillHeight'
 import { useConnectionTableSettings } from './useConnectionTableSettings'
-import { useConfirm } from './useConfirm'
-import { useNotify } from './useNotify'
-import { runtimeService } from '../services'
-import { useServiceStore } from '../stores/service'
+import { useConfirm } from '../../composables/useConfirm'
+import { useNotify } from '../../composables/useNotify'
+import { closeConnection, closeAllConnections } from './client'
+import { useServiceStore } from '../../stores/service'
 import {
   CLOSED_LIMIT,
   NUMERIC_COLUMNS,
@@ -21,7 +21,7 @@ import {
   type ColumnKey,
   type ConnectionTab,
   type TrackedConnection,
-} from '../utils/connectionsTable'
+} from './connectionsTable'
 
 export function useConnectionsPage() {
   /**
@@ -252,7 +252,7 @@ export function useConnectionsPage() {
     delete closeErrors.value[id]
     closing.value = new Set([...closing.value, id])
     try {
-      await runtimeService.closeConnection(id)
+      await closeConnection(id)
     } catch (err) {
       closeErrors.value[id] = apiErrorMessage(err, t('connections.closeFailed'))
     } finally {
@@ -272,7 +272,7 @@ export function useConnectionsPage() {
     if (!ok) return
     closingAll.value = true
     try {
-      await runtimeService.closeAllConnections()
+      await closeAllConnections()
     } catch (err) {
       notify.apiError(err, t('connections.closeFailed'))
     } finally {

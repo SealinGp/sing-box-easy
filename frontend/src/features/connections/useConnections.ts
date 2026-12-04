@@ -1,9 +1,9 @@
-import { useWorkspaceActive } from '../shared/ui/workspaceContext'
+import { useWorkspaceActive } from '../../shared/ui/workspaceContext'
 import { onBeforeUnmount, ref, shallowRef, watch, type Ref } from 'vue'
-import { openConnectionsStream } from '../services/runtime'
-import { apiErrorMessage } from '../utils/apiErrorMessage'
-import { trackFrame, type TrackedConnection } from '../utils/connectionsTable'
-import type { ConnectionRow, ConnectionTotals } from '../types/runtime'
+import { openConnectionsStream } from './client'
+import { apiErrorMessage } from '../../utils/apiErrorMessage'
+import { trackFrame, type TrackedConnection } from './connectionsTable'
+import type { ConnectionRow, ConnectionTotals } from './model'
 
 /**
  * Same delay as the Overview's live view, for the same reason: the commonest

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import Table from './Table.vue'
-import StatusIndicator from './StatusIndicator.vue'
+import Table from '../../../components/Table.vue'
+import StatusIndicator from '../../../components/StatusIndicator.vue'
 /**
  * The connection rows. Markup only: what is shown, searched and sorted is
  * decided by utils/connectionsTable.ts and handed in.
@@ -18,12 +18,12 @@ import StatusIndicator from './StatusIndicator.vue'
  * where half of it would sit off-screen.
  */
 import { ref, watch } from 'vue'
-import ConnectionDetailFold from './ConnectionDetailFold.vue'
+import ConnectionDetailFold from '../../../shared/ui/DetailFold.vue'
 import { XMarkIcon } from '@heroicons/vue/24/outline'
 import ConnectionDetails from './ConnectionDetails.vue'
-import { displayName } from '../utils/proxyGroups'
-import { formatBytes } from '../utils/formatBytes'
-import { formatRate } from '../utils/flowOverlay'
+import { displayName } from '../../../utils/proxyGroups'
+import { formatBytes } from '../../../utils/formatBytes'
+import { formatRate } from '../../../utils/flowOverlay'
 import {
   NUMERIC_COLUMNS,
   durationOf,
@@ -34,7 +34,7 @@ import {
   type ColumnKey,
   type TableSettings,
   type TrackedConnection,
-} from '../utils/connectionsTable'
+} from '../connectionsTable'
 
 const props = defineProps<{
   rows: TrackedConnection[]

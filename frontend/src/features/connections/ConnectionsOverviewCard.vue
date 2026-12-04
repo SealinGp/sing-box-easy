@@ -22,14 +22,14 @@
  * width. Text is NOT in the SVG for that reason — stretched glyphs — and sits
  * in HTML over the plot instead.
  */
-import Tooltip from './Tooltip.vue'
+import Tooltip from '../../components/Tooltip.vue'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { useConnectionStats } from '../composables/useConnectionStats'
-import { useServiceStore } from '../stores/service'
-import { formatBytes } from '../utils/formatBytes'
-import { formatRate } from '../utils/flowOverlay'
+import { useConnectionStats } from './internal/useConnectionStats'
+import { useServiceStore } from '../../stores/service'
+import { formatBytes } from '../../utils/formatBytes'
+import { formatRate } from '../../utils/flowOverlay'
 import {
   WINDOW_SAMPLES,
   countCeiling,
@@ -38,7 +38,7 @@ import {
   sampleX,
   seriesPath,
   valueY,
-} from '../utils/trafficChart'
+} from '../../utils/trafficChart'
 
 const { t } = useI18n()
 const serviceStore = useServiceStore()

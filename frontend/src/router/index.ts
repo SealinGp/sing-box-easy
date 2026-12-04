@@ -48,7 +48,7 @@ const Config = () => import(/* webpackChunkName: "config" */ '../views/dashboard
 const Logs = () => import(/* webpackChunkName: "logs" */ '../views/dashboard/Logs.vue')
 const Proxies = () => import(/* webpackChunkName: "proxies" */ '../views/dashboard/Proxies.vue')
 const Connections = () =>
-  import(/* webpackChunkName: "connections" */ '../views/dashboard/Connections.vue')
+  import(/* webpackChunkName: "connections" */ '../features/connections/ConnectionsPage.vue')
 const Users = () => import(/* webpackChunkName: "users" */ '../views/dashboard/Users.vue')
 const Settings = () => import(/* webpackChunkName: "settings" */ '../views/dashboard/Settings.vue')
 const Login = () => import(/* webpackChunkName: "login" */ '../views/Login.vue')

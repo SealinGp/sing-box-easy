@@ -1,5 +1,5 @@
 import { computed, shallowRef, watch } from 'vue'
-import type { TrackedConnection } from '../utils/connectionsTable'
+import type { TrackedConnection } from '../connectionsTable'
 
 /** Each grid has one full-width detail panel. Switch its row after collapse. */
 export function useConnectionDetail(getSelected: () => TrackedConnection | undefined) {

@@ -16,7 +16,7 @@ import {
   type TrackedConnection,
   type ViewOptions,
 } from './connectionsTable'
-import type { ConnectionRow } from '../types/runtime'
+import type { ConnectionRow } from './model'
 
 const row = (id: string, over: Partial<ConnectionRow> = {}): ConnectionRow => ({
   id,

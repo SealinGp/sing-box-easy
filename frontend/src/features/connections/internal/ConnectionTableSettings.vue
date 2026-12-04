@@ -11,15 +11,15 @@
  * carries ‹ › buttons.
  */
 import { computed, nextTick, ref, watch } from 'vue'
-import { Popover } from '../volt'
-import Button from './Button.vue'
+import { Popover } from '../../../volt'
+import Button from '../../../components/Button.vue'
 import {
   ALL_COLUMNS,
   moveColumn,
   placeColumn,
   type ColumnKey,
   type TableSettings,
-} from '../utils/connectionsTable'
+} from '../connectionsTable'
 
 const props = defineProps<{
   flowOnly?: boolean

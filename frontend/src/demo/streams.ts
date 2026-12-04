@@ -1,4 +1,4 @@
-import type { ConnectionsFrame } from '../types/runtime'
+import type { ConnectionsFrame } from '../features/connections/model'
 import type { TrafficFrame } from '../types/trafficFlow'
 import { proxies } from './data'
 

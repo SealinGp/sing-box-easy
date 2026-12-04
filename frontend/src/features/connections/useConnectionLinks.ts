@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
-import { runtimeService } from '../services'
-import { useRouteStore } from '../stores/route'
+import { runtimeService } from '../../services'
+import { useRouteStore } from '../../stores/route'
 
 /**
  * What a connection's details may link to.

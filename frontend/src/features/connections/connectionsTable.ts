@@ -10,7 +10,7 @@
  * ended. That history lives in the browser, is bounded, and starts empty on
  * every page load; the page says so rather than implying a complete record.
  */
-import type { ConnectionRow } from '../types/runtime'
+import type { ConnectionRow } from './model'
 
 export type ColumnKey =
   | 'source'

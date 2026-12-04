@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { ChevronRightIcon, PencilSquareIcon, XMarkIcon } from '@heroicons/vue/24/outline'
-import TooltipTarget from './TooltipTarget.vue'
-import type { ConnectionLayout } from '../composables/useConnectionPresentation'
-import { endpoint } from '../utils/connectionFlow'
-import { hostOf, exitOf, leafOf, type TrackedConnection } from '../utils/connectionsTable'
-import { displayName } from '../utils/proxyGroups'
-import { formatRate } from '../utils/flowOverlay'
+import TooltipTarget from '../../../components/TooltipTarget.vue'
+import type { ConnectionLayout } from '../useConnectionPresentation'
+import { endpoint } from '../connectionFlow'
+import { hostOf, exitOf, leafOf, type TrackedConnection } from '../connectionsTable'
+import { displayName } from '../../../utils/proxyGroups'
+import { formatRate } from '../../../utils/flowOverlay'
 
 const props = defineProps<{
   readOnly?: boolean

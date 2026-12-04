@@ -8,7 +8,7 @@
  * name the operator gave it.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import type { SourceOption } from '../utils/connectionsTable'
+import type { SourceOption } from './connectionsTable'
 
 const props = defineProps<{
   /** Selected source IP, '' for every device. */

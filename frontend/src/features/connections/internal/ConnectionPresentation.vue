@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ConnectionLayout } from '../composables/useConnectionPresentation'
+import type { ConnectionLayout } from '../useConnectionPresentation'
 defineProps<{ layout: ConnectionLayout; dense: boolean }>()
 const emit = defineEmits<{ 'update:layout': [ConnectionLayout]; 'update:dense': [boolean] }>()
 </script>

@@ -7,13 +7,13 @@
  * middle of the screen, read the answer at the far side. The detail belongs to
  * the row, so it opens at the row.
  */
-import { displayName } from '../utils/proxyGroups'
-import { formatBytes } from '../utils/formatBytes'
-import { formatRate } from '../utils/flowOverlay'
-import { durationOf, formatDuration, type TrackedConnection } from '../utils/connectionsTable'
-import { FOCUS_PAGES, focusLink, splitRuleByRuleSets } from '../utils/focusTarget'
-import { useConnectionLinks } from '../composables/useConnectionLinks'
-import ProxyInspector from './ProxyInspector.vue'
+import { displayName } from '../../../utils/proxyGroups'
+import { formatBytes } from '../../../utils/formatBytes'
+import { formatRate } from '../../../utils/flowOverlay'
+import { durationOf, formatDuration, type TrackedConnection } from '../connectionsTable'
+import { FOCUS_PAGES, focusLink, splitRuleByRuleSets } from '../../../utils/focusTarget'
+import { useConnectionLinks } from '../useConnectionLinks'
+import ProxyInspector from '../../../components/ProxyInspector.vue'
 
 defineProps<{
   canClose?: boolean

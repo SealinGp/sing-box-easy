@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Popover } from '../volt'
-import { useWorkspaceDirty } from '../shared/ui/workspaceContext'
-import Button from './Button.vue'
-import { useDeviceLabelsStore } from '../stores/deviceLabels'
-import { apiErrorMessage } from '../utils/apiErrorMessage'
+import { Popover } from '../../../volt'
+import { useWorkspaceDirty } from '../../../shared/ui/workspaceContext'
+import Button from '../../../components/Button.vue'
+import { useDeviceLabelsStore } from '../../../stores/deviceLabels'
+import { apiErrorMessage } from '../../../utils/apiErrorMessage'
 
 const { t } = useI18n()
 const store = useDeviceLabelsStore()
