@@ -3,6 +3,7 @@ package compatibility
 import (
 	"context"
 	"encoding/json"
+	"strings"
 
 	"github.com/SealinGp/sing-box-easy/app/pkg/singbox"
 	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/clashapi"
@@ -67,12 +68,12 @@ func inspect(raw []byte, installed, running core.Build) Profile {
 	targets := candidates()
 	report := Report{Catalog: catalogVersion, Revision: revision, DownloadClients: CanEditDownloads(installed)}
 	for _, item := range catalog {
-		rule := Rule{feature: item, Locations: found[item.ID], Installed: assess(item.ID, installed.Version), Running: assess(item.ID, running.Version)}
+		rule := Rule{feature: item, Locations: found[item.ID], Installed: found.severity(item.ID, installed.Version), Running: found.severity(item.ID, running.Version)}
 		if len(rule.Locations) > 0 {
 			rule.Guided = CanMigrate(installed, item.ID)
 			rule.Targets = map[string]impact{}
 			for _, target := range targets {
-				rule.Targets[target.Version] = assess(item.ID, target.Version)
+				rule.Targets[target.Version] = found.severity(item.ID, target.Version)
 			}
 		}
 		report.Rules = append(report.Rules, rule)
@@ -95,4 +96,23 @@ func Read(ctx context.Context, documents *config.Service, controller *singbox.Co
 		profile.Compatibility.Logs = &logs
 	}
 	return profile
+}
+
+// An explicit query matcher disables legacy DNS mode across the whole
+// document. Referenced rule sets alone cannot establish their contents.
+func (l locations) severity(id, version string) impact {
+	base := assess(id, version)
+	if id != "mixed_dns" || base != review || len(l["dns_strategy"])+len(l["dns_address"]) == 0 {
+		return base
+	}
+	entry, ok := Reviewed(version)
+	if !ok || entry.Advisory {
+		return base
+	}
+	for _, loc := range l[id] {
+		if strings.HasSuffix(loc.Path, ".query_type") || strings.HasSuffix(loc.Path, ".ip_version") {
+			return blocker
+		}
+	}
+	return base
 }

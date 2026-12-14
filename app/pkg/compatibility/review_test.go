@@ -182,3 +182,38 @@ func TestPreviewMatchesRecordedOperations(t *testing.T) {
 		}
 	}
 }
+
+func TestExplicitMixedDNSBlocksStableStartup(t *testing.T) {
+	for _, raw := range []string{
+		`{"dns":{"rules":[{"query_type":"A","strategy":"ipv4_only"}]}}`,
+		`{"dns":{"rules":[{"ip_version":4},{"ip_cidr":"192.0.2.0/24"}]}}`,
+	} {
+		found, _ := scan([]byte(raw))
+		for _, version := range FixtureVersions(true, false) {
+			if got := found.severity("mixed_dns", version); got != blocker {
+				t.Fatal(version, got)
+			}
+		}
+		if found.severity("mixed_dns", "1.19.0") != unknown {
+			t.Fatal("unreviewed release")
+		}
+	}
+	found, _ := scan([]byte(`{"dns":{"rules":[{"rule_set":"external","strategy":"ipv4_only"}]}}`))
+	if len(found["mixed_dns"]) != 0 {
+		t.Fatal("inferred contents of external set")
+	}
+}
+
+func TestMissingRuleOutboundAtDecoderBoundary(t *testing.T) {
+	raw := []byte(`{"outbounds":[{"type":"direct","tag":"direct"}],"route":{"rules":[{"outbound":"absent","port":443}]}}`)
+	report := inspect(raw, core.Describe("1.14.4", "executable"), core.Build{}).Compatibility
+	for _, r := range report.Rules {
+		if r.ID == "missing_outbound" {
+			if r.Installed != review || r.Targets["1.14.5"] != blocker || len(r.Locations) != 1 || r.Locations[0].Path != "route.rules[0].outbound" || r.Locations[0].Tags[0] != "absent" {
+				t.Fatal(r)
+			}
+			return
+		}
+	}
+	t.Fatal("missing rule")
+}

@@ -42,3 +42,17 @@ Logs and inventory snapshots are uploaded as workflow artifacts.
    musl builds for the latest stable version. Mark both sides of behavior changes as boundaries.
 3. Update the catalog, migration instructions and fixtures for any new behavior.
    Run the full matrix before merging. Keep prereleases advisory.
+
+## Local verification on 2026-12-14
+
+Linux arm64 containers ran the following fixtures on synthetic documents.
+
+| Builds | Operations | Result |
+| --- | --- | --- |
+| 1.14.0 through 1.14.9 | Capability checks, mixed DNS startup rejection, migrations, renames, subscription reconciliation, local DNS and downloads, activation and recovery | Passed on all ten patches |
+| 1.14.9 | Debian bookworm systemd and OpenWrt 24.10.4 procd lifecycle | Passed on both managers |
+| 1.15.0-beta.1 | Capability checks and downloads | Passed, advisory only |
+
+The local source comparison from 1.14.1 to 1.14.7 detected changes in all four
+tracked files. The upstream tag inventory had no unreviewed releases when checked.
+These results cover the local arm64 run. Hosted CI and amd64 need their own results.

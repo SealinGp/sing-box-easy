@@ -130,6 +130,11 @@ export default {
       action:
         'Convert each address to the corresponding typed server. Keep the tag and verify transport, bootstrap DNS and dependent rules.',
     },
+    missing_outbound: {
+      title: 'Routing rule points to a missing outbound',
+      action:
+        'Choose an existing outbound or endpoint. Earlier checks can pass even when startup fails. From 1.14.5 the core also rejects this during validation.',
+    },
     direct_action: {
       title: 'Direct route action',
       action:

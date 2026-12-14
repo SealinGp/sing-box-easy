@@ -180,3 +180,28 @@ func TestIsolatedManager(t *testing.T) {
 		t.Fatal(r)
 	}
 }
+
+func TestReleaseMixedDNS(t *testing.T) {
+	for _, version := range matrixVersions(t, false) {
+		t.Run(version, func(t *testing.T) {
+			bin := filepath.Join(os.Getenv("SBE_TEST_CORE_DIR"), "sing-box-"+version)
+			for _, tc := range []struct{ rule, marker string }{
+				{`"query_type":"A","strategy":"ipv4_only"`, "strategy"},
+				{`"ip_version":4,"ip_cidr":"192.0.2.0/24"`, "match_response"},
+			} {
+				file := filepath.Join(t.TempDir(), "config.json")
+				raw := `{"dns":{"servers":[{"type":"local","tag":"local"}],"rules":[{` + tc.rule + `,"server":"local"}]}}`
+				if err := os.WriteFile(file, []byte(raw), 0600); err != nil {
+					t.Fatal(err)
+				}
+				ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+				out, err := exec.CommandContext(ctx, bin, "run", "-c", file).CombinedOutput()
+				timedOut := ctx.Err() != nil
+				cancel()
+				if err == nil || timedOut || !strings.Contains(string(out), tc.marker) {
+					t.Fatalf("expected startup conflict for %s, got %v %s", tc.rule, err, out)
+				}
+			}
+		})
+	}
+}

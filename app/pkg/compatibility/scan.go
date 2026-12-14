@@ -5,6 +5,8 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+
+	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config"
 )
 
 type Location struct {
@@ -66,6 +68,13 @@ func scan(raw []byte) (locations, string) {
 	result := locations{}
 	route := record(root["route"])
 	result.downloads(root, route)
+	if len(list(route["rules"])) > 0 {
+		for _, problem := range config.CheckReferences(raw) {
+			if problem.Kind == config.ReferenceMissing && problem.Field == config.FieldRouteRules {
+				result.add("missing_outbound", problem.Where+".outbound", problem.Tag)
+			}
+		}
+	}
 	for i, value := range list(root["inbounds"]) {
 		inbound := record(value)
 		if inbound["type"] == "tun" && name(inbound["stack"]) != "" {

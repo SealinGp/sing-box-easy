@@ -31,16 +31,28 @@ def parse_tags(text):
 
 
 def pending(tags, pins):
-    stable = max((v for v in pins if '-' not in v), key=order)
-    latest = max(pins, key=order)
+    stable = [v for v in pins if '-' not in v]
     for tag in sorted(tags, key=order):
         if tag in pins:
             if tags[tag] != pins[tag]:
                 raise ValueError(f'Upstream tag moved: {tag}')
             continue
-        baseline = latest if '-' in tag else stable
-        if order(tag) > order(baseline):
-            yield baseline, tag
+        # A newer minor cannot supersede a backport. Compare a stable
+        # release to stable pins only, and suppress old previews once
+        # that patch has shipped.
+        minor = order(tag)[0]
+        eligible = pins if '-' in tag else stable
+        line = [v for v in eligible if order(v)[0] == minor]
+        if line:
+            baseline = max(line, key=order)
+            if order(tag) <= order(baseline):
+                continue
+        else:
+            earlier = [v for v in stable if order(v)[0] < minor]
+            if not earlier:
+                raise ValueError(f'No reviewed baseline for {tag}')
+            baseline = max(earlier, key=order)
+        yield baseline, tag
 
 
 def read(repo, commit, path):

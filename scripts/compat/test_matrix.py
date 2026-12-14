@@ -42,6 +42,14 @@ class CompatibilityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             list(upstream.pending({'v1.14.9': 'changed'}, pins))
 
+    def test_backports_and_new_minor(self):
+        pins = dict.fromkeys(['v1.14.9', 'v1.15.0-beta.1', 'v1.15.0'], 'sha')
+        tags = dict.fromkeys(['v1.14.9-rc.3', 'v1.14.10-rc.1', 'v1.14.10',
+                              'v1.15.0-alpha.9', 'v1.16.0-alpha.1', 'v1.16.0'], 'sha')
+        self.assertEqual(list(upstream.pending(tags, pins)), [
+            ('v1.14.9', 'v1.14.10-rc.1'), ('v1.14.9', 'v1.14.10'),
+            ('v1.15.0', 'v1.16.0-alpha.1'), ('v1.15.0', 'v1.16.0')])
+
     def test_compare(self):
         with patch('upstream.read', side_effect=['{"a":1}', '{"a": 1}', 'old', 'new',
                                                 'same', 'same', 'same', 'same']):

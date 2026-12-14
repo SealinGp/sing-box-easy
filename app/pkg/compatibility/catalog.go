@@ -9,7 +9,7 @@ import (
 	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/core"
 )
 
-const catalogVersion = "3"
+const catalogVersion = "4"
 const preview = "1.15.0-beta.1"
 const migration = "https://sing-box.sagernet.org/migration/"
 const ruleSetDocs = "https://sing-box.sagernet.org/configuration/rule-set/#http_client"
@@ -39,6 +39,7 @@ var catalog = []feature{
 	{"independent_cache", "`independent_cache` DNS option", migration + "#migrate-independent-dns-cache", "1.14.0", "1.16.0", "dns_cache_check"},
 	{"store_rdrc", "`store_rdrc` cache file option", migration + "#migrate-store-rdrc", "1.14.0", "1.16.0", "store-rdrc"},
 	{"legacy_server", "legacy DNS server", migration + "#migrate-to-new-dns-server-formats", "1.12.0", "1.14.0", "legacy-server"},
+	{"missing_outbound", "", release + "v1.14.5/docs/changelog.md", "1.14.5", "", "missing_outbound_check"},
 	{"direct_action", "unknown rule action: direct", release + "v1.14.4/docs/changelog.md", "1.14.4", "1.14.4", "direct_action_check"},
 	{"numeric_delay", "numeric `fallback_delay`", release + "v" + preview + "/docs/deprecated.md", "1.15.0", "1.17.0", "fallback_number_check"},
 	{"duration_delay", "", release + "v1.14.5/option/rule_action.go", "1.14.5", "", "fallback_duration_check"},
@@ -86,7 +87,7 @@ func assess(id, version string) impact {
 		switch id {
 		case "legacy_server":
 			return warning
-		case "duration_delay", "client_conflict", "empty_direct":
+		case "missing_outbound", "duration_delay", "client_conflict", "empty_direct":
 			return review
 		default:
 			return clear
@@ -99,6 +100,11 @@ func assess(id, version string) impact {
 	switch id {
 	case "client_conflict", "empty_direct", "legacy_server":
 		return blocker
+	case "missing_outbound":
+		if entry.RejectMissing {
+			return blocker
+		}
+		return review
 	case "direct_action":
 		if !entry.DirectAction {
 			return blocker

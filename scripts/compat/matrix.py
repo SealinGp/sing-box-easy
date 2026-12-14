@@ -101,7 +101,10 @@ def manager(kind, arch, cache, work, latest, output):
         image = pod('import', path, output=True).splitlines()[-1]
         command = [image, '/bin/sh', '-ec',
                    'mkdir -p /var/run /var/lock; ubusd & sleep 1; procd -S & sleep 900']
-    with container(*command) as cid:
+    with contextlib.ExitStack() as cleanup:
+        if kind == 'procd':
+            cleanup.callback(pod, 'rmi', image)
+        cid = cleanup.enter_context(container(*command))
         pod('cp', work / 'changes.test', f'{cid}:/qa/')
         pod('cp', work / ('sing-box-' + latest), f'{cid}:/qa/sing-box')
         if kind == 'procd':
