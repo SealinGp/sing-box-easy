@@ -1,3 +1,4 @@
+import checks from './checks'
 import lifecycle from './lifecycle'
 import downloads from './downloads'
 import compatibility from './compatibility'
@@ -62,6 +63,7 @@ export default {
   compatibility,
   downloads,
   lifecycle,
+  checks,
   settings,
   subscriptions,
   subProbe,

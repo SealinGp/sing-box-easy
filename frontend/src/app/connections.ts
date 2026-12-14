@@ -1,4 +1,4 @@
-import { computed, provide, ref } from 'vue'
+import { computed, provide, ref, defineAsyncComponent } from 'vue'
 import { connectionContextKey } from '../features/connections/context'
 import { runtimeService } from '../features/proxies/client'
 import { provideProxies } from './proxies'
@@ -19,6 +19,9 @@ import ProxyInspector from '../features/proxies/ProxyInspector.vue'
  * the plain text they were before; nothing on the Connections page depends on
  * them.
  */
+const connectionChecks = defineAsyncComponent(
+  () => import('../features/diagnostics/ConnectionChecks.vue'),
+)
 const groupNames = ref<ReadonlySet<string>>(new Set())
 let groupsInFlight: Promise<void> | null = null
 
@@ -63,5 +66,6 @@ export function provideConnections() {
     loadLabels: labels.load,
     saveLabel: labels.save,
     proxyInspector: ProxyInspector,
+    connectionChecks,
   })
 }

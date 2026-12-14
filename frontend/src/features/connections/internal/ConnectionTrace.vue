@@ -6,12 +6,14 @@ import Button from '../../../shared/ui/Button.vue'
 import Alert from '../../../shared/ui/Alert.vue'
 import { useWorkspaceActive } from '../../../shared/ui/workspaceContext'
 import RevisionSummary from '../../../shared/config/downloads/RevisionSummary.vue'
+import { useConnectionContext } from '../context'
 import { traceConnection } from '../client'
 import type { ConnectionRow } from '../model'
 import { traceSteps, type TraceEvidence } from '../trace'
 
 defineExpose({ open })
 const { t, locale } = useI18n()
+const { connectionChecks } = useConnectionContext()
 const visible = ref(false)
 const active = useWorkspaceActive()
 const sample = shallowRef<ConnectionRow>()
@@ -112,6 +114,12 @@ onBeforeUnmount(() => controller?.abort())
           {{ t('lifecycle.diagnostics') }}
         </RouterLink>
       </Alert>
+      <component
+        :is="connectionChecks"
+        v-if="visible"
+        :sample="sample"
+        :pending="result?.revisions.state === 'pending'"
+      />
       <ol class="divide-y divide-border rounded-surface border border-border bg-bg-secondary px-3">
         <li
           v-for="step in summary.steps"
@@ -180,6 +188,30 @@ onBeforeUnmount(() => controller?.abort())
               class="text-xs text-text-secondary"
             >
               {{ t('lifecycle.refreshed') }} · {{ result.refreshed ? time(result.refreshed) : '—' }}
+            </p>
+            <div
+              v-if="result?.health"
+              class="space-y-1 rounded-control bg-bg-tertiary p-2"
+            >
+              <p class="text-xs text-text-secondary">
+                {{ t('checks.latest') }} · {{ time(result.health.at) }}
+              </p>
+              <p>{{ t('checks.' + result.health.state, { ms: result.health.delay_ms ?? 0 }) }}</p>
+              <p class="text-xs">
+                {{
+                  t('checks.provider', {
+                    reachable: result.health.reachable,
+                    total: result.health.total,
+                    skipped: result.health.skipped,
+                  })
+                }}
+              </p>
+            </div>
+            <p
+              v-else-if="result?.subscription"
+              class="text-xs text-text-secondary"
+            >
+              {{ t('checks.noSample') }}
             </p>
           </template>
         </li>

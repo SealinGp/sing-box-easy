@@ -71,8 +71,10 @@ export class DiagnosticsService {
    * POST because it performs live DNS queries; `compare_servers` additionally
    * queries every reachable configured upstream.
    */
-  async probeDns(request: DnsProbeRequest): Promise<DnsProbeResult> {
-    const response = await this.api.post<BasicResponse<DnsProbeResult>>('/dns/probe', request)
+  async probeDns(request: DnsProbeRequest, signal?: AbortSignal): Promise<DnsProbeResult> {
+    const response = await this.api.post<BasicResponse<DnsProbeResult>>('/dns/probe', request, {
+      signal,
+    })
     return response.data.data
   }
 
@@ -119,8 +121,10 @@ export class DiagnosticsService {
    * POST rather than GET: the server may ask the running sing-box to resolve
    * the name, so the call has a side effect on the resolver cache.
    */
-  async probeRoute(request: RouteProbeRequest): Promise<RouteProbeResult> {
-    const response = await this.api.post<BasicResponse<RouteProbeResult>>('/route/probe', request)
+  async probeRoute(request: RouteProbeRequest, signal?: AbortSignal): Promise<RouteProbeResult> {
+    const response = await this.api.post<BasicResponse<RouteProbeResult>>('/route/probe', request, {
+      signal,
+    })
     return response.data.data
   }
 }

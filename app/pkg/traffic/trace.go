@@ -23,6 +23,7 @@ type TraceRequest struct {
 }
 
 type Trace struct {
+	Health           *model.ExitHealth `json:"health,omitempty"`
 	Revisions        singbox.Revisions `json:"revisions"`
 	Answers          []string          `json:"answers"`
 	Resolvers        []string          `json:"resolvers"`
@@ -36,6 +37,7 @@ type Trace struct {
 
 type subscriptions interface {
 	List() ([]*model.Subscription, error)
+	LatestExitHealth(id, tag string) *model.ExitHealth
 }
 
 type observations interface {
@@ -57,23 +59,7 @@ func (s *Service) Trace(ctx context.Context, r TraceRequest, core observations, 
 		}
 	}
 	if r.Exit != "" && subs != nil {
-		if providers, err := subs.List(); err == nil {
-			for _, p := range providers {
-				if p.ID == "" || !model.TagBelongsToSubscription(r.Exit, p.ID) {
-					continue
-				}
-				if result.Subscription != "" {
-					result.Subscription = ""
-					result.Refreshed = 0
-					break
-				}
-				result.Subscription = p.Name
-				if !p.LastUpdate.IsZero() {
-					result.Refreshed = p.LastUpdate.UnixMilli()
-				}
-				result.OwnershipChanged = r.Start <= 0 || result.Refreshed > r.Start || p.CreatedAt.UnixMilli() > r.Start
-			}
-		}
+		result.owner(r, subs)
 	}
 	if r.Rule == "" || r.Rule == "final" {
 		return result
@@ -230,5 +216,34 @@ func (t *Trace) dns(lines []string, r TraceRequest) {
 		for _, server := range q.routes {
 			t.Resolvers = appendUnique(t.Resolvers, server)
 		}
+	}
+}
+
+func (t *Trace) owner(r TraceRequest, subs subscriptions) {
+	providers, err := subs.List()
+	if err != nil {
+		return
+	}
+	var owner *model.Subscription
+	for _, p := range providers {
+		if p == nil || p.ID == "" || !model.TagBelongsToSubscription(r.Exit, p.ID) {
+			continue
+		}
+		if owner != nil {
+			return
+		}
+		owner = p
+	}
+	if owner == nil {
+		return
+	}
+	t.Subscription = owner.Name
+	if !owner.LastUpdate.IsZero() {
+		t.Refreshed = owner.LastUpdate.UnixMilli()
+	}
+	t.OwnershipChanged = r.Start <= 0 || t.Refreshed > r.Start || owner.CreatedAt.UnixMilli() > r.Start
+	h := subs.LatestExitHealth(owner.ID, r.Exit)
+	if h != nil && h.At >= t.Refreshed && h.At >= owner.CreatedAt.UnixMilli() {
+		t.Health = h
 	}
 }

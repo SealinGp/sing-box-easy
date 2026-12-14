@@ -94,7 +94,27 @@ func (traceSources) List() ([]*model.Subscription, error) {
 func TestTraceCurrentOwnershipIsNotHistoricalProof(t *testing.T) {
 	tr := (&Service{}).Trace(context.Background(), TraceRequest{Host: "test", Start: 1000, Exit: "name | sub_1"}, traceSources{}, traceSources{})
 	b, _ := json.Marshal(tr)
-	if tr.Subscription != "one" || !tr.OwnershipChanged || tr.Refreshed != 1200 || strings.Contains(string(b), "private-token") {
+	if tr.Health == nil || tr.Health.DelayMS != 45 || tr.Subscription != "one" || !tr.OwnershipChanged || tr.Refreshed != 1200 || strings.Contains(string(b), "private-token") {
 		t.Fatal(string(b))
+	}
+}
+
+func (traceSources) LatestExitHealth(id, tag string) *model.ExitHealth {
+	if id != "sub_1" || tag != "name | sub_1" {
+		return nil
+	}
+	return &model.ExitHealth{At: 1300, State: "reachable", DelayMS: 45}
+}
+
+type staleSamples struct{ traceSources }
+
+func (staleSamples) LatestExitHealth(id, tag string) *model.ExitHealth {
+	return &model.ExitHealth{At: 1100, State: "failed"}
+}
+func TestTraceDropsProbeFromPreviousRefresh(t *testing.T) {
+	var tr Trace
+	tr.owner(TraceRequest{Start: 2000, Exit: "name | sub_1"}, staleSamples{})
+	if tr.Health != nil || tr.OwnershipChanged || tr.Subscription != "one" {
+		t.Fatal(tr)
 	}
 }

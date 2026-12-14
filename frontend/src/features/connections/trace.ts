@@ -8,6 +8,14 @@ export interface TraceEvidence {
   rule_index?: number
   matches: number
   sets: string[]
+  health?: {
+    at: number
+    state: 'reachable' | 'failed' | 'skipped' | 'unknown'
+    total: number
+    reachable: number
+    skipped: number
+    delay_ms?: number
+  }
   subscription?: string
   refreshed?: number
   ownership_changed?: boolean

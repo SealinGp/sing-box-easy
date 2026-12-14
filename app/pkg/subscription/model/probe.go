@@ -27,3 +27,14 @@ type ProbePoint struct {
 	At time.Time `json:"at"`
 	Sample
 }
+
+// ExitHealth contains only the aggregate and the exact exit's latest test.
+// Raw probe errors can include URLs and must stay out of a connection trace.
+type ExitHealth struct {
+	At        int64  `json:"at"`
+	Reachable int    `json:"reachable"`
+	Total     int    `json:"total"`
+	Skipped   int    `json:"skipped"`
+	State     string `json:"state"`
+	DelayMS   int    `json:"delay_ms,omitempty"`
+}

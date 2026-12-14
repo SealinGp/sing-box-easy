@@ -1,0 +1,23 @@
+export default {
+  title: 'Compare with current behavior',
+  scope:
+    'These checks may query DNS. The route prediction uses the saved configuration. Results describe the current check only.',
+  pending: 'The running core and saved configuration differ.',
+  dns: 'Query DNS · {type}',
+  route: 'Predict route',
+  failure: 'Check failed. Verify the controller and try again.',
+  noAnswer: 'No live address returned',
+  sameDns: 'The response includes the observed address.',
+  differentDns: 'The observed address is absent. Check DNS rotation, cache age and FakeIP.',
+  sameRoute: 'The prediction matches the observed outbound.',
+  differentRoute: 'The prediction differs. Check the active revision and rule order.',
+  uncertain: 'Insufficient evidence to compare.',
+  partial: 'Some conditions or DNS results were unavailable.',
+  latest: 'Latest exit test',
+  reachable: 'Exit responded in {ms} ms',
+  failed: 'Exit failed its last test',
+  skipped: 'Exit skipped during the last test',
+  unknown: 'Exit absent from the last test',
+  noSample: 'No test since the latest subscription update.',
+  provider: 'Subscription · {reachable} of {total} tested nodes reachable · {skipped} skipped',
+}

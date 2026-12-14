@@ -13,6 +13,7 @@ export interface ConnectionContext {
   isGroup(name: string): boolean
   refreshLinks(): void
   proxyInspector: Component
+  connectionChecks: Component
 }
 
 export const connectionContextKey: InjectionKey<ConnectionContext> = Symbol('connection-context')
