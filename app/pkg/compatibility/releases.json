@@ -1,0 +1,158 @@
+[
+  {
+    "version": "1.14.0",
+    "commit": "0b8995879f29a9b98ee027bc17b75e101445b238",
+    "boundary": true,
+    "advisory": false,
+    "numericDelay": true,
+    "durationDelay": false,
+    "directAction": true,
+    "rejectMissing": false,
+    "archives": {
+      "arm64": "04d9b40bc98dc55b6f509ce3292145c65478f65866bea64826ebb2f382385088",
+      "amd64": "2375de6999f4f56ab46b4fc5ddf26a6aba1d3e61a0f4e7ddec2f4690457d5f63"
+    }
+  },
+  {
+    "version": "1.14.1",
+    "commit": "1ac1a339cb1223e9c70eae14c44411c75033c02d",
+    "boundary": false,
+    "advisory": false,
+    "numericDelay": true,
+    "durationDelay": false,
+    "directAction": true,
+    "rejectMissing": false,
+    "archives": {
+      "arm64": "6060b42fa84c5dcaeae1799af7f61b0f1ae4855d9d5ddc9e02baba17154b3ae2",
+      "amd64": "12cb2816b52febb356f6a885b740cc8758c3f30b8ae0ca8edba80f0d2d35343f"
+    }
+  },
+  {
+    "version": "1.14.2",
+    "commit": "af6e64c3b69e6132ebaee0e1a3d24e93903f6709",
+    "boundary": false,
+    "advisory": false,
+    "numericDelay": true,
+    "durationDelay": false,
+    "directAction": true,
+    "rejectMissing": false,
+    "archives": {
+      "arm64": "b43a1fb1bda131c6653576741ce527eb2bdeab7c9308ca90ee8b972abb7e4a7f",
+      "amd64": "a684484d7477d1437282ee411f4d131d0340aaad60a7868841ebd5d87dd8a0c6"
+    }
+  },
+  {
+    "version": "1.14.3",
+    "commit": "7054cac5124465ffdb145870d7c01885566711b1",
+    "boundary": false,
+    "advisory": false,
+    "numericDelay": true,
+    "durationDelay": false,
+    "directAction": true,
+    "rejectMissing": false,
+    "archives": {
+      "arm64": "29dae24d76bea3bc62d07dd3e60cfc12003de7debbd6b768df9be9c68360174e",
+      "amd64": "e2bdf179c15a3652955dc44867e33ca0965c9c9b91b34267dcc5a5d639a5feee"
+    }
+  },
+  {
+    "version": "1.14.4",
+    "commit": "c005f35300ce76427dc285481ec5695f5b179cd2",
+    "boundary": true,
+    "advisory": false,
+    "numericDelay": true,
+    "durationDelay": false,
+    "directAction": false,
+    "rejectMissing": false,
+    "archives": {
+      "arm64": "436441f76ee2f7fe21b5b2d426d3cb261a480455a704865789ad533e4273ec26",
+      "amd64": "699a1b510aa4396b2176d32d1181920399ebf1e267835da6f3b598d0f7c24968"
+    }
+  },
+  {
+    "version": "1.14.5",
+    "commit": "a6844a780ba173e189a018d0ac62df67cd50b8e9",
+    "boundary": true,
+    "advisory": false,
+    "numericDelay": false,
+    "durationDelay": true,
+    "directAction": false,
+    "rejectMissing": true,
+    "archives": {
+      "arm64": "1bd0560b1afd4695fb29a28f86131f8426f6cd3ac5f6e844cafae0ab6f493023",
+      "amd64": "ca57e405be6b7dc79a0efa91823a0cc4d81138cbe4a9aacbfd749c65e6fca3b2"
+    }
+  },
+  {
+    "version": "1.14.6",
+    "commit": "a713aee3058f97f3facc98e85244a3e73c82dca1",
+    "boundary": true,
+    "advisory": false,
+    "numericDelay": false,
+    "durationDelay": true,
+    "directAction": false,
+    "rejectMissing": true,
+    "archives": {
+      "arm64": "7c38264607307de3d2d715f231833b329d84720da4cfd820400ff7ec7ca0d5ea",
+      "amd64": "273e16c1c7881bee94d71e2e38f5bbb5e14971995fd8dd4e145394bf6d23311b"
+    }
+  },
+  {
+    "version": "1.14.7",
+    "commit": "36c518d82febfc36a2ce65ab5557ab14948e9afa",
+    "boundary": true,
+    "advisory": false,
+    "numericDelay": true,
+    "durationDelay": true,
+    "directAction": false,
+    "rejectMissing": true,
+    "archives": {
+      "arm64": "281d1ac13395622b14c79db146403fdae6d16b1eb7ac421dfbc29e55a6e0d54a",
+      "amd64": "f75e976ec0159c7d4734708d66247303a3f5c923614aa37c5764bfd82e57b97a"
+    }
+  },
+  {
+    "version": "1.14.8",
+    "commit": "b5576563db0e9cd475f2140d40c269e99dab0085",
+    "boundary": false,
+    "advisory": false,
+    "numericDelay": true,
+    "durationDelay": true,
+    "directAction": false,
+    "rejectMissing": true,
+    "archives": {
+      "arm64": "26f6c5b2d0b5aa6d7397e55dfe594bdcd4cdb2a40e196bbe01c2acacd111fd70",
+      "amd64": "6e8f1df4be5a483351e55a2e6ab24e21b7a2c804d2d787a7899c7a969ee9f9b7"
+    }
+  },
+  {
+    "version": "1.14.9",
+    "commit": "45705f2fd5aaece9b64ee55802b5ec04e658c6a0",
+    "boundary": true,
+    "advisory": false,
+    "numericDelay": true,
+    "durationDelay": true,
+    "directAction": false,
+    "rejectMissing": true,
+    "archives": {
+      "arm64": "4b5430e10694163a03abe0781213a4e1d9120394c21b65edcd6337d1b3a0d505",
+      "amd64": "24cadd90f6907ea0c5786a7dd61a3bfc1aa6b6fd0c4455fcf8737b57f6018f33",
+      "amd64-musl": "c2fb424dcdea87e0e17df60dfc87d42bed3e729c8b5ef01d3343c26ac3509f71",
+      "arm64-musl": "798cc2578d0dc756e7f0326dad9c9ec50dcfe9257cbfcda3c2cb09899e66ed06"
+    }
+  },
+  {
+    "version": "1.15.0-beta.1",
+    "commit": "f2f39e661e5cdc0afa08e5b5a35a2b8a0b736798",
+    "boundary": true,
+    "advisory": true,
+    "numericDelay": true,
+    "durationDelay": true,
+    "directAction": false,
+    "rejectMissing": true,
+    "archives": {
+      "arm64": "272396291a0341e97e93fb76e54ed184f4160b3f428f84828410c3fbfd918257",
+      "amd64": "de79d0b54d1e633072b97500d914ee22917cbe5cd328b01a1d2a74dc6cc1d686"
+    }
+  }
+]

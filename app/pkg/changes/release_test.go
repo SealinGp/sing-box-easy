@@ -25,7 +25,7 @@ func TestReleaseDownloads(t *testing.T) {
 	if dir == "" {
 		t.Skip("set SBE_TEST_CORE_DIR inside an isolated release test container")
 	}
-	for _, version := range []string{"1.14.0", "1.14.4", "1.14.5", "1.14.6", "1.14.7", "1.14.9", "1.15.0-beta.1"} {
+	for _, version := range matrixVersions(t, true) {
 		t.Run(version, func(t *testing.T) {
 			binary := filepath.Join(dir, "sing-box-"+version)
 			var hits atomic.Int32
@@ -84,6 +84,9 @@ func TestReleaseDownloads(t *testing.T) {
 					var answer struct{ Answer []struct{ Data string } }
 					if err := client.Get(ctx, "/dns/query?name=fixture.test&type=A", &answer); err != nil || len(answer.Answer) == 0 || !strings.Contains(answer.Answer[0].Data, "192.0.2.44") {
 						t.Fatal(err, answer)
+					}
+					if rules, err := client.Rules(ctx); err != nil || len(rules) != 1 || !strings.Contains(rules[0].Payload, "s0") {
+						t.Fatal("missing active route", err, rules)
 					}
 					if hits.Load() != 26 {
 						t.Fatalf("cold=%t downloads before refresh %d", cold, hits.Load())

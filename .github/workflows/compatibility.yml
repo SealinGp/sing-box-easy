@@ -1,0 +1,73 @@
+name: sing-box compatibility
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+    inputs:
+      full:
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      full:
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  releases:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: ${{ matrix.suite == 'advisory' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [process, systemd, procd, advisory]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Test inventory and report generation
+        run: python3 -B -m unittest discover -s scripts/compat
+      - name: Install Podman
+        run: |
+          if ! command -v podman >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y podman
+          fi
+      - name: Exercise isolated Linux services
+        env:
+          FULL: ${{ inputs.full || github.event_name == 'schedule' }}
+        run: |
+          flags=()
+          if [[ "$FULL" == true ]]; then flags+=(--full); fi
+          python3 scripts/compat/matrix.py --suite ${{ matrix.suite }} --output reports "${flags[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sing-box-${{ matrix.suite }}
+          path: reports
+
+  upstream:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/compat/upstream.py --output upstream
+      - run: cat upstream/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: upstream-review
+          path: upstream

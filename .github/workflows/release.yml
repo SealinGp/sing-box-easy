@@ -22,9 +22,17 @@ permissions:
   contents: write
 
 jobs:
+  compatibility:
+    uses: ./.github/workflows/compatibility.yml
+    permissions:
+      contents: read
+    with:
+      full: true
+
   # Resolve the tag once and create the release up front so the matrix jobs
   # only ever upload assets (no create race between parallel jobs).
   prepare:
+    needs: compatibility
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.meta.outputs.tag }}
@@ -163,7 +171,6 @@ jobs:
           GOOS: linux
           GOARCH: ${{ matrix.goarch }}
           GOARM: ${{ matrix.goarm || '' }}
-          GOMIPS: ${{ matrix.gomips || '' }}
         run: |
           # -X appupdate.Version stamps the backend's self-reported version.
           # /api/.../version compares this against the newest GitHub release

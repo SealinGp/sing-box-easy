@@ -32,7 +32,7 @@ func TestReleaseActivation(t *testing.T) {
 	if err := logger.Init("error"); err != nil {
 		t.Fatal(err)
 	}
-	for _, version := range []string{"1.14.0", "1.14.4", "1.14.5", "1.14.6", "1.14.7", "1.14.9"} {
+	for _, version := range matrixVersions(t, false) {
 		t.Run(version, func(t *testing.T) {
 			work := t.TempDir()
 			binary := filepath.Join(work, "sing-box")
@@ -174,7 +174,7 @@ func TestReleaseRenames(t *testing.T) {
 	if _, err := os.Stat("/run/.containerenv"); err != nil {
 		t.Skip("requires a disposable Podman container")
 	}
-	for _, version := range []string{"1.14.0", "1.14.4", "1.14.5", "1.14.6", "1.14.7", "1.14.9"} {
+	for _, version := range matrixVersions(t, false) {
 		t.Run(version, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "config.json")
 			raw := []byte(`{

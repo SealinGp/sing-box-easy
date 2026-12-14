@@ -4,13 +4,12 @@ package compatibility
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/core"
 )
 
-const catalogVersion = "1"
+const catalogVersion = "2"
 const preview = "1.15.0-beta.1"
 const migration = "https://sing-box.sagernet.org/migration/"
 const ruleSetDocs = "https://sing-box.sagernet.org/configuration/rule-set/#http_client"
@@ -45,21 +44,17 @@ var catalog = []feature{
 	{"duration_delay", "", release + "v1.14.5/option/rule_action.go", "1.14.5", "", "fallback_duration_check"},
 }
 
-var reviewedStable = []string{
-	"1.14.0", "1.14.1", "1.14.2", "1.14.3", "1.14.4",
-	"1.14.5", "1.14.6", "1.14.7", "1.14.8", "1.14.9",
-}
-
 // CanEditDownloads gates both the panel controls and the mutation service.
 // A version string alone cannot identify the executable during a change.
 func CanEditDownloads(b core.Build) bool {
-	return b.SHA256 != "" && b.Prerelease == "" && slices.Contains(reviewedStable, strings.TrimPrefix(b.Version, "v"))
+	entry, ok := Reviewed(b.Version)
+	return ok && !entry.Advisory && b.SHA256 != "" && b.Prerelease == ""
 }
 
 // These are offline snapshots of the reviewed fixtures. A release name
 // never implies that a particular download or host was tested.
 func candidates() []core.Build {
-	versions := append(slices.Clone(reviewedStable), preview)
+	versions := FixtureVersions(true, true)
 	builds := make([]core.Build, 0, len(versions))
 	for _, version := range versions {
 		b := core.Describe(version, "fixtures")
@@ -97,14 +92,15 @@ func assess(id, version string) impact {
 			return clear
 		}
 	}
-	if !beta && (v.Minor != 14 || v.Patch > 9) {
+	entry, known := Reviewed(version)
+	if !known {
 		return unknown
 	}
 	switch id {
 	case "client_conflict", "empty_direct", "legacy_server":
 		return blocker
 	case "direct_action":
-		if beta || v.Patch >= 4 {
+		if !entry.DirectAction {
 			return blocker
 		}
 		return review
@@ -112,12 +108,12 @@ func assess(id, version string) impact {
 		if beta {
 			return warning
 		}
-		if v.Patch == 5 || v.Patch == 6 {
+		if !entry.NumericDelay {
 			return blocker
 		}
 		return clear
 	case "duration_delay":
-		if !beta && v.Patch < 5 {
+		if !entry.DurationDelay {
 			return blocker
 		}
 		return clear

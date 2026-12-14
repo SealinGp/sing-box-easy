@@ -93,6 +93,7 @@ type history struct {
 	broken bool
 }
 
+func (h *history) Prune(int) error              { return nil }
 func (h *history) Save(b []byte) (int64, error) { h.raw = bytes.Clone(b); return 1, nil }
 func (h *history) Get(id int64) ([]byte, error) {
 	if h.broken {

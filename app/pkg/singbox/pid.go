@@ -2,7 +2,9 @@ package singbox
 
 import (
 	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -43,12 +45,10 @@ func lookupPID(systemType sysinfo.SystemType) (string, error) {
 			// Process not found
 			return "", nil
 		}
-		// pidof might return multiple PIDs, take the first one
-		pids := strings.Fields(strings.TrimSpace(string(output)))
-		if len(pids) > 0 {
-			return pids[0], nil
-		}
-		return "", nil
+		// BusyBox can also return a transient init script or a concurrent
+		// sing-box check/version process. Only a live run invocation owns
+		// the service. Never signal an unrelated process from this list.
+		return openWrtPID(string(output), os.ReadFile), nil
 
 	default:
 		// Try pgrep first (most efficient)
@@ -71,6 +71,28 @@ func lookupPID(systemType sysinfo.SystemType) (string, error) {
 
 		return "", nil
 	}
+}
+
+func openWrtPID(output string, read func(string) ([]byte, error)) string {
+	for _, pid := range strings.Fields(output) {
+		if n, err := strconv.Atoi(pid); err != nil || n <= 0 {
+			continue
+		}
+		cmdline, err := read(filepath.Join("/proc", pid, "cmdline"))
+		if err != nil {
+			continue
+		}
+		args := strings.Split(string(cmdline), "\x00")
+		if filepath.Base(args[0]) != "sing-box" {
+			continue
+		}
+		for _, arg := range args[1:] {
+			if arg == "run" {
+				return pid
+			}
+		}
+	}
+	return ""
 }
 
 // lookupRunningPID resolves both the running state and the numeric PID in one

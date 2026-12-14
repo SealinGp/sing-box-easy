@@ -1,0 +1,8 @@
+#!/bin/sh /etc/rc.common
+USE_PROCD=1
+START=90
+start_service() {
+    procd_open_instance
+    procd_set_param command /qa/sing-box run -c /qa/config.json
+    procd_close_instance
+}

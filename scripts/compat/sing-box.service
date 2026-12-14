@@ -1,0 +1,5 @@
+[Unit]
+Description=Isolated sing-box fixture
+[Service]
+ExecStart=/qa/sing-box run -c /qa/config.json
+Restart=no
