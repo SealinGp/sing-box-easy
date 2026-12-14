@@ -78,6 +78,7 @@ export function useSubscriptionEditor(onSaved: () => Promise<void>) {
 
   return {
     open,
+    editingSubscription,
     setVisible,
     formData,
     fetchModeOptions,

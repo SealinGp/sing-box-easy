@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import SplitEditor from '../../shared/ui/editor/SplitEditor.vue'
+import { taggedRecords } from '../../shared/ui/editor/records'
+
 import ProxyLink from '../../shared/ui/ProxyLink.vue'
 import ListSearch from '../../shared/ui/ListSearch.vue'
 import { useListSearch } from '../../shared/ui/useListSearch'
 import { computed, ref, watch } from 'vue'
 import OutboundJsonInput from './internal/OutboundJsonInput.vue'
-import SaveFeedback from '../../shared/ui/SaveFeedback.vue'
 import IconButton from '../../shared/ui/IconButton.vue'
 import Button from '../../shared/ui/Button.vue'
 import Input from '../../shared/ui/Input.vue'
@@ -71,9 +73,14 @@ const allSelected = computed(
 )
 const importPanel = ref<InstanceType<typeof OutboundImportPanel>>()
 const jsonInvalid = ref(false)
-watch(showModal, () => {
+watch([showModal, isEditMode, editingTag], () => {
   jsonInvalid.value = false
 })
+const editorItems = computed(() => taggedRecords(outbounds.value, openEditModal, props.nodeLabel))
+function resetEditor() {
+  jsonInvalid.value = false
+  saveError.value = ''
+}
 </script>
 
 <template>
@@ -249,25 +256,23 @@ watch(showModal, () => {
     </div>
 
     <!-- Add/Edit Modal -->
-    <ContextPanel
+    <SplitEditor
       :visible="showModal"
-      :draft="currentOutbound"
-      :closable="!localLoading"
-      :dismissable="!localLoading"
-      :close-on-escape="!localLoading"
-      @update:visible="
-        (v: boolean) => {
-          if (!v && !localLoading) closeModal()
-        }
-      "
+      v-model:draft="currentOutbound"
+      :items="editorItems"
+      :active-id="isEditMode ? editingTag : undefined"
+      :create="openAddModal"
+      :busy="localLoading"
+      @update:visible="closeModal"
+      :invalid="jsonInvalid"
+      @reset="resetEditor"
+      :error="saveError"
       :header="isEditMode ? $t('outbounds.modal.edit') : $t('outbounds.modal.add')"
-      modal
-      class="w-full max-w-3xl"
     >
       <fieldset
         :disabled="localLoading"
         :inert="localLoading"
-        class="space-y-3 min-w-0"
+        class="min-w-0 space-y-3"
       >
         <OutboundJsonInput
           v-if="!isEditMode && showModal"
@@ -290,13 +295,10 @@ watch(showModal, () => {
           </RouterLink>
         </Alert>
 
-        <!--
-          Tag and type live on the outbound wrapper rather than in any type's
-          option struct, so they are rendered here rather than coming from the
-          schema. Both lock on edit: the tag is what groups and route rules
-          reference, and changing the type would reinterpret every field.
-        -->
-        <div class="grid grid-cols-2 gap-3">
+        <div
+          v-if="!isEditMode"
+          class="grid gap-3 @lg/editor:grid-cols-2"
+        >
           <div>
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               {{ $t('outbounds.form.tag') }}
@@ -333,14 +335,15 @@ watch(showModal, () => {
             </p>
           </div>
         </div>
-
-        <!--
-          :key remounts the editor on every type change, dropping the set of
-          fields the operator had added. The old watcher wiped the whole model
-          instead — including dialer options already filled in — so switching
-          type cost work rather than just clearing what no longer applied.
-        -->
+        <p
+          v-else-if="currentTypeWarning"
+          role="alert"
+          class="text-sm text-warning"
+        >
+          {{ currentTypeWarning }}
+        </p>
         <SchemaFieldsEditor
+          layout="outbound"
           v-if="currentType"
           :key="currentType"
           v-model="currentOutbound"
@@ -348,12 +351,8 @@ watch(showModal, () => {
           :empty-hint="$t('outbounds.form.noOptionsHint')"
         />
       </fieldset>
-      <SaveFeedback
-        :error="saveError"
-        class="mt-3"
-      />
 
-      <template #footer>
+      <template #footer="{ blocked: editorBlocked }">
         <Button
           @click="closeModal"
           :disabled="localLoading"
@@ -364,13 +363,13 @@ watch(showModal, () => {
         <Button
           @click="!jsonInvalid && handleSave()"
           variant="primary"
-          :disabled="localLoading || jsonInvalid"
+          :disabled="editorBlocked || localLoading || jsonInvalid"
           :loading="localLoading"
         >
           {{ isEditMode ? $t('common.update') : $t('common.add') }}
         </Button>
       </template>
-    </ContextPanel>
+    </SplitEditor>
 
     <OutboundImportPanel ref="importPanel" />
 

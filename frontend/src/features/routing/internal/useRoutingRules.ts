@@ -65,6 +65,9 @@ export function useRoutingRules() {
   // nothing. The form itself already states the WHEN/THEN structure the wizard
   // was there to teach.
   function openAddDialog() {
+    editingRule.value = null
+    formError.value = ''
+    ruleForm.value = { action: 'route', outbound: '' }
     matchersKey.value++
     showAddRuleDialog.value = true
   }
@@ -331,6 +334,7 @@ export function useRoutingRules() {
 
   // Functions
   function startEditRule(index: number, rule: RouteRule) {
+    formError.value = ''
     // Ensure add dialog is closed
     showAddRuleDialog.value = false
 

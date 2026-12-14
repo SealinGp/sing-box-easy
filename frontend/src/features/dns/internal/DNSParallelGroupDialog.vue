@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import SplitEditor from '../../../shared/ui/editor/SplitEditor.vue'
+
 import FieldHelp from '../../../shared/ui/FieldHelp.vue'
 /**
  * Build a "race several resolvers, take the first good answer" group.
@@ -19,7 +21,7 @@ import FieldHelp from '../../../shared/ui/FieldHelp.vue'
  */
 import { computed, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { ContextPanel, MultiSelect } from '../../../shared/ui/volt'
+import { MultiSelect } from '../../../shared/ui/volt'
 import Button from '../../../shared/ui/Button.vue'
 import DNSRuleConditions from '../../../shared/config/forms/DNSRuleConditions.vue'
 import { useDNSStore } from '../store'
@@ -36,10 +38,12 @@ const props = defineProps<{
   existingRules: Record<string, any>[]
   ruleSetOptions: { value: string; label: string }[]
   saving?: boolean
+  error?: string
 }>()
 
 const emit = defineEmits<{
   (e: 'update:visible', value: boolean): void
+  (e: 'reset'): void
   (e: 'create', rules: Record<string, any>[]): void
 }>()
 
@@ -90,12 +94,21 @@ watch(
   { deep: true },
 )
 
-const spec = computed(() => ({
-  conditions: conditions.value,
-  servers: servers.value,
-  group: group.value,
-  timeout: timeout.value,
-}))
+const spec = computed({
+  get: () => ({
+    conditions: conditions.value,
+    servers: servers.value,
+    group: group.value,
+    timeout: timeout.value,
+  }),
+  set(value) {
+    groupTouched.value = !!value.group
+    group.value = value.group
+    conditions.value = value.conditions
+    servers.value = value.servers
+    timeout.value = value.timeout
+  },
+})
 
 /** An i18n key while the spec is unsound, null when it is ready. */
 const problem = computed(() => validateParallelResolveGroup(spec.value, props.existingRules))
@@ -133,20 +146,18 @@ watch(
 </script>
 
 <template>
-  <ContextPanel
+  <SplitEditor
     :visible="visible"
-    :draft="spec"
-    @update:visible="
-      (v: boolean) => {
-        if (!v) close()
-      }
-    "
+    v-model:draft="spec"
+    :busy="saving"
+    :error="error"
+    @reset="emit('reset')"
+    :preview="preview"
+    @update:visible="close"
     :header="$t('dns.rules.parallel.title')"
-    modal
-    class="w-full max-w-3xl"
   >
-    <div class="space-y-4">
-      <p class="text-xs text-gray-500 dark:text-gray-400">
+    <div class="grid gap-5 @min-[48rem]/editor:grid-cols-2 [&>section]:min-w-0">
+      <p class="col-span-full text-sm text-text-secondary">
         {{ $t('dns.rules.parallel.desc') }}
       </p>
 
@@ -178,7 +189,7 @@ watch(
       </section>
 
       <!-- 2. WHICH servers race. -->
-      <section class="space-y-3 border-t border-gray-200 dark:border-gray-700 pt-4">
+      <section class="space-y-3">
         <div class="flex items-baseline gap-2">
           <span
             class="inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-pill bg-primary-100 dark:bg-primary-900/40 text-[11px] font-semibold text-primary-700 dark:text-primary-300"
@@ -240,7 +251,7 @@ watch(
 
       <!-- 3. What will be written. Six rules on one click is too many to
            take on trust. -->
-      <section class="space-y-2 border-t border-gray-200 dark:border-gray-700 pt-4">
+      <section class="col-span-full space-y-2 border-t border-border-light pt-4">
         <div class="flex items-baseline gap-2">
           <span
             class="inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-pill bg-primary-100 dark:bg-primary-900/40 text-[11px] font-semibold text-primary-700 dark:text-primary-300"
@@ -303,7 +314,7 @@ watch(
       </section>
     </div>
 
-    <template #footer>
+    <template #footer="{ blocked: editorBlocked }">
       <Button
         @click="close"
         variant="secondary"
@@ -313,10 +324,10 @@ watch(
       <Button
         @click="create"
         variant="primary"
-        :disabled="!!problem || saving"
+        :disabled="editorBlocked || !!problem || saving"
       >
         {{ $t('dns.rules.parallel.create') }}
       </Button>
     </template>
-  </ContextPanel>
+  </SplitEditor>
 </template>

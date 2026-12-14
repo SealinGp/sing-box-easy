@@ -1,3 +1,4 @@
+import editor from './editor'
 import checks from './checks'
 import lifecycle from './lifecycle'
 import downloads from './downloads'
@@ -45,6 +46,7 @@ import dualStack from './dualStack'
 import ruleSet from './ruleSet'
 
 export default {
+  editor,
   clientExport,
   outboundJson,
   deploymentProfile,

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import SplitEditor from '../../shared/ui/editor/SplitEditor.vue'
+import { taggedRecords } from '../../shared/ui/editor/records'
+
 import ProxyLink from '../../shared/ui/ProxyLink.vue'
 import ModulePresets from '../../shared/config/forms/ModulePresets.vue'
 import IconButton from '../../shared/ui/IconButton.vue'
@@ -33,6 +36,7 @@ const dnsStore = useDNSStore()
 const { dnsServers, loading } = storeToRefs(dnsStore)
 
 // Modal state
+const saveError = ref('')
 const showServerModal = ref(false)
 const isEditMode = ref(false)
 const editingServerTag = ref<string>('')
@@ -137,6 +141,7 @@ const formatHostsSummary = (server: any): string => {
 const openAddServerModal = () => {
   isEditMode.value = false
   currentServer.value = blankServer()
+  saveError.value = ''
   showServerModal.value = true
 }
 
@@ -147,6 +152,7 @@ const openEditServerModal = (server: DNSServer) => {
   // omitted the key would change behaviour before the operator touched
   // anything. Any field holding a value still renders.
   currentServer.value = { ...(server as unknown as Record<string, unknown>) }
+  saveError.value = ''
   showServerModal.value = true
 }
 
@@ -157,22 +163,22 @@ const closeServerModal = () => {
 
 const fieldsValid = ref(true)
 watch(
-  [showServerModal, currentType],
+  [showServerModal, currentType, editingServerTag, isEditMode],
   () => {
     fieldsValid.value = true
   },
   { flush: 'sync' },
 )
+function resetEditor() {
+  fieldsValid.value = true
+  saveError.value = ''
+}
 const handleSaveServer = async () => {
+  saveError.value = ''
   if (!fieldsValid.value || loading.value) return
   const error = validateDNSServer(currentServer.value)
   if (error) {
-    toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: t(error),
-      life: 3000,
-    })
+    saveError.value = t(error)
     return
   }
 
@@ -199,12 +205,7 @@ const handleSaveServer = async () => {
     }
     closeServerModal()
   } catch (err: any) {
-    toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: err.message || t('dns.servers.toast.saveFailed'),
-      life: 3000,
-    })
+    saveError.value = err.message || t('dns.servers.toast.saveFailed')
   }
 }
 
@@ -246,6 +247,7 @@ onMounted(() => {
   // only when a detour field is actually rendered — so opening this page no
   // longer costs an outbounds request it may never use.
 })
+const editorItems = computed(() => taggedRecords(dnsServers.value, openEditServerModal))
 </script>
 
 <template>
@@ -364,26 +366,24 @@ onMounted(() => {
     </Card>
 
     <!-- Add/Edit DNS Server Modal -->
-    <ContextPanel
+    <SplitEditor
       :visible="showServerModal"
-      :draft="currentServer"
-      @update:visible="
-        (v: boolean) => {
-          if (!v) closeServerModal()
-        }
-      "
+      v-model:draft="currentServer"
+      :items="editorItems"
+      :active-id="isEditMode ? editingServerTag : undefined"
+      :create="openAddServerModal"
+      :busy="loading"
+      @update:visible="closeServerModal"
+      :invalid="!fieldsValid"
+      :error="saveError"
+      @reset="resetEditor"
       :header="isEditMode ? $t('dns.servers.modal.edit') : $t('dns.servers.modal.add')"
-      modal
-      class="w-full max-w-lg"
     >
       <div class="space-y-3">
-        <!--
-          Tag and type live on the DNS server wrapper rather than in any type's
-          option struct, so they are rendered here rather than coming from the
-          schema. Both lock on edit: the tag is what `dns.rules` reference, and
-          changing the type would reinterpret every remaining field.
-        -->
-        <div class="grid grid-cols-2 gap-3">
+        <div
+          v-if="!isEditMode"
+          class="grid gap-3 @lg/editor:grid-cols-2"
+        >
           <div>
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               {{ $t('dns.servers.form.tag') }}
@@ -414,14 +414,8 @@ onMounted(() => {
             />
           </div>
         </div>
-
-        <!--
-          :key remounts the editor on every type change, dropping the set of
-          fields the operator had added. Without it, switching https -> local
-          would leave https's fields on screen bound to keys the new type does
-          not have.
-        -->
         <SchemaFieldsEditor
+          layout="server"
           @validity="(valid) => (fieldsValid = valid)"
           v-if="currentType"
           :key="currentType"
@@ -431,7 +425,7 @@ onMounted(() => {
         />
       </div>
 
-      <template #footer>
+      <template #footer="{ blocked: editorBlocked }">
         <Button
           @click="closeServerModal"
           variant="secondary"
@@ -441,12 +435,12 @@ onMounted(() => {
         <Button
           @click="handleSaveServer"
           variant="primary"
-          :disabled="loading || !fieldsValid"
+          :disabled="editorBlocked || loading || !fieldsValid"
         >
           {{ isEditMode ? $t('common.update') : $t('common.add') }}
         </Button>
       </template>
-    </ContextPanel>
+    </SplitEditor>
 
     <!-- Delete Confirmation Modal -->
     <ContextPanel

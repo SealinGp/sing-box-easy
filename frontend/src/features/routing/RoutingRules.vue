@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import SplitEditor from '../../shared/ui/editor/SplitEditor.vue'
+import { ruleRecords } from '../../shared/ui/editor/records'
+
 import type { RuleOwnership } from '../../shared/config/rules/ownership'
 import { useI18n } from 'vue-i18n'
 import ListSearch from '../../shared/ui/ListSearch.vue'
@@ -7,7 +10,7 @@ import { routeRuleOutcome } from '../../shared/config/rules/routeRulePresentatio
 import ModulePresets from '../../shared/config/forms/ModulePresets.vue'
 import { ArrowsUpDownIcon } from '@heroicons/vue/24/outline'
 import Card from '../../shared/ui/Card.vue'
-import { ContextPanel, Select } from '../../shared/ui/volt'
+import { Select } from '../../shared/ui/volt'
 import Button from '../../shared/ui/Button.vue'
 import RoutingRuleItem from './internal/RoutingRuleItem.vue'
 import { computed } from 'vue'
@@ -61,6 +64,14 @@ const { query, results } = useListSearch(
     routeRuleOutcome(rule, t),
     t(rows.value[index]?.owner ? 'lab.trafficPolicies' : 'managed.configRule'),
   ],
+)
+const editorItems = computed(() =>
+  ruleRecords(
+    rules.value,
+    ownersReady.value ? rows.value : [],
+    (rule) => routeRuleOutcome(rule, t),
+    startEditRule,
+  ),
 )
 </script>
 
@@ -195,14 +206,16 @@ const { query, results } = useListSearch(
     </Card>
 
     <!-- Add/Edit Rule Dialog -->
-    <ContextPanel
+    <SplitEditor
       v-model:visible="dialogVisible"
-      :draft="activeRule"
-      modal
-      :closable="!submitting"
-      :dismissable="!submitting"
+      v-model:draft="activeRule"
+      :items="editorItems"
+      :active-id="editingRule ? String(editingRule.index) : undefined"
+      :create="openAddDialog"
+      :busy="submitting"
+      :error="formError"
+      @reset="formError = ''"
       :header="editingRule ? $t('route.rules.modal.edit') : $t('route.rules.modal.add')"
-      class="w-full max-w-2xl"
     >
       <div
         :key="editingRule ? `edit-${editingRule.index}` : 'add'"
@@ -224,84 +237,81 @@ const { query, results } = useListSearch(
           :catch-all="!flowContinues"
         />
 
-        <!--
-          WHEN / THEN, in that order.
+        <div
+          class="grid min-w-0 items-start gap-5 @min-[46rem]/editor:grid-cols-2 [&>section]:min-w-0"
+        >
+          <section class="space-y-3">
+            <div class="flex items-baseline gap-2">
+              <span
+                class="inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-pill bg-primary-100 dark:bg-primary-900/40 text-[11px] font-semibold text-primary-700 dark:text-primary-300"
+              >
+                1
+              </span>
+              <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                {{ $t('route.rules.flow.whenHeading') }}
+              </h4>
+              <span class="text-xs text-gray-500 dark:text-gray-400">
+                {{ $t('route.rules.flow.whenHint') }}
+              </span>
+            </div>
 
-          The dialog used to lead with the action and put the conditions
-          underneath, which is backwards from how the rule executes: sing-box
-          tests the matchers first and only then applies the action. Reading the
-          form top-to-bottom now follows the connection through it.
-        -->
-        <section class="space-y-3">
-          <div class="flex items-baseline gap-2">
-            <span
-              class="inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-pill bg-primary-100 dark:bg-primary-900/40 text-[11px] font-semibold text-primary-700 dark:text-primary-300"
-            >
-              1
-            </span>
-            <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">
-              {{ $t('route.rules.flow.whenHeading') }}
-            </h4>
-            <span class="text-xs text-gray-500 dark:text-gray-400">
-              {{ $t('route.rules.flow.whenHint') }}
-            </span>
-          </div>
-
-          <!-- Remounted per dialog open (:key) so the collapse state is decided
+            <!-- Remounted per dialog open (:key) so the collapse state is decided
                from the rule as loaded, not from the previous edit. -->
-          <!-- The key also changes when /core answers, so a dialog opened
+            <!-- The key also changes when /core answers, so a dialog opened
                before the capabilities arrived re-derives its gated fields. -->
-          <RouteRuleMatchers
-            :key="`${matchersKey}-${coreCapabilities ? 'core' : 'nocore'}`"
-            v-model="activeRule"
-            :capabilities="coreCapabilities"
-          />
-        </section>
-
-        <section class="space-y-3 border-t border-gray-200 dark:border-gray-700 pt-4">
-          <div class="flex items-baseline gap-2">
-            <span
-              class="inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-pill bg-primary-100 dark:bg-primary-900/40 text-[11px] font-semibold text-primary-700 dark:text-primary-300"
-            >
-              2
-            </span>
-            <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">
-              {{ $t('route.rules.flow.thenHeading') }}
-            </h4>
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              {{ $t('route.rules.fields.action') }}
-            </label>
-            <Select
-              :modelValue="currentAction"
-              @update:modelValue="changeAction"
-              :options="actionOptions"
-              optionLabel="label"
-              optionValue="value"
-              filter
-              :filterPlaceholder="$t('common.search')"
-              :emptyFilterMessage="$t('common.noMatch')"
-              :placeholder="$t('route.rules.placeholders.action')"
-              class="w-full"
+            <RouteRuleMatchers
+              :key="`${matchersKey}-${coreCapabilities ? 'core' : 'nocore'}`"
+              v-model="activeRule"
+              :capabilities="coreCapabilities"
             />
-            <p
-              v-if="actionRetired"
-              role="alert"
-              class="mt-1 text-sm text-red-600 dark:text-red-400"
-            >
-              {{ $t('route.rules.errors.directRemoved') }}
-            </p>
-            <p
-              v-else-if="actionIsDefaulted"
-              class="mt-1 text-xs text-gray-500 dark:text-gray-400"
-            >
-              {{ $t('route.rules.actionDefaultHint') }}
-            </p>
-          </div>
+          </section>
 
-          <!--
+          <section
+            class="grid content-start gap-3 border-t border-border-light pt-4 @min-[46rem]/editor:border-l @min-[46rem]/editor:border-t-0 @min-[46rem]/editor:pt-0 @min-[46rem]/editor:pl-5"
+          >
+            <div class="flex items-baseline gap-2">
+              <span
+                class="inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-pill bg-primary-100 dark:bg-primary-900/40 text-[11px] font-semibold text-primary-700 dark:text-primary-300"
+              >
+                2
+              </span>
+              <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                {{ $t('route.rules.flow.thenHeading') }}
+              </h4>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                {{ $t('route.rules.fields.action') }}
+              </label>
+              <Select
+                :modelValue="currentAction"
+                @update:modelValue="changeAction"
+                :options="actionOptions"
+                optionLabel="label"
+                optionValue="value"
+                filter
+                :filterPlaceholder="$t('common.search')"
+                :emptyFilterMessage="$t('common.noMatch')"
+                :placeholder="$t('route.rules.placeholders.action')"
+                class="w-full"
+              />
+              <p
+                v-if="actionRetired"
+                role="alert"
+                class="mt-1 text-sm text-red-600 dark:text-red-400"
+              >
+                {{ $t('route.rules.errors.directRemoved') }}
+              </p>
+              <p
+                v-else-if="actionIsDefaulted"
+                class="mt-1 text-xs text-gray-500 dark:text-gray-400"
+              >
+                {{ $t('route.rules.actionDefaultHint') }}
+              </p>
+            </div>
+
+            <!--
             Everything the action owns, from the generated inventory. Replaces six
             hand-written v-if blocks that covered 9 of the 45 fields across the
             seven actions, offered no `direct` action at all, and left
@@ -310,24 +320,18 @@ const { query, results } = useListSearch(
             :key remounts on action change so the previous action's added-field
             state does not leak — same reason matchersKey exists above.
           -->
-          <SchemaFieldsEditor
-            v-if="!actionRetired"
-            :key="currentAction"
-            v-model="actionRecord"
-            :fields="actionFields"
-            :empty-hint="$t('route.rules.hints.hijackDns')"
-          />
-        </section>
+            <SchemaFieldsEditor
+              v-if="!actionRetired"
+              :key="currentAction"
+              v-model="actionRecord"
+              :fields="actionFields"
+              :empty-hint="$t('route.rules.hints.hijackDns')"
+            />
+          </section>
+        </div>
       </div>
 
-      <template #footer>
-        <p
-          v-if="formError"
-          role="alert"
-          class="w-full rounded-control border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
-        >
-          {{ formError }}
-        </p>
+      <template #footer="{ blocked: editorBlocked }">
         <Button
           :label="$t('common.cancel')"
           severity="secondary"
@@ -337,10 +341,15 @@ const { query, results } = useListSearch(
         <Button
           :label="editingRule ? $t('common.update') : $t('common.add')"
           :loading="submitting"
-          :disabled="submitting || actionRetired || (currentAction === 'route' && outboundsLoading)"
+          :disabled="
+            editorBlocked ||
+            submitting ||
+            actionRetired ||
+            (currentAction === 'route' && outboundsLoading)
+          "
           @click="editingRule ? submitUpdateRule() : submitAddRule()"
         />
       </template>
-    </ContextPanel>
+    </SplitEditor>
   </div>
 </template>

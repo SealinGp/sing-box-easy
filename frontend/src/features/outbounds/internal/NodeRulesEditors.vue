@@ -1,19 +1,28 @@
 <script setup lang="ts">
+import SplitEditor from '../../../shared/ui/editor/SplitEditor.vue'
+
+import TooltipTarget from '../../../shared/ui/TooltipTarget.vue'
 import ProxyLink from '../../../shared/ui/ProxyLink.vue'
 import FieldHelp from '../../../shared/ui/FieldHelp.vue'
 import IconButton from '../../../shared/ui/IconButton.vue'
 import Button from '../../../shared/ui/Button.vue'
 import Input from '../../../shared/ui/Input.vue'
 import SearchPicker from '../../../shared/ui/SearchPicker.vue'
-import { ContextPanel } from '../../../shared/ui/volt'
 import { Select } from '../../../shared/ui/volt'
-import { XMarkIcon, AdjustmentsHorizontalIcon, SparklesIcon } from '@heroicons/vue/24/outline'
-import { inject } from 'vue'
+import { XMarkIcon } from '@heroicons/vue/24/outline'
+import { computed, inject } from 'vue'
 import { nodeRulesPageKey } from './nodeRulesPageContext'
 const state = inject(nodeRulesPageKey)!
 const {
   t,
   filters,
+  groups,
+  notice,
+  savingEditor,
+  startEditFilter,
+  startCreateFilter,
+  startEditGroup,
+  startCreateGroup,
   keywords,
   outboundTypeOptions,
   matcherTypeOptions,
@@ -39,34 +48,42 @@ const {
   toggleGroupFilter,
   saveGroup,
 } = state
+const filterItems = computed(() =>
+  filters.value.map((f) => ({
+    id: f.id,
+    title: f.name,
+    type: f.outbound_type,
+    detail: 'P' + f.priority,
+    source: f,
+    select: () => startEditFilter(f),
+  })),
+)
+const groupItems = computed(() =>
+  groups.value.map((g) => ({
+    id: g.id,
+    title: g.name,
+    detail: 'P' + g.priority,
+    source: g,
+    select: () => startEditGroup(g),
+  })),
+)
 </script>
 <template>
-  <ContextPanel
+  <SplitEditor
     :visible="editingFilterId !== null"
     :draft="filterForm"
-    @update:visible="
-      (v: boolean) => {
-        if (!v) cancelFilterEdit()
-      }
-    "
-    modal
-    class="w-full max-w-2xl"
+    @update:draft="Object.assign(filterForm, $event)"
+    :active-id="editingFilterId || undefined"
+    :items="filterItems"
+    :create="startCreateFilter"
+    :busy="savingEditor"
+    :error="notice"
+    @reset="notice = ''"
+    @update:visible="cancelFilterEdit"
+    :header="editingFilterId ? t('nodeRules.modal.editFilter') : t('nodeRules.modal.addFilter')"
   >
-    <!-- The header slot rather than `:header`, so the section icon survives
-        the move onto the shared dialog. -->
-    <template #header>
-      <h3 class="text-sm font-bold text-text-primary flex items-center gap-2">
-        <AdjustmentsHorizontalIcon class="h-5 w-5 text-primary-500" />
-        {{
-          editingFilterId === ''
-            ? $t('nodeRules.modal.addFilter')
-            : $t('nodeRules.modal.editFilter')
-        }}
-      </h3>
-    </template>
-
-    <div class="@container space-y-3">
-      <section class="space-y-2.5">
+    <div class="@container grid gap-4 @min-[46rem]/editor:grid-cols-2 [&>*]:min-w-0">
+      <section class="col-span-full space-y-2.5">
         <h4 class="text-xs font-semibold text-text-secondary">{{ t('nodeRules.form.basics') }}</h4>
         <div
           class="grid grid-cols-[minmax(0,1fr)_7rem] items-start gap-3 @min-[32rem]:grid-cols-[minmax(0,1fr)_9rem_6rem] [&>*]:min-w-0"
@@ -107,14 +124,11 @@ const {
         <h4
           class="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider flex flex-wrap items-center gap-1.5"
         >
-          Rule Matchers
-          <span class="text-[11px] font-normal text-gray-400 normal-case">
-            (Matches node names by keywords, country codes, or emoji)
-          </span>
+          {{ t('editor.match') }}
         </h4>
 
         <!-- Existing Matchers list -->
-        <div class="space-y-2 max-h-40 overflow-y-auto">
+        <div class="space-y-2">
           <div
             v-for="(m, idx) in filterForm.matchers"
             :key="idx"
@@ -123,6 +137,7 @@ const {
             <Select
               class="w-[clamp(5rem,27cqi,8rem)] min-w-0 shrink-0"
               v-model="m.type"
+              :aria-label="t('nodeRules.form.matcherType')"
               :options="matcherTypeOptions"
               optionLabel="label"
               optionValue="value"
@@ -130,6 +145,7 @@ const {
             <input
               v-model="m.value"
               class="bg-transparent min-w-0 w-0 flex-1 text-sm text-text-primary focus:outline-none border-none py-1 px-2"
+              :aria-label="t('nodeRules.matcherValue')"
               :placeholder="t('nodeRules.matcherValue')"
             />
             <IconButton
@@ -141,7 +157,7 @@ const {
             v-if="!filterForm.matchers.length"
             class="text-xs text-gray-400 text-center py-2 bg-gray-50/40 dark:bg-slate-800/10 rounded-control border border-dashed border-border"
           >
-            No matchers configured. This filter will not match any nodes.
+            {{ t('nodeRules.form.emptyMatchers') }}
           </div>
         </div>
 
@@ -152,14 +168,14 @@ const {
             @click="addMatcher('keyword')"
             class="border border-primary-200 dark:border-primary-800 hover:bg-primary-50 dark:hover:bg-primary-950/20 text-primary-600 dark:text-primary-400 text-xs font-semibold px-2 py-1 rounded-control transition-colors cursor-pointer"
           >
-            + Add Keyword
+            + {{ t('nodeRules.form.addKeyword') }}
           </button>
           <button
             type="button"
             @click="addMatcher('emoji')"
             class="border border-primary-200 dark:border-primary-800 hover:bg-primary-50 dark:hover:bg-primary-950/20 text-primary-600 dark:text-primary-400 text-xs font-semibold px-2 py-1 rounded-control transition-colors cursor-pointer"
           >
-            + Add Emoji
+            + {{ t('nodeRules.form.addEmoji') }}
           </button>
 
           <!--
@@ -200,14 +216,11 @@ const {
         <h4
           class="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider flex flex-wrap items-center gap-1.5"
         >
-          Exclude Rules (Deny-list)
-          <span class="text-[11px] font-normal text-gray-400 normal-case">
-            (Keep nodes OUT even if they match)
-          </span>
+          {{ t('editor.exclude') }}
         </h4>
 
         <!-- Existing Excludes list -->
-        <div class="space-y-2 max-h-40 overflow-y-auto">
+        <div class="space-y-2">
           <div
             v-for="(m, idx) in filterForm.excludes"
             :key="idx"
@@ -216,6 +229,7 @@ const {
             <Select
               class="w-[clamp(5rem,27cqi,8rem)] min-w-0 shrink-0"
               v-model="m.type"
+              :aria-label="t('nodeRules.form.matcherType')"
               :options="matcherTypeOptions"
               optionLabel="label"
               optionValue="value"
@@ -223,6 +237,7 @@ const {
             <input
               v-model="m.value"
               class="bg-transparent min-w-0 w-0 flex-1 text-sm text-text-primary focus:outline-none border-none py-1 px-2"
+              :aria-label="t('nodeRules.matcherValue')"
               :placeholder="t('nodeRules.matcherValue')"
             />
             <IconButton
@@ -234,7 +249,7 @@ const {
             v-if="!filterForm.excludes.length"
             class="text-xs text-gray-400 text-center py-2 bg-gray-50/40 dark:bg-slate-800/10 rounded-control border border-dashed border-border"
           >
-            No exclusion rules configured.
+            {{ t('nodeRules.form.emptyExcludes') }}
           </div>
         </div>
 
@@ -245,7 +260,7 @@ const {
             @click="addExclude('keyword')"
             class="border border-red-200 dark:border-red-900/50 hover:bg-red-50/10 dark:hover:bg-red-950/20 text-red-600 dark:text-red-400 text-xs font-semibold px-2 py-1 rounded-control transition-colors cursor-pointer"
           >
-            + Add Exclude Keyword
+            + {{ t('nodeRules.form.addExcludeKeyword') }}
           </button>
 
           <!-- Node Picker Searchable Input -->
@@ -265,7 +280,7 @@ const {
 
       <section
         v-if="filterForm.outbound_type === 'urltest'"
-        class="space-y-2.5 border-t border-border pt-3"
+        class="col-span-full space-y-2.5 border-t border-border pt-3"
       >
         <h4 class="text-xs font-semibold text-text-secondary">
           {{ t('nodeRules.form.healthCheck') }}
@@ -296,7 +311,7 @@ const {
       </section>
     </div>
 
-    <template #footer>
+    <template #footer="{ blocked }">
       <Button
         variant="secondary"
         size="sm"
@@ -309,71 +324,54 @@ const {
         variant="primary"
         size="sm"
         action
+        :disabled="blocked"
+        :loading="savingEditor"
         @click="saveFilter"
       >
         {{ t('nodeRules.save') }}
       </Button>
     </template>
-  </ContextPanel>
+  </SplitEditor>
 
   <!-- Create/Edit Group Modal -->
-  <ContextPanel
+  <SplitEditor
     :visible="editingGroupId !== null"
     :draft="groupForm"
-    @update:visible="
-      (v: boolean) => {
-        if (!v) cancelGroupEdit()
-      }
-    "
-    modal
-    class="w-full max-w-md"
+    @update:draft="Object.assign(groupForm, $event)"
+    :active-id="editingGroupId || undefined"
+    :items="groupItems"
+    :create="startCreateGroup"
+    :busy="savingEditor"
+    :error="notice"
+    @reset="notice = ''"
+    @update:visible="cancelGroupEdit"
+    :header="editingGroupId ? t('nodeRules.modal.editGroup') : t('nodeRules.modal.addGroup')"
   >
-    <!-- The header slot rather than `:header`, so the section icon survives
-        the move onto the shared dialog. -->
-    <template #header>
-      <h3 class="text-sm font-bold text-text-primary flex items-center gap-2">
-        <SparklesIcon class="h-5 w-5 text-primary-500" />
-        {{
-          editingGroupId === '' ? $t('nodeRules.modal.addGroup') : $t('nodeRules.modal.editGroup')
-        }}
-      </h3>
-    </template>
-
-    <div class="space-y-3">
-      <div>
-        <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5">
-          Group Name
-        </label>
-        <Input
-          v-model="groupForm.name"
-          :placeholder="t('nodeRules.groupName')"
-        />
-      </div>
-
-      <div>
-        <label
-          class="block text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1.5 flex justify-between"
-        >
-          <span>Priority</span>
-          <span class="text-gray-400 font-normal">lower number = matched first</span>
-        </label>
-        <Input
-          v-model.number="groupForm.priority"
-          type="number"
-        />
-      </div>
+    <div class="grid gap-5 @min-[46rem]/editor:grid-cols-2 [&>*]:min-w-0">
+      <Input
+        v-model="groupForm.name"
+        :label="t('editor.name')"
+        :placeholder="t('nodeRules.groupName')"
+      />
+      <Input
+        v-model.number="groupForm.priority"
+        type="number"
+        :label="t('editor.priority')"
+        :hint="t('editor.order')"
+      />
 
       <div class="space-y-2">
         <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400">
-          Select Filters to Include
+          {{ t('editor.include') }}
         </label>
         <div class="flex flex-wrap gap-2 pt-1">
           <button
             v-for="f in filters"
             :key="f.id"
             type="button"
+            :aria-pressed="groupForm.filter_ids.includes(f.id)"
             @click="toggleGroupFilter(f.id)"
-            class="px-2 py-1 text-xs font-semibold rounded-control border transition-colors cursor-pointer"
+            class="min-h-9 cursor-pointer rounded-control border px-3 py-1.5 text-sm font-semibold break-all transition-colors focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none"
             :class="
               groupForm.filter_ids.includes(f.id)
                 ? 'bg-primary-600 border-primary-600 text-white'
@@ -387,7 +385,7 @@ const {
           v-if="!filters.length"
           class="text-xs text-gray-400 py-1"
         >
-          No filters available. Please add a filter first.
+          {{ t('editor.noFilters') }}
         </div>
       </div>
 
@@ -416,13 +414,19 @@ const {
             class="inline-flex items-center gap-1 px-2 py-0.5 rounded-control text-[11px] bg-emerald-50/60 dark:bg-emerald-950/10 border border-emerald-200/50 dark:border-emerald-900/30 text-emerald-700 dark:text-emerald-400 font-medium"
           >
             <ProxyLink :tag="tag" />
-            <button
+            <TooltipTarget
+              as="button"
               type="button"
-              class="text-emerald-500 hover:text-red-500 cursor-pointer"
+              :text="t('nodeRules.form.removeMember', { tag })"
+              :aria-label="t('nodeRules.form.removeMember', { tag })"
+              class="grid size-8 cursor-pointer place-items-center rounded-control hover:text-danger focus-visible:outline-2 focus-visible:outline-primary"
               @click="removeGroupTag(tag)"
             >
-              <XMarkIcon class="h-3 w-3" />
-            </button>
+              <XMarkIcon
+                class="size-4"
+                aria-hidden="true"
+              />
+            </TooltipTarget>
           </span>
         </div>
 
@@ -442,7 +446,7 @@ const {
       </div>
     </div>
 
-    <template #footer>
+    <template #footer="{ blocked }">
       <Button
         variant="secondary"
         size="sm"
@@ -455,10 +459,12 @@ const {
         variant="primary"
         size="sm"
         action
+        :disabled="blocked"
+        :loading="savingEditor"
         @click="saveGroup"
       >
         {{ t('nodeRules.save') }}
       </Button>
     </template>
-  </ContextPanel>
+  </SplitEditor>
 </template>

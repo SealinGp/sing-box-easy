@@ -90,6 +90,9 @@ const editor = useSubscriptionEditor(loadSubscriptions)
     <!-- Info-label keywords editor -->
     <SubscriptionInfoKeywords v-model="showInfoKeywords" />
 
-    <SubscriptionEditor :editor="editor" />
+    <SubscriptionEditor
+      :subscriptions="subscriptions"
+      :editor="editor"
+    />
   </div>
 </template>

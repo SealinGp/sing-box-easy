@@ -360,22 +360,6 @@ export function useOutboundsPage() {
     await deleteOutbound(deletingOutboundIndex.value, deletingOutbound.value)
   }
 
-  // Import functions. Reset state immutably (new Set + empty array).
-  // Watch for modal close to reset form state
-  watch(showModal, (newValue, _previous, onCleanup) => {
-    if (!newValue) {
-      const timer = setTimeout(() => {
-        isEditMode.value = false
-        editingTag.value = ''
-        currentOutbound.value = {
-          type: 'direct',
-          tag: '',
-        }
-      }, 300)
-      onCleanup(() => clearTimeout(timer))
-    }
-  })
-
   watch(showDeleteConfirm, (newValue, _previous, onCleanup) => {
     if (!newValue) {
       const timer = setTimeout(() => {

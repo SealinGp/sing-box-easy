@@ -181,7 +181,13 @@ export function useRuleSetEditor(rename: (before: RuleSet, after: RuleSet) => Pr
     },
   })
 
-  const currentDraft = computed(() => editingRuleSet.value?.ruleSet ?? ruleSetForm.value)
+  const currentDraft = computed({
+    get: () => editingRuleSet.value?.ruleSet ?? ruleSetForm.value,
+    set: (value: RuleSet) => {
+      if (editingRuleSet.value) editingRuleSet.value.ruleSet = value
+      else ruleSetForm.value = value
+    },
+  })
   const blocked = computed(
     () =>
       currentRuleSetType.value === 'remote' &&
@@ -209,6 +215,8 @@ export function useRuleSetEditor(rename: (before: RuleSet, after: RuleSet) => Pr
 
   // Functions
   function startEditRuleSet(ruleSet: RuleSet) {
+    saveError.value = ''
+    clientBlocked.value = modern.value
     editingRuleSet.value = { original: ruleSet, ruleSet: { ...ruleSet } }
   }
 

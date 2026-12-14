@@ -28,7 +28,8 @@
  */
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { PlusCircleIcon, ExclamationTriangleIcon } from '@heroicons/vue/24/outline'
+import OutboundTLSFields from './OutboundTLSFields.vue'
+import { ChevronDownIcon, PlusCircleIcon, ExclamationTriangleIcon } from '@heroicons/vue/24/outline'
 import LabeledField from '../../ui/LabeledField.vue'
 import SchemaFieldControl from './SchemaFieldControl.vue'
 import { useOptionalFields } from './useMatcherFields'
@@ -46,6 +47,7 @@ import type { UserFieldSpec } from '../../../schemas/inboundFields'
 const props = defineProps<{
   /** Already resolved by the domain's schema, so this stays domain-agnostic. */
   fields: ResolvedField[]
+  layout?: 'inbound' | 'outbound' | 'server'
   /** Sub-field shape for a `users` control, when the domain has one. */
   userFields?: UserFieldSpec[]
   /**
@@ -77,14 +79,18 @@ const fields = computed(() => props.fields)
 
 const coreFields = computed(() => fields.value.filter((f) => f.tier === 'core'))
 /** Everything the operator may add or remove: typical + advanced. */
-const optionalFields = computed(() => fields.value.filter((f) => f.tier !== 'core'))
+const visualTLS = (field: ResolvedField) =>
+  props.layout === 'outbound' && field.key === 'tls' && !field.deprecated && !retired(field)
+const optionalFields = computed(() =>
+  fields.value.filter((f) => f.tier !== 'core' && !visualTLS(f)),
+)
 
 const byKey = computed(() => new Map(fields.value.map((f) => [f.key, f])))
 
 // Plain array, not a computed: the field list is a pure function of `type`, and
 // the component remounts whenever `type` changes (see the :key note above), so
 // it cannot go stale.
-const optionalKeys = optionalFields.value.map((f) => f.key)
+const optionalKeys = fields.value.filter((f) => f.tier !== 'core').map((f) => f.key)
 
 const optional = useOptionalFields(optionalKeys, (key: string) => isFieldFilled(model.value[key]))
 
@@ -109,7 +115,7 @@ const shownOptional = computed(() => optionalFields.value.filter((f) => optional
 const hiddenFields = computed(() => {
   const hidden = optional.hidden.value
     .map((key) => byKey.value.get(key))
-    .filter((f): f is ResolvedField => !!f)
+    .filter((f): f is ResolvedField => !!f && !visualTLS(f))
   return {
     current: hidden.filter((f) => !f.deprecated),
     // Deprecated but still accepted by the installed binary: offered, flagged.
@@ -162,7 +168,41 @@ function removeField(key: string) {
   optional.remove(key)
   model.value = withoutField(model.value, key)
 }
+const sections = computed(() => {
+  const shown = [
+    ...coreFields.value,
+    ...shownOptional.value,
+    ...fields.value.filter((field) => field.tier !== 'core' && visualTLS(field)),
+  ]
+  if (!props.layout) return [{ title: '', fields: shown }]
+  const secondary = (field: ResolvedField) =>
+    [
+      'tls',
+      'transport',
+      'multiplex',
+      'users',
+      'fallback',
+      'obfs',
+      'udp_over_tcp',
+      'reality',
+      'brutal',
+      'ech',
+    ].includes(field.key)
+  const left = shown.filter((field) => !secondary(field))
+  const right = shown.filter(secondary)
+  return [
+    { title: t(props.layout === 'inbound' ? 'editor.network' : 'editor.connection'), fields: left },
+    { title: t(props.layout === 'inbound' ? 'editor.users' : 'editor.security'), fields: right },
+  ].filter((section) => section.fields.length)
+})
 function fieldLayout(field: ResolvedField) {
+  if (
+    props.layout &&
+    ['uuid', 'password', 'flow', 'detour', 'server', 'listen'].includes(field.key)
+  ) {
+    if (field.key === 'server' || field.key === 'listen') return 'field-normal'
+    return 'field-wide'
+  }
   if (
     ['number', 'switch'].includes(field.control) ||
     /(?:timeout|interval|tolerance|port)$/.test(field.key)
@@ -178,115 +218,144 @@ function fieldLayout(field: ResolvedField) {
 </script>
 
 <template>
-  <div class="form-grid space-y-3">
-    <!-- Core: the type cannot work without these, so no remove control. -->
-    <LabeledField
-      v-for="field in coreFields"
-      :key="field.key"
-      :class="fieldLayout(field)"
-      :label="label(field)"
-      :hint="hint(field)"
-      :hint-display="
-        retired(field) || isDeprecatedIn(field, singBoxVersion) || field.deprecated
-          ? 'inline'
-          : 'tooltip'
-      "
+  <div class="grid min-w-0 gap-3">
+    <div
+      class="grid min-w-0 gap-5"
+      :class="sections.length > 1 ? '@min-[46rem]/editor:grid-cols-2' : ''"
     >
-      <SchemaFieldControl
-        @validity="(valid) => setValidity(field.key, valid)"
-        :field="field"
-        :value="model[field.key]"
-        :record="model"
-        :user-fields="props.userFields"
-        @change="(v: unknown) => setField(field.key, v)"
-      />
-    </LabeledField>
-
-    <LabeledField
-      v-for="field in shownOptional"
-      :key="field.key"
-      :class="fieldLayout(field)"
-      :label="label(field)"
-      :hint="hint(field)"
-      :hint-display="
-        retired(field) || isDeprecatedIn(field, singBoxVersion) || field.deprecated
-          ? 'inline'
-          : 'tooltip'
-      "
-      :removable="optional.isRemovable(field.key)"
-      @remove="removeField(field.key)"
-    >
-      <SchemaFieldControl
-        @validity="(valid) => setValidity(field.key, valid)"
-        :field="field"
-        :value="model[field.key]"
-        :record="model"
-        :user-fields="props.userFields"
-        @change="(v: unknown) => setField(field.key, v)"
-      />
-    </LabeledField>
-
+      <section
+        v-for="(section, index) in sections"
+        :key="index"
+        class="min-w-0"
+        :class="
+          index
+            ? 'border-t border-border-light pt-4 @min-[46rem]/editor:border-t-0 @min-[46rem]/editor:border-l @min-[46rem]/editor:pl-5 @min-[46rem]/editor:pt-0'
+            : ''
+        "
+      >
+        <h3
+          v-if="section.title"
+          class="mb-3 text-lg font-semibold"
+        >
+          {{ section.title }}
+        </h3>
+        <div class="form-grid space-y-3">
+          <LabeledField
+            v-for="field in section.fields"
+            :key="field.key"
+            :data-schema-field="field.key"
+            :class="fieldLayout(field)"
+            :label="visualTLS(field) ? undefined : label(field)"
+            :hint="hint(field)"
+            :hint-display="
+              retired(field) || isDeprecatedIn(field, singBoxVersion) || field.deprecated
+                ? 'inline'
+                : 'tooltip'
+            "
+            :removable="
+              field.tier !== 'core' && !visualTLS(field) && optional.isRemovable(field.key)
+            "
+            @remove="removeField(field.key)"
+          >
+            <OutboundTLSFields
+              v-if="visualTLS(field)"
+              :value="model[field.key]"
+              @change="setField(field.key, $event)"
+            />
+            <SchemaFieldControl
+              v-else
+              @validity="(valid) => setValidity(field.key, valid)"
+              :field="field"
+              :value="model[field.key]"
+              :record="model"
+              :user-fields="props.userFields"
+              @change="(v: unknown) => setField(field.key, v)"
+            />
+          </LabeledField>
+        </div>
+      </section>
+    </div>
     <p
       v-if="emptyHint && !coreFields.length && !shownOptional.length"
-      class="text-xs text-gray-500 dark:text-gray-400"
+      class="text-sm text-text-secondary"
     >
       {{ emptyHint }}
     </p>
-
-    <!-- Add-field rows: also the discovery mechanism for what this type accepts. -->
-    <div
-      v-if="hiddenFields.current.length"
-      class="flex flex-wrap items-center gap-1.5 border-t border-gray-200 dark:border-gray-700 pt-3"
+    <details
+      v-if="
+        hiddenFields.current.length || hiddenFields.deprecated.length || hiddenFields.retired.length
+      "
+      class="group min-w-0 border-t border-border-light pt-2"
     >
-      <span class="text-xs text-gray-500 dark:text-gray-400">
-        {{ t('inbounds.form.addField') }}
-      </span>
-      <button
-        v-for="field in hiddenFields.current"
-        :key="field.key"
-        type="button"
-        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-pill border border-dashed border-gray-300 dark:border-gray-600 text-xs text-gray-600 dark:text-gray-300 hover:border-primary-400 hover:text-primary-600 dark:hover:text-primary-300 transition-colors"
-        @click="optional.add(field.key)"
+      <summary
+        class="flex min-h-9 w-fit cursor-pointer list-none items-center gap-1.5 rounded-control text-sm font-medium text-primary focus-visible:outline-2 focus-visible:outline-primary"
       >
-        <PlusCircleIcon class="h-3 w-3" />
-        {{ label(field) }}
-      </button>
-    </div>
+        <ChevronDownIcon
+          class="size-4 group-open:rotate-180"
+          aria-hidden="true"
+        />
+        {{ t('editor.extra') }}
+        <span class="text-xs text-text-secondary">
+          {{ hiddenFields.current.length + hiddenFields.deprecated.length }}
+        </span>
+      </summary>
+      <div class="grid gap-3 py-2">
+        <!-- Add-field rows: also the discovery mechanism for what this type accepts. -->
+        <div
+          v-if="hiddenFields.current.length"
+          class="flex flex-wrap items-center gap-1.5"
+        >
+          <span class="text-xs text-gray-500 dark:text-gray-400">
+            {{ t('inbounds.form.addField') }}
+          </span>
+          <button
+            v-for="field in hiddenFields.current"
+            :key="field.key"
+            type="button"
+            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-pill border border-dashed border-gray-300 dark:border-gray-600 text-xs text-gray-600 dark:text-gray-300 hover:border-primary-400 hover:text-primary-600 dark:hover:text-primary-300 transition-colors"
+            @click="optional.add(field.key)"
+          >
+            <PlusCircleIcon class="h-3 w-3" />
+            {{ label(field) }}
+          </button>
+        </div>
 
-    <!--
+        <!--
       Removed by the installed sing-box. Stated rather than silently dropped:
       a field vanishing with no explanation reads as a missing feature, and the
       operator would go looking for it in config.json instead.
     -->
-    <p
-      v-if="hiddenFields.retired.length"
-      class="text-xs text-gray-500 dark:text-gray-400"
-    >
-      {{
-        t('schema.field.retiredHidden', {
-          count: hiddenFields.retired.length,
-          version: singBoxVersion,
-        })
-      }}
-    </p>
+        <p
+          v-if="hiddenFields.retired.length"
+          class="text-xs text-gray-500 dark:text-gray-400"
+        >
+          {{
+            t('schema.field.retiredHidden', {
+              count: hiddenFields.retired.length,
+              version: singBoxVersion,
+            })
+          }}
+        </p>
 
-    <div
-      v-if="hiddenFields.deprecated.length"
-      class="flex flex-wrap items-center gap-1.5"
-    >
-      <span class="inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
-        <ExclamationTriangleIcon class="h-3.5 w-3.5" />
-        {{ t('inbounds.form.addDeprecatedField') }}
-      </span>
-      <button
-        v-for="field in hiddenFields.deprecated"
-        :key="field.key"
-        type="button"
-        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-pill border border-dashed border-amber-300 dark:border-amber-700 text-xs text-amber-700 dark:text-amber-400 hover:border-amber-500 transition-colors"
-        @click="optional.add(field.key)"
-      >
-        {{ label(field) }}
-      </button>
-    </div>
+        <div
+          v-if="hiddenFields.deprecated.length"
+          class="flex flex-wrap items-center gap-1.5"
+        >
+          <span class="inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
+            <ExclamationTriangleIcon class="h-3.5 w-3.5" />
+            {{ t('inbounds.form.addDeprecatedField') }}
+          </span>
+          <button
+            v-for="field in hiddenFields.deprecated"
+            :key="field.key"
+            type="button"
+            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-pill border border-dashed border-amber-300 dark:border-amber-700 text-xs text-amber-700 dark:text-amber-400 hover:border-amber-500 transition-colors"
+            @click="optional.add(field.key)"
+          >
+            {{ label(field) }}
+          </button>
+        </div>
+      </div>
+    </details>
   </div>
 </template>

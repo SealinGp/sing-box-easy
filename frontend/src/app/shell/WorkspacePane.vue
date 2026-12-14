@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, provide, reactive, shallowReactive, watch } from 'vue'
+import { ref, computed, provide, reactive, shallowReactive, watch } from 'vue'
 import { routeLocationKey, type RouteLocationNormalizedLoaded } from 'vue-router'
+import { editorHostKey } from '../../shared/ui/editor/editorContext'
 import { workspaceKey } from '../../shared/ui/workspaceContext'
 const props = defineProps<{ route: RouteLocationNormalizedLoaded; active: boolean }>()
 const emit = defineEmits<{ dirty: [value: boolean] }>()
@@ -12,6 +13,9 @@ watch(
   (route) => Object.assign(pageRoute, route),
 )
 provide(routeLocationKey, pageRoute)
+const host = ref<HTMLElement>()
+const editor = ref<symbol>()
+provide(editorHostKey, { host, editor })
 const dirty = reactive(new Map<symbol, boolean>())
 provide(workspaceKey, {
   active: computed(() => props.active),
@@ -28,9 +32,18 @@ watch(
   <section
     v-show="active"
     :inert="!active"
-    class="workspace-pane"
-    :class="{ 'workspace-pane-fill': pageRoute.path === '/dashboard/config' }"
+    class="relative flex min-h-0 min-w-0 flex-1 flex-col"
   >
-    <RouterView :route="pageRoute" />
+    <div
+      ref="host"
+      class="contents"
+    />
+    <div
+      :inert="!!editor"
+      class="workspace-pane"
+      :class="{ 'workspace-pane-fill': pageRoute.path === '/dashboard/config' }"
+    >
+      <RouterView :route="pageRoute" />
+    </div>
   </section>
 </template>

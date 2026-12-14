@@ -1,11 +1,21 @@
 // 出站节点规则页面文案。
 export default {
   form: {
+    keyword: '关键词',
+    code: '地区代码',
+    emoji: '旗帜表情',
+    addKeyword: '添加关键词',
+    addEmoji: '添加旗帜表情',
+    addExcludeKeyword: '添加排除关键词',
+    emptyMatchers: '未设置匹配条件，不会匹配任何节点。',
+    emptyExcludes: '暂无排除条件',
+    removeMember: '移除 {tag}',
+    matcherType: '匹配类型',
     basics: '基本设置',
     name: '过滤器名称',
     outboundType: '出站类型',
     priority: '优先级',
-    priorityHint: '优先级数值越大，越先执行。',
+    priorityHint: '数值越小越先匹配。',
     healthCheck: '健康检查',
     testUrl: '测试 URL',
     interval: '测试间隔',

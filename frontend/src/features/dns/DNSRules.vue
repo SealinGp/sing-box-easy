@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import SplitEditor from '../../shared/ui/editor/SplitEditor.vue'
+import { ruleRecords } from '../../shared/ui/editor/records'
+
 import type { RuleOwnership, RuleRow } from '../../shared/config/rules/ownership'
 import type { Component } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -41,7 +44,9 @@ const {
   loading,
   dnsRules,
   showRuleModal,
+  saveError,
   conditionsKey,
+  editingIndex,
   isEditMode,
   currentRule,
   currentAction,
@@ -68,6 +73,9 @@ const {
   persistOrder,
 } = useDNSRules()
 const { rowsFor, ready: ownersReady, error: ownersError, refreshOwners } = props.ownership
+watch(showParallelModal, () => {
+  saveError.value = ''
+})
 const sourceRows = computed(() => rowsFor(dnsRules.value, 'dns'))
 const rows = ref<RuleRow[]>([])
 const reorder = useDragReorder(rows, async (order) => {
@@ -96,6 +104,14 @@ const { query, results } = useListSearch(
       ? t('managed.parallelVia', { servers: row.servers.join(' + ') })
       : dnsRuleOutcome(dnsRules.value[row.index]!, t),
   ],
+)
+const editorItems = computed(() =>
+  ruleRecords(
+    dnsRules.value,
+    ownersReady.value ? sourceRows.value : [],
+    (rule) => dnsRuleOutcome(rule, t),
+    openEditRuleModal,
+  ),
 )
 </script>
 
@@ -284,20 +300,17 @@ const { query, results } = useListSearch(
       @close="verification = null"
     />
     <!-- Add/Edit DNS Rule Modal -->
-    <ContextPanel
+    <SplitEditor
       :visible="showRuleModal"
-      :draft="currentRule"
-      :closable="!loading"
-      :dismissable="!loading"
-      :close-on-escape="!loading"
-      @update:visible="
-        (v: boolean) => {
-          if (!v && !loading) closeRuleModal()
-        }
-      "
+      v-model:draft="currentRule"
+      :items="editorItems"
+      :active-id="isEditMode ? String(editingIndex) : undefined"
+      :create="openAddRuleModal"
+      :error="saveError"
+      @reset="saveError = ''"
+      :busy="loading"
+      @update:visible="closeRuleModal"
       :header="isEditMode ? $t('dns.rules.modal.edit') : $t('dns.rules.modal.add')"
-      modal
-      class="w-full max-w-2xl"
     >
       <fieldset
         :disabled="loading"
@@ -329,78 +342,76 @@ const { query, results } = useListSearch(
           :catch-all="!flowContinues"
         />
 
-        <!--
-          WHEN / THEN, in that order.
+        <div
+          class="grid min-w-0 items-start gap-5 @min-[46rem]/editor:grid-cols-2 [&>section]:min-w-0"
+        >
+          <section class="space-y-3">
+            <div class="flex items-baseline gap-2">
+              <span
+                class="inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-pill bg-primary-100 dark:bg-primary-900/40 text-[11px] font-semibold text-primary-700 dark:text-primary-300"
+              >
+                1
+              </span>
+              <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                {{
+                  $t(
+                    currentRule.type === 'logical'
+                      ? 'dns.rules.logical.when'
+                      : 'dns.rules.form.whenHeading',
+                  )
+                }}
+              </h4>
+              <span
+                v-if="currentRule.type !== 'logical'"
+                class="text-xs text-gray-500 dark:text-gray-400"
+              >
+                {{ $t('dns.rules.form.whenHint') }}
+              </span>
+            </div>
 
-          The dialog used to lead with the action. sing-box tests the conditions
-          first and only then applies the action, so reading top-to-bottom now
-          follows the query through the rule.
-        -->
-        <section class="space-y-3">
-          <div class="flex items-baseline gap-2">
-            <span
-              class="inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-pill bg-primary-100 dark:bg-primary-900/40 text-[11px] font-semibold text-primary-700 dark:text-primary-300"
-            >
-              1
-            </span>
-            <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">
-              {{
-                $t(
-                  currentRule.type === 'logical'
-                    ? 'dns.rules.logical.when'
-                    : 'dns.rules.form.whenHeading',
-                )
-              }}
-            </h4>
-            <span
-              v-if="currentRule.type !== 'logical'"
-              class="text-xs text-gray-500 dark:text-gray-400"
-            >
-              {{ $t('dns.rules.form.whenHint') }}
-            </span>
-          </div>
-
-          <!-- Remounted per modal open (:key) so the collapse state is decided
+            <!-- Remounted per modal open (:key) so the collapse state is decided
                from the rule as loaded, not from the previous edit. -->
-          <DNSConditionEditor
-            :key="conditionsKey"
-            v-model="currentRule"
-            :rule-set-options="ruleSetOptions"
-          />
-        </section>
+            <DNSConditionEditor
+              :key="conditionsKey"
+              v-model="currentRule"
+              :rule-set-options="ruleSetOptions"
+            />
+          </section>
 
-        <section class="space-y-3 border-t border-gray-200 dark:border-gray-700 pt-4">
-          <div class="flex items-baseline gap-2">
-            <span
-              class="inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-pill bg-primary-100 dark:bg-primary-900/40 text-[11px] font-semibold text-primary-700 dark:text-primary-300"
-            >
-              2
-            </span>
-            <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">
-              {{ $t('dns.rules.form.thenHeading') }}
-            </h4>
-          </div>
+          <section
+            class="grid content-start gap-3 border-t border-border-light pt-4 @min-[46rem]/editor:border-l @min-[46rem]/editor:border-t-0 @min-[46rem]/editor:pt-0 @min-[46rem]/editor:pl-5"
+          >
+            <div class="flex items-baseline gap-2">
+              <span
+                class="inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-pill bg-primary-100 dark:bg-primary-900/40 text-[11px] font-semibold text-primary-700 dark:text-primary-300"
+              >
+                2
+              </span>
+              <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                {{ $t('dns.rules.form.thenHeading') }}
+              </h4>
+            </div>
 
-          <!--
+            <!--
             The action select stays outside the schema editor, exactly as the
             type select does in DNSServers.vue: it is the discriminator that
             CHOOSES the field set, so it cannot be one of the fields.
           -->
-          <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              {{ $t('dns.rules.form.action') }}
-            </label>
-            <Select
-              class="w-full"
-              optionLabel="label"
-              optionValue="value"
-              :modelValue="currentAction"
-              :options="actionTypes"
-              @update:modelValue="changeAction"
-            />
-          </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                {{ $t('dns.rules.form.action') }}
+              </label>
+              <Select
+                class="w-full"
+                optionLabel="label"
+                optionValue="value"
+                :modelValue="currentAction"
+                :options="actionTypes"
+                @update:modelValue="changeAction"
+              />
+            </div>
 
-          <!--
+            <!--
             Everything the action owns, from the generated inventory. Replaces
             three hand-written v-if blocks that covered 3 of 15 fields and left
             `route-options` with an empty form body.
@@ -408,15 +419,16 @@ const { query, results } = useListSearch(
             :key remounts on action change so the previous action's added-field
             state does not leak — same reason conditionsKey exists above.
           -->
-          <SchemaFieldsEditor
-            :key="currentAction"
-            v-model="currentRule"
-            :fields="actionFields"
-          />
-        </section>
+            <SchemaFieldsEditor
+              :key="currentAction"
+              v-model="currentRule"
+              :fields="actionFields"
+            />
+          </section>
+        </div>
       </fieldset>
 
-      <template #footer>
+      <template #footer="{ blocked: editorBlocked }">
         <Button
           @click="closeRuleModal"
           :disabled="loading"
@@ -427,19 +439,21 @@ const { query, results } = useListSearch(
         <Button
           @click="handleSaveRule"
           variant="primary"
-          :disabled="loading"
+          :disabled="editorBlocked || loading"
           :loading="loading"
         >
           {{ isEditMode ? $t('common.update') : $t('common.add') }}
         </Button>
       </template>
-    </ContextPanel>
+    </SplitEditor>
 
     <DNSParallelGroupDialog
       v-model:visible="showParallelModal"
       :existing-rules="dnsRules as any"
       :rule-set-options="ruleSetOptions"
       :saving="loading"
+      :error="saveError"
+      @reset="saveError = ''"
       @create="handleCreateParallelGroup"
     />
 

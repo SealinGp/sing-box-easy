@@ -13,13 +13,15 @@ const props = defineProps<{ draft: RuleSet; original?: RuleSet }>()
 const emit = defineEmits<{ blocked: [value: boolean]; busy: [value: boolean] }>()
 const { t } = useI18n()
 const original = { ...props.original } as RuleSet
-const initial =
-  typeof original.http_client === 'object' && !Object.keys(original.http_client ?? {}).length
-    ? undefined
-    : original.http_client
-const conflict = !!original.download_detour && !!initial
+// A reopened draft can already have a different client from the saved set.
+const { http_client: client, download_detour: legacyDetour } = props.draft
+const initial = typeof client === 'object' && !Object.keys(client ?? {}).length ? undefined : client
+const conflict =
+  !!original.download_detour &&
+  !!original.http_client &&
+  (typeof original.http_client === 'string' || Object.keys(original.http_client).length > 0)
 const mode = ref<ClientMode>(
-  original.download_detour
+  legacyDetour
     ? 'keep'
     : typeof initial === 'string'
       ? 'existing'
@@ -78,10 +80,11 @@ async function refresh(first = false) {
     error.value = false
     if (first) {
       const legacy = result.targets.find((o) => o.tag === original.download_detour)
-      if (!initial && original.download_detour && !legacy?.bare)
-        detour.value = original.download_detour
-      if (!props.original && result.default) mode.value = 'default'
-      if (!props.original) update()
+      if (!initial && legacyDetour && !legacy?.bare) detour.value = legacyDetour
+      if (!props.original && !initial) {
+        if (result.default) mode.value = 'default'
+        update()
+      }
     }
   } catch {
     if (request === generation) error.value = true

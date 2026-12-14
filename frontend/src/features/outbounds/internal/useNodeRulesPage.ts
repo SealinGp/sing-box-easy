@@ -12,6 +12,7 @@ export function useNodeRulesPage() {
   const store = useNodeRulesStore()
   const { filters, groups, keywords, templates, preview, loading, error } = storeToRefs(store)
 
+  const savingEditor = ref(false)
   const applying = ref(false)
   const notice = ref('')
 
@@ -56,11 +57,11 @@ export function useNodeRulesPage() {
     { value: 'preview', label: t('nodeRules.modes.preview') },
   ])
 
-  const matcherTypeOptions: { value: MatcherType; label: string }[] = [
-    { value: 'keyword', label: 'keyword' },
-    { value: 'code', label: 'code' },
-    { value: 'emoji', label: 'emoji' },
-  ]
+  const matcherTypeOptions = computed<{ value: MatcherType; label: string }[]>(() => [
+    { value: 'keyword', label: t('nodeRules.form.keyword') },
+    { value: 'code', label: t('nodeRules.form.code') },
+    { value: 'emoji', label: t('nodeRules.form.emoji') },
+  ])
 
   // ---- Filter editor state ----
   const editingFilterId = ref<string | null>(null) // null = not editing; '' = creating
@@ -150,6 +151,7 @@ export function useNodeRulesPage() {
   )
 
   function startCreateFilter() {
+    notice.value = ''
     editingFilterId.value = ''
     filterForm.name = ''
     filterForm.outbound_type = 'urltest'
@@ -162,6 +164,7 @@ export function useNodeRulesPage() {
   }
 
   function startEditFilter(f: Filter) {
+    notice.value = ''
     editingFilterId.value = f.id
     filterForm.name = f.name
     filterForm.outbound_type = f.outbound_type
@@ -218,6 +221,7 @@ export function useNodeRulesPage() {
   }
 
   async function saveFilter() {
+    if (savingEditor.value) return
     notice.value = ''
     const input = {
       name: filterForm.name.trim(),
@@ -233,6 +237,7 @@ export function useNodeRulesPage() {
       notice.value = t('nodeRules.nameRequired')
       return
     }
+    savingEditor.value = true
     try {
       if (editingFilterId.value) {
         await store.updateFilter(editingFilterId.value, input)
@@ -242,6 +247,8 @@ export function useNodeRulesPage() {
       editingFilterId.value = null
     } catch (e) {
       notice.value = e instanceof Error ? e.message : String(e)
+    } finally {
+      savingEditor.value = false
     }
   }
 
@@ -269,6 +276,7 @@ export function useNodeRulesPage() {
   })
 
   function startCreateGroup() {
+    notice.value = ''
     editingGroupId.value = ''
     groupForm.name = ''
     groupForm.priority = (groups.value.length + 1) * 10
@@ -277,6 +285,7 @@ export function useNodeRulesPage() {
   }
 
   function startEditGroup(g: Group) {
+    notice.value = ''
     editingGroupId.value = g.id
     groupForm.name = g.name
     groupForm.priority = g.priority
@@ -307,6 +316,7 @@ export function useNodeRulesPage() {
   }
 
   async function saveGroup() {
+    if (savingEditor.value) return
     notice.value = ''
     const input = {
       name: groupForm.name.trim(),
@@ -318,6 +328,7 @@ export function useNodeRulesPage() {
       notice.value = t('nodeRules.nameRequired')
       return
     }
+    savingEditor.value = true
     try {
       if (editingGroupId.value) {
         await store.updateGroup(editingGroupId.value, input)
@@ -327,6 +338,8 @@ export function useNodeRulesPage() {
       editingGroupId.value = null
     } catch (e) {
       notice.value = e instanceof Error ? e.message : String(e)
+    } finally {
+      savingEditor.value = false
     }
   }
 
@@ -384,6 +397,7 @@ export function useNodeRulesPage() {
     preview,
     loading,
     error,
+    savingEditor,
     applying,
     notice,
     mode,

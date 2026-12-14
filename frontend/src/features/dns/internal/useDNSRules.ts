@@ -51,6 +51,7 @@ export function useDNSRules() {
   )
 
   // Modal state
+  const saveError = ref('')
   const showRuleModal = ref(false)
   // Bumped on every modal open; used as the conditions block's :key so it
   // remounts and re-derives which matcher style this rule uses.
@@ -196,6 +197,7 @@ export function useDNSRules() {
     isEditMode.value = false
     currentRule.value = emptyRuleForm()
     conditionsKey.value++
+    saveError.value = ''
     showRuleModal.value = true
   }
 
@@ -214,6 +216,7 @@ export function useDNSRules() {
     // to be silently rewritten to NXDOMAIN by opening it and pressing Update.
     currentRule.value = readDNSRuleDraft(raw)
     conditionsKey.value++
+    saveError.value = ''
     showRuleModal.value = true
   }
 
@@ -223,6 +226,7 @@ export function useDNSRules() {
   }
 
   const handleSaveRule = async () => {
+    saveError.value = ''
     if (loading.value) return
     // Keep only the fields valid for the selected action. sing-box strict-parses
     // DNS rules and rejects any field that does not belong to the action —
@@ -245,12 +249,7 @@ export function useDNSRules() {
       ? 'dns.rules.logical.empty'
       : validateDNSRuleAction(processedRule)
     if (invalid) {
-      toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: t(invalid),
-        life: 4000,
-      })
+      saveError.value = t(invalid)
       return
     }
 
@@ -277,12 +276,7 @@ export function useDNSRules() {
       await fetchDNSRules()
       closeRuleModal()
     } catch (err: any) {
-      toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: err.message || t('dns.rules.toast.saveFailed'),
-        life: 3000,
-      })
+      saveError.value = err.message || t('dns.rules.toast.saveFailed')
     } finally {
       loading.value = false
     }
@@ -350,6 +344,8 @@ export function useDNSRules() {
    * are not partial versions of the target but broken configs.
    */
   async function handleCreateParallelGroup(rules: Record<string, any>[]) {
+    if (loading.value) return
+    saveError.value = ''
     loading.value = true
     try {
       const { data } = await dnsService.addDNSRulesBatch(rules)
@@ -362,12 +358,7 @@ export function useDNSRules() {
       await fetchDNSRules()
       showParallelModal.value = false
     } catch (err: any) {
-      toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: err.message || t('dns.rules.toast.saveFailed'),
-        life: 4000,
-      })
+      saveError.value = err.message || t('dns.rules.toast.saveFailed')
     } finally {
       loading.value = false
     }
@@ -433,7 +424,9 @@ export function useDNSRules() {
     loading,
     dnsRules,
     showRuleModal,
+    saveError,
     conditionsKey,
+    editingIndex,
     isEditMode,
     currentRule,
     currentAction,

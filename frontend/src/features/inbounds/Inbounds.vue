@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import SplitEditor from '../../shared/ui/editor/SplitEditor.vue'
+import { taggedRecords } from '../../shared/ui/editor/records'
+
 import ModulePresets from '../../shared/config/forms/ModulePresets.vue'
 import StatusIndicator from '../../shared/ui/StatusIndicator.vue'
 import IconButton from '../../shared/ui/IconButton.vue'
@@ -41,6 +44,7 @@ function blankInbound(): Record<string, unknown> {
 }
 
 // Modal state
+const saveError = ref('')
 const showModal = ref(false)
 const isEditMode = ref(false)
 const editingTag = ref<string>('')
@@ -119,6 +123,7 @@ const fetchInbounds = async () => {
 const openAddModal = () => {
   isEditMode.value = false
   currentInbound.value = blankInbound()
+  saveError.value = ''
   showModal.value = true
 }
 
@@ -129,6 +134,7 @@ const openEditModal = (inbound: Inbound) => {
   // omitted the key would change behaviour before the operator touched
   // anything, and show up in the diff as their change.
   currentInbound.value = prepareInboundForEdit(inbound as unknown as Record<string, unknown>)
+  saveError.value = ''
   showModal.value = true
 }
 
@@ -138,14 +144,10 @@ const closeModal = () => {
 }
 
 const handleSave = async () => {
+  saveError.value = ''
   const validationError = validateInboundRequiredFields(currentInbound.value)
   if (validationError) {
-    toast.add({
-      severity: 'error',
-      summary: t('inbounds.validation.title'),
-      detail: t(validationError.key),
-      life: 3000,
-    })
+    saveError.value = t(validationError.key)
     return
   }
 
@@ -174,12 +176,7 @@ const handleSave = async () => {
     closeModal()
     await fetchInbounds()
   } catch (err: any) {
-    toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: err.message || t('inbounds.toast.saveFailed'),
-      life: 3000,
-    })
+    saveError.value = err.message || t('inbounds.toast.saveFailed')
   } finally {
     loading.value = false
   }
@@ -227,16 +224,6 @@ const handleDelete = async () => {
 // rather than only the shadowsocks and vmess blocks that used to be hardcoded
 // here. Type changes are handled by changeType(), which prunes before seeding.
 
-// Watch for modal close to reset form state
-watch(showModal, (newValue) => {
-  if (!newValue) {
-    // Reset form when modal is closed
-    setTimeout(() => {
-      currentInbound.value = blankInbound()
-    }, 300) // Wait for transition to complete
-  }
-})
-
 watch(showDeleteConfirm, (newValue) => {
   if (!newValue) {
     setTimeout(() => {
@@ -246,6 +233,7 @@ watch(showDeleteConfirm, (newValue) => {
 })
 
 onMounted(fetchInbounds)
+const editorItems = computed(() => taggedRecords(inbounds.value, openEditModal))
 </script>
 
 <template>
@@ -341,66 +329,57 @@ onMounted(fetchInbounds)
     </div>
 
     <!-- Add/Edit Modal -->
-    <ContextPanel
+    <SplitEditor
       :visible="showModal"
-      :draft="currentInbound"
-      @update:visible="
-        (v: boolean) => {
-          if (!v) closeModal()
-        }
-      "
+      v-model:draft="currentInbound"
+      :items="editorItems"
+      :active-id="isEditMode ? editingTag : undefined"
+      :create="openAddModal"
+      :error="saveError"
+      @reset="saveError = ''"
+      :busy="loading"
+      @update:visible="closeModal"
       :header="isEditMode ? $t('inbounds.modal.edit') : $t('inbounds.modal.add')"
-      modal
-      class="w-full max-w-lg"
     >
       <div class="space-y-3">
-        <!--
-          Tag and type are not part of any type's option struct — they live on
-          the inbound wrapper — so they are rendered here rather than coming
-          from the schema. Both are locked while editing: the tag is the
-          identity other config sections reference, and changing the type would
-          reinterpret every remaining field.
-        -->
-        <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            {{ $t('inbounds.form.tag') }}
-          </label>
-          <Input
-            v-model="(currentInbound as any).tag"
-            :placeholder="$t('inbounds.form.tagPlaceholder')"
-            :disabled="isEditMode"
-          />
-          <p class="mt-1 text-xs text-gray-500">{{ $t('inbounds.form.tagHelp') }}</p>
-        </div>
+        <div
+          v-if="!isEditMode"
+          class="grid gap-3 @lg/editor:grid-cols-2"
+        >
+          <div>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              {{ $t('inbounds.form.tag') }}
+            </label>
+            <Input
+              v-model="(currentInbound as any).tag"
+              :placeholder="$t('inbounds.form.tagPlaceholder')"
+              :disabled="isEditMode"
+            />
+            <p class="mt-1 text-xs text-gray-500">{{ $t('inbounds.form.tagHelp') }}</p>
+          </div>
 
-        <div>
-          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            {{ $t('inbounds.form.type') }}
-          </label>
-          <!-- 17 inbound types in the generated inventory — a list that long is
-               scrolled, not read. -->
-          <Select
-            class="w-full"
-            :modelValue="currentInbound.type"
-            :options="inboundTypes"
-            optionLabel="label"
-            optionValue="value"
-            filter
-            :filterPlaceholder="$t('common.search')"
-            :emptyFilterMessage="$t('common.noMatch')"
-            :placeholder="$t('inbounds.form.typePlaceholder')"
-            :disabled="isEditMode"
-            @update:modelValue="changeType"
-          />
-        </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              {{ $t('inbounds.form.type') }}
+            </label>
 
-        <!--
-          :key remounts the editor on every type change, which resets the set of
-          fields the operator had added. Without it, switching shadowsocks →
-          trojan would leave shadowsocks' fields on screen bound to keys the new
-          type does not have. Same mechanism as RoutingRules' matchersKey.
-        -->
+            <Select
+              class="w-full"
+              :modelValue="currentInbound.type"
+              :options="inboundTypes"
+              optionLabel="label"
+              optionValue="value"
+              filter
+              :filterPlaceholder="$t('common.search')"
+              :emptyFilterMessage="$t('common.noMatch')"
+              :placeholder="$t('inbounds.form.typePlaceholder')"
+              :disabled="isEditMode"
+              @update:modelValue="changeType"
+            />
+          </div>
+        </div>
         <SchemaFieldsEditor
+          layout="inbound"
           v-if="currentType"
           :key="currentType"
           v-model="currentInbound"
@@ -409,7 +388,7 @@ onMounted(fetchInbounds)
         />
       </div>
 
-      <template #footer>
+      <template #footer="{ blocked: editorBlocked }">
         <Button
           @click="closeModal"
           variant="secondary"
@@ -419,12 +398,12 @@ onMounted(fetchInbounds)
         <Button
           @click="handleSave"
           variant="primary"
-          :disabled="loading"
+          :disabled="editorBlocked || loading"
         >
           {{ isEditMode ? $t('common.update') : $t('common.add') }}
         </Button>
       </template>
-    </ContextPanel>
+    </SplitEditor>
 
     <!-- Delete Confirmation Modal -->
     <ContextPanel

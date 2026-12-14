@@ -1,14 +1,17 @@
 <script setup lang="ts">
+import SplitEditor from '../../shared/ui/editor/SplitEditor.vue'
+import { taggedRecords } from '../../shared/ui/editor/records'
+
 import RemoteClientEditor from './internal/RemoteClientEditor.vue'
 import ProxyLink from '../../shared/ui/ProxyLink.vue'
-import { useId } from 'vue'
+import { computed, useId } from 'vue'
 import LocalRuleFileEditor from './rulesets/LocalRuleFileEditor.vue'
 import FieldHelp from '../../shared/ui/FieldHelp.vue'
 import ModulePresets from '../../shared/config/forms/ModulePresets.vue'
 import RuleSetCollection from './internal/RuleSetCollection.vue'
 import Card from '../../shared/ui/Card.vue'
 import Input from '../../shared/ui/Input.vue'
-import { ContextPanel, Select } from '../../shared/ui/volt'
+import { Select } from '../../shared/ui/volt'
 import Button from '../../shared/ui/Button.vue'
 import { FILTER_THRESHOLD } from '../../shared/ui/selectFilter'
 import { useRuleSetEditor } from './internal/useRuleSetEditor'
@@ -54,6 +57,17 @@ const {
   handleDeleteRuleSet,
   isFocused,
 } = useRuleSetEditor(props.rename)
+// Legacy sets with a non-string tag can only be edited through raw configuration.
+const editorItems = computed(() =>
+  taggedRecords(
+    ruleSets.value.filter((set) => typeof set.tag === 'string'),
+    startEditRuleSet,
+  ),
+)
+function addNew() {
+  dialogVisible.value = false
+  showAddRuleSetDialog.value = true
+}
 </script>
 
 <template>
@@ -104,148 +118,145 @@ const {
       @saved="localSaved"
     />
     <!-- Add/Edit Rule Set Dialog -->
-    <ContextPanel
+    <SplitEditor
       v-model:visible="dialogVisible"
-      :draft="[
-        currentRuleSetTag,
-        currentRuleSetType,
-        currentRuleSetUrl,
-        currentRuleSetPath,
-        currentRuleSetDownloadDetour,
-        currentDraft.http_client,
-        currentRuleSetUpdateInterval,
-      ]"
-      :closable="!saving && !clientBusy"
-      :dismissable="!saving && !clientBusy"
-      :close-on-escape="!saving && !clientBusy"
-      modal
+      v-model:draft="currentDraft"
+      :items="editorItems"
+      :active-id="editingRuleSet?.original.tag"
+      :create="addNew"
+      :busy="saving || clientBusy"
+      :error="saveError"
+      @reset="saveError = ''"
       :header="editingRuleSet ? $t('route.ruleSets.modal.edit') : $t('route.ruleSets.modal.add')"
-      class="w-full max-w-lg"
     >
       <form
         :id="formId"
         @submit.prevent="editingRuleSet ? handleUpdateRuleSet() : handleAddRuleSet()"
       >
         <fieldset
-          class="space-y-4"
+          class="grid min-w-0 gap-6 @min-[46rem]/editor:grid-cols-2"
           :disabled="saving"
         >
-          <Input
-            v-model="currentRuleSetTag"
-            :label="$t('route.ruleSets.form.tag')"
-            :placeholder="$t('route.ruleSets.form.tagPlaceholder')"
-            required
-            :error="editingRuleSet || currentRuleSetTag ? tagError : undefined"
-            :hint="editingRuleSet ? t('managed.renameSetHint') : undefined"
-          />
-
-          <div>
-            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              {{ $t('route.ruleSets.form.type') }}
-            </label>
-            <Select
-              v-model="currentRuleSetType"
-              :disabled="clientBusy"
-              :options="typeOptions"
-              optionLabel="label"
-              optionValue="value"
-              :placeholder="$t('route.ruleSets.form.typePlaceholder')"
-              class="w-full"
-            />
-          </div>
-
-          <Input
-            v-if="currentRuleSetType === 'remote'"
-            v-model="currentRuleSetUrl"
-            field-size="wide"
-            :label="$t('route.ruleSets.form.url')"
-            :placeholder="$t('route.ruleSets.form.urlPlaceholder')"
-          />
-
-          <div
-            v-if="currentRuleSetType === 'local'"
-            class="space-y-3"
-          >
-            <Button
-              v-if="!editingRuleSet"
-              :label="t('localRules.create')"
-              @click="localEditor = { initialTag: currentRuleSetTag, existing: false }"
-            />
+          <section class="grid min-w-0 content-start gap-4">
+            <h3 class="text-lg font-semibold">{{ t('editor.ruleset') }}</h3>
             <Input
-              v-model="currentRuleSetPath"
-              :label="t('localRules.existingPath')"
-              placeholder="/etc/sing-box/rules.json"
+              v-model="currentRuleSetTag"
+              :label="$t('route.ruleSets.form.tag')"
+              :placeholder="$t('route.ruleSets.form.tagPlaceholder')"
+              required
+              :error="editingRuleSet || currentRuleSetTag ? tagError : undefined"
+              :hint="editingRuleSet ? t('managed.renameSetHint') : undefined"
             />
-          </div>
-          <RemoteClientEditor
-            v-if="modern && dialogVisible"
-            v-show="currentRuleSetType === 'remote'"
-            :draft="currentDraft"
-            :original="editingRuleSet?.original"
-            @blocked="clientBlocked = $event"
-            @busy="clientBusy = $event"
-          />
-          <div
-            v-if="
-              !waitingForProfile &&
-              !modern &&
-              currentRuleSetType === 'remote' &&
-              !currentDraft.http_client
-            "
-          >
-            <div class="flex items-center gap-1">
+
+            <div>
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                {{ $t('route.ruleSets.form.downloadDetour') }}
+                {{ $t('route.ruleSets.form.type') }}
               </label>
-              <FieldHelp
-                :label="$t('route.ruleSets.form.downloadDetour')"
-                :text="$t('route.ruleSets.form.detourHint')"
+              <Select
+                v-model="currentRuleSetType"
+                :disabled="clientBusy"
+                :options="typeOptions"
+                optionLabel="label"
+                optionValue="value"
+                :placeholder="$t('route.ruleSets.form.typePlaceholder')"
+                class="w-full"
               />
             </div>
-            <Select
-              v-model="currentRuleSetDownloadDetour"
-              :options="detourOptions"
-              optionLabel="label"
-              optionValue="value"
-              :filter="detourOptions.length >= FILTER_THRESHOLD"
-              :filterPlaceholder="$t('common.search')"
-              :emptyFilterMessage="$t('common.noMatch')"
-              :placeholder="$t('route.ruleSets.form.detourDefault')"
-              class="w-full"
-            />
-            <ProxyLink
-              v-if="currentRuleSetDownloadDetour"
-              :tag="currentRuleSetDownloadDetour"
-              class="text-xs"
-            >
-              {{ $t('proxies.openFocused', { name: currentRuleSetDownloadDetour }) }}
-            </ProxyLink>
-            <p
-              v-if="detourWarning"
-              class="mt-1.5 text-xs text-amber-600 dark:text-amber-400 leading-relaxed"
-            >
-              {{ detourWarning }}
-            </p>
-          </div>
 
-          <Input
-            v-if="currentRuleSetType === 'remote'"
-            v-model="currentRuleSetUpdateInterval"
-            field-size="compact"
-            :label="$t('route.ruleSets.form.updateInterval')"
-            :placeholder="$t('route.ruleSets.form.updateIntervalPlaceholder')"
-          />
-          <p
-            v-if="saveError"
-            role="alert"
-            class="text-sm text-danger"
-          >
-            {{ saveError }}
-          </p>
+            <Input
+              v-if="currentRuleSetType === 'remote'"
+              v-model="currentRuleSetUrl"
+              field-size="wide"
+              :label="$t('route.ruleSets.form.url')"
+              :placeholder="$t('route.ruleSets.form.urlPlaceholder')"
+            />
+
+            <div
+              v-if="currentRuleSetType === 'local'"
+              class="space-y-3"
+            >
+              <Button
+                v-if="!editingRuleSet"
+                :label="t('localRules.create')"
+                @click="localEditor = { initialTag: currentRuleSetTag, existing: false }"
+              />
+              <Input
+                v-model="currentRuleSetPath"
+                :label="t('localRules.existingPath')"
+                placeholder="/etc/sing-box/rules.json"
+              />
+            </div>
+          </section>
+          <section class="grid min-w-0 content-start gap-4">
+            <h3
+              v-if="currentRuleSetType === 'remote'"
+              class="text-lg font-semibold"
+            >
+              {{ t('editor.download') }}
+            </h3>
+            <RemoteClientEditor
+              v-if="modern && dialogVisible"
+              v-show="currentRuleSetType === 'remote'"
+              :draft="currentDraft"
+              :original="editingRuleSet?.original"
+              @blocked="clientBlocked = $event"
+              @busy="clientBusy = $event"
+            />
+            <div
+              v-if="
+                !waitingForProfile &&
+                !modern &&
+                currentRuleSetType === 'remote' &&
+                !currentDraft.http_client
+              "
+            >
+              <div class="flex items-center gap-1">
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  {{ $t('route.ruleSets.form.downloadDetour') }}
+                </label>
+                <FieldHelp
+                  :label="$t('route.ruleSets.form.downloadDetour')"
+                  :text="$t('route.ruleSets.form.detourHint')"
+                />
+              </div>
+              <Select
+                v-model="currentRuleSetDownloadDetour"
+                :options="detourOptions"
+                optionLabel="label"
+                optionValue="value"
+                :filter="detourOptions.length >= FILTER_THRESHOLD"
+                :filterPlaceholder="$t('common.search')"
+                :emptyFilterMessage="$t('common.noMatch')"
+                :placeholder="$t('route.ruleSets.form.detourDefault')"
+                class="w-full"
+              />
+              <ProxyLink
+                v-if="currentRuleSetDownloadDetour"
+                :tag="currentRuleSetDownloadDetour"
+                class="text-xs"
+              >
+                {{ $t('proxies.openFocused', { name: currentRuleSetDownloadDetour }) }}
+              </ProxyLink>
+              <p
+                v-if="detourWarning"
+                class="mt-1.5 text-xs text-amber-600 dark:text-amber-400 leading-relaxed"
+              >
+                {{ detourWarning }}
+              </p>
+            </div>
+
+            <Input
+              v-if="currentRuleSetType === 'remote'"
+              v-model="currentRuleSetUpdateInterval"
+              field-size="compact"
+              :label="$t('route.ruleSets.form.updateInterval')"
+              :placeholder="$t('route.ruleSets.form.updateIntervalPlaceholder')"
+            />
+          </section>
         </fieldset>
       </form>
 
-      <template #footer>
+      <template #footer="{ blocked: editorBlocked }">
         <Button
           :label="$t('common.cancel')"
           severity="secondary"
@@ -255,11 +266,11 @@ const {
         <Button
           :label="editingRuleSet ? $t('common.update') : $t('common.add')"
           :loading="saving"
-          :disabled="!!tagError || blocked || clientBusy"
+          :disabled="editorBlocked || !!tagError || blocked || clientBusy"
           type="submit"
           :form="formId"
         />
       </template>
-    </ContextPanel>
+    </SplitEditor>
   </div>
 </template>

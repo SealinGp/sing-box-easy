@@ -13,6 +13,7 @@
  * Emitting a half-typed object on every keystroke would let a stray character
  * wipe a populated `tls` block.
  */
+import { useEditorIssue } from './editor/editorContext'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -21,6 +22,8 @@ const props = defineProps<{
   placeholder?: string
   disabled?: boolean
   rows?: number
+  objectOnly?: boolean
+  ariaLabel?: string
 }>()
 
 const emit = defineEmits<{
@@ -31,6 +34,7 @@ const { t } = useI18n()
 
 const text = ref('')
 const error = ref('')
+useEditorIssue(() => !!error.value)
 
 /** Serialize incoming model changes, unless the user is mid-edit with invalid text. */
 watch(
@@ -55,6 +59,10 @@ function onInput(event: Event) {
 
   try {
     const parsed = JSON.parse(trimmed)
+    if (props.objectOnly && (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))) {
+      error.value = t('editor.tlsInvalid')
+      return
+    }
     error.value = ''
     emit('update:modelValue', parsed)
   } catch (err) {
@@ -71,11 +79,13 @@ const rowCount = computed(() => props.rows ?? 4)
   <div>
     <textarea
       :value="text"
+      :aria-invalid="!!error"
+      :aria-label="ariaLabel"
       :rows="rowCount"
       :disabled="disabled"
       :placeholder="placeholder ?? '{ }'"
       spellcheck="false"
-      class="w-full rounded-control border px-2 py-1.5 font-mono text-xs leading-relaxed"
+      class="w-full min-h-24 rounded-control border px-2 py-1.5 font-mono text-sm leading-relaxed [field-sizing:content] [overflow-wrap:anywhere]"
       :class="
         error
           ? 'border-red-400 dark:border-red-500'
@@ -85,6 +95,7 @@ const rowCount = computed(() => props.rows ?? 4)
     />
     <p
       v-if="error"
+      role="alert"
       class="mt-1 text-xs text-red-600 dark:text-red-400"
     >
       {{ t('inbounds.form.invalidJson', { message: error }) }}

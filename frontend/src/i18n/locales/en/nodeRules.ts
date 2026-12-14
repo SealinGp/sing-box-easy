@@ -1,11 +1,21 @@
 // Outbound Node Rules page strings.
 export default {
   form: {
+    keyword: 'Keyword',
+    code: 'Region code',
+    emoji: 'Flag emoji',
+    addKeyword: 'Add keyword',
+    addEmoji: 'Add flag emoji',
+    addExcludeKeyword: 'Exclude keyword',
+    emptyMatchers: 'Without match conditions this filter will not match any nodes.',
+    emptyExcludes: 'No exclusions',
+    removeMember: 'Remove {tag}',
+    matcherType: 'Match type',
     basics: 'Basic settings',
     name: 'Filter name',
     outboundType: 'Outbound type',
     priority: 'Priority',
-    priorityHint: 'Higher-priority filters run first.',
+    priorityHint: 'Lower numbers match first.',
     healthCheck: 'Health checks',
     testUrl: 'Test URL',
     interval: 'Test interval',
