@@ -1,16 +1,8 @@
 package dns
 
-// What a DNS rule action does to the walk.
-//
-// Copied from sing-box's own `Router.matchDNS` (dns/router.go), not reasoned
-// about from the action names — the same discipline routeprobe/rule_meta.go
-// applies to route rules, and for the same reason: a diagnostic that silently
-// corrects the engine is a picture of a config that is not running.
-//
-// The switch in matchDNS handles exactly three actions. Everything else — and
-// that includes `evaluate`, which is the backbone of a modern DNS config —
-// falls through it and the loop CONTINUES to the next rule. A first-match-wins
-// walk therefore reports the wrong server for any config built with them.
+// The 1.14 response-aware walk can evaluate one or more upstreams before
+// a respond action returns a previous answer. Neither a subsequent route
+// nor dns.final selected the server in that case.
 
 // dnsActionRoute is what sing-box assumes when `action` is omitted.
 const dnsActionRoute = "route"
@@ -23,6 +15,7 @@ const dnsActionRoute = "route"
 var terminalDNSActions = map[string]bool{
 	"reject":     true,
 	"predefined": true,
+	"respond":    true,
 }
 
 // continuingDNSActions match, may change what the rules below them see, and
@@ -31,12 +24,7 @@ var terminalDNSActions = map[string]bool{
 // continue.
 var continuingDNSActions = map[string]bool{
 	"route-options": true,
-	// evaluate re-enters matchDNS from the rule after this one; from the
-	// ladder's point of view it matched and did not decide.
-	"evaluate": true,
-	// respond answers from a referenced response and does not select a
-	// transport, so it does not end transport selection here.
-	"respond": true,
+	"evaluate":      true,
 }
 
 // dnsActionTerminates reports whether a matched rule ends the walk.
@@ -75,8 +63,6 @@ func dnsActionEffect(action string) string {
 		return "applied query options and continued"
 	case "evaluate":
 		return "resolved through this server, then continued matching"
-	case "respond":
-		return "answered from a referenced response"
 	}
 	return ""
 }

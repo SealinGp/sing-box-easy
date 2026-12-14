@@ -2,6 +2,7 @@ package diagnostics
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 
@@ -23,6 +24,9 @@ type DNSProbeRequest struct {
 }
 
 func (h *Service) logTailer() dns.LogTailer {
+	if h.serviceController == nil {
+		return nil
+	}
 	return func(lines int, afterCursor string) ([]string, string, error) {
 		chunk, err := h.serviceController.TailLogs(lines, afterCursor)
 		if err != nil {
@@ -32,71 +36,41 @@ func (h *Service) logTailer() dns.LogTailer {
 	}
 }
 
-// loadDNSProbeConfig projects the dns section twice, for two consumers with
-// opposite needs.
-//
-// The RULE WALK takes the section raw, so a host running a newer sing-box than
-// this build still produces a full ladder. The SERVER list has to be typed —
-// the live query and the upstream comparison dial those servers — so it is
-// narrowed to servers/final/strategy before decoding, keeping a newer
-// section-level key (1.14's `optimistic`) away from the strict decoder.
-func (h *Service) loadDNSProbeConfig() (*configpkg.SingBoxConfig, json.RawMessage, error) {
-	rawDNS, ok, err := h.configManager.GetConfigSection("dns")
-	if err != nil {
-		return nil, nil, err
-	}
-	if !ok {
-		rawDNS = json.RawMessage("{}")
-	}
-
-	cfg := &configpkg.SingBoxConfig{}
-	if servers, serversErr := decodeProbeServers(rawDNS); serversErr == nil {
-		cfg.DNS = servers
-	}
-	// A server list that will not decode costs the live query and the upstream
-	// comparison, and nothing else. The ladder is unaffected, which is the
-	// whole point of reading it raw.
-
-	clash, err := h.readClashAPISettings()
-	if err != nil {
-		return nil, nil, err
-	}
-	cfg.Experimental = &option.ExperimentalOptions{ClashAPI: &option.ClashAPIOptions{
-		ExternalController: clash.ExternalController,
-		Secret:             clash.Secret,
-	}}
-	return cfg, rawDNS, nil
-}
-
-// decodeProbeServers narrows the dns section to the keys the live query and
-// the server comparison need, then decodes those through the pinned schema.
-//
-// Narrowing first is not belt-and-braces: sing-box's decoder is strict, so one
-// unrecognised SIBLING key — `optimistic`, or a rule using a 1.14 action —
-// rejects the whole section and takes the server list with it.
+// Preserve unsupported server identities for display. Never attempt a direct
+// comparison with a partially decoded server (it may depend on a detour).
 func decodeProbeServers(rawDNS json.RawMessage) (*option.DNSOptions, error) {
-	var section map[string]json.RawMessage
-	if err := json.Unmarshal(rawDNS, &section); err != nil {
-		return nil, fmt.Errorf("failed to parse dns section: %w", err)
+	var section struct {
+		Servers  []json.RawMessage `json:"servers"`
+		Final    string            `json:"final"`
+		Strategy json.RawMessage   `json:"strategy"`
 	}
-
-	narrowed := make(map[string]json.RawMessage, 3)
-	for _, field := range []string{"servers", "final", "strategy"} {
-		if value, exists := section[field]; exists {
-			narrowed[field] = value
+	if err := json.Unmarshal(rawDNS, &section); err != nil {
+		return nil, fmt.Errorf("read DNS settings: %w", err)
+	}
+	ctx := configpkg.CreateContext(context.Background())
+	options := &option.DNSOptions{}
+	options.Final = section.Final
+	if len(section.Strategy) > 0 {
+		var strategy option.DomainStrategy
+		if singjson.UnmarshalContext(ctx, section.Strategy, &strategy) == nil {
+			options.Strategy = strategy
 		}
 	}
-	encoded, err := json.Marshal(narrowed)
-	if err != nil {
-		return nil, err
+	for _, raw := range section.Servers {
+		var server option.DNSServerOptions
+		if err := singjson.UnmarshalContext(ctx, raw, &server); err != nil {
+			var identity struct {
+				Type string `json:"type"`
+				Tag  string `json:"tag"`
+			}
+			if json.Unmarshal(raw, &identity) != nil || identity.Type == "" {
+				continue
+			}
+			server = option.DNSServerOptions{Tag: identity.Tag, Type: identity.Type}
+		}
+		options.Servers = append(options.Servers, server)
 	}
-
-	var options option.DNSOptions
-	if err := singjson.UnmarshalContext(
-		configpkg.CreateContext(context.Background()), encoded, &options); err != nil {
-		return nil, fmt.Errorf("failed to parse DNS probe settings: %w", err)
-	}
-	return &options, nil
+	return options, nil
 }
 
 // DNSRun captures a consistent configuration projection before streaming starts.
@@ -107,17 +81,19 @@ func decodeProbeServers(rawDNS json.RawMessage) (*option.DNSOptions, error) {
 // same sets from many rules, and its memo is what keeps the binary fallback
 // affordable.
 type DNSRun struct {
-	cfg     *configpkg.SingBoxConfig
+	cfg     *option.Options
 	options dns.Options
 	sets    *ruleset.Loader
 }
 
 func (h *Service) PrepareDNS(req DNSProbeRequest) (*DNSRun, error) {
-	cfg, rawDNS, err := h.loadDNSProbeConfig()
+	snapshot, err := h.probeConfig()
 	if err != nil {
 		return nil, err
 	}
-	sets := h.ruleSetLoader()
+	cfg := &snapshot.options
+	cfg.DNS, _ = decodeProbeServers(snapshot.dns)
+	sets := h.ruleSetLoader(cfg)
 	return &DNSRun{
 		cfg:  cfg,
 		sets: sets,
@@ -126,8 +102,12 @@ func (h *Service) PrepareDNS(req DNSProbeRequest) (*DNSRun, error) {
 			QueryType:      req.Type,
 			CompareServers: req.CompareServers,
 			Tailer:         h.logTailer(),
-			RawDNS:         rawDNS,
-			Sets:           sets,
+			RevisionUnchanged: func() bool {
+				current, err := h.configManager.GetConfigDocument()
+				return err == nil && sha256.Sum256(current.Raw) == snapshot.revision
+			},
+			RawDNS: snapshot.dns,
+			Sets:   sets,
 		},
 	}, nil
 }
@@ -141,8 +121,8 @@ func (r *DNSRun) Close() {
 	}
 }
 
-func (r *DNSRun) Run() (*dns.Result, error) { return dns.Run(&r.cfg.Options, r.options) }
+func (r *DNSRun) Run() (*dns.Result, error) { return dns.Run(r.cfg, r.options) }
 
 func (r *DNSRun) Stream(emit func(dns.Stage, *dns.Result) error) (*dns.Result, error) {
-	return dns.RunStaged(&r.cfg.Options, r.options, emit)
+	return dns.RunStaged(r.cfg, r.options, emit)
 }

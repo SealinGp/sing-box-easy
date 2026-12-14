@@ -23,6 +23,7 @@ import { diagnosticsService } from './client'
 import { useNotify } from '../../shared/ui/useNotify'
 import {
   DNS_QUERY_TYPES,
+  reachedDnsRules,
   type DnsProbeResult,
   type DnsRuleEvaluation,
   type DnsServerResult,
@@ -165,17 +166,12 @@ const skipLabel = (server: DnsServerResult) =>
     ? t(`dnsProbe.skip.${server.skip_reason}`, { detail: server.skip_detail ?? '' })
     : ''
 
-/**
- * Rule sets that could not be read, across every rule.
- *
- * Surfaced for the same reason the route panel surfaces it: a rule left
- * undecidable by an unreadable set makes every verdict below it a guess, and
- * the only useful thing to show is which set and what to do about it. Reasons
- * arrive as keys so they can be translated here rather than on the server.
- */
+const reachedRules = computed(() => reachedDnsRules(result.value?.attribution))
+
+// Only a rule the probe could reach can affect this prediction.
 const brokenRuleSets = computed(() => {
   const seen = new Map<string, NonNullable<DnsRuleEvaluation['rule_sets']>[number]>()
-  for (const rule of result.value?.attribution.rules ?? []) {
+  for (const rule of reachedRules.value) {
     for (const set of rule.rule_sets ?? []) {
       // The same set is reached from many rules; report it once.
       if (set.reason && !seen.has(set.tag)) seen.set(set.tag, set)
@@ -193,7 +189,7 @@ const brokenRuleSets = computed(() => {
  */
 const logStatusMessage = computed(() => {
   const status = result.value?.log_status
-  if (!status) return ''
+  if (!status || status === 'corroborated') return ''
   if (status === 'read_error') {
     return t('dnsProbe.log.readError', { error: result.value?.log_error ?? '' })
   }
@@ -307,7 +303,7 @@ const logStatusMessage = computed(() => {
 
       <!-- Rule ladder -->
       <section
-        v-if="!props.compact && result.attribution.rules.length"
+        v-if="!props.compact && reachedRules.length"
         :key="`rules-${runToken}`"
         class="animate-reveal"
         style="animation-delay: 70ms"
@@ -317,7 +313,7 @@ const logStatusMessage = computed(() => {
         </h4>
         <ol class="space-y-1.5">
           <li
-            v-for="rule in result.attribution.rules"
+            v-for="rule in reachedRules"
             :key="rule.index"
             class="rounded-control border-l-4 px-3 py-2"
             :class="stateClass(rule.state)"

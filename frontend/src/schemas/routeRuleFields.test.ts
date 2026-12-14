@@ -5,6 +5,7 @@ import {
   applyActionDefaults,
   pruneForeignFields,
   resolveRouteRuleActionFields,
+  routeRuleForVersion,
   retiredRouteAction,
   validateRouteRuleAction,
 } from './routeRuleActionFields'
@@ -69,11 +70,13 @@ describe('installed-core route action compatibility', () => {
     expect(retiredRouteAction('route', '1.14.7')).toBe(false)
   })
 
-  test('route fallback_delay takes duration text on 1.14.7 and numbers on older cores', () => {
+  test('route fallback_delay takes duration text from 1.14.5 and numbers on older cores', () => {
     for (const action of ['route', 'route-options'] as const) {
       const delay = (version: string) =>
         resolveRouteRuleActionFields(action, version).find((f) => f.key === 'fallback_delay')
-      expect(delay('1.14.6')?.control).toBe('number')
+      expect(delay('1.14.4')?.control).toBe('number')
+      expect(delay('1.14.5')?.control).toBe('text')
+      expect(delay('v1.14.6')?.control).toBe('text')
       expect(delay('1.14.7')).toMatchObject({
         kind: 'duration',
         control: 'text',
@@ -81,6 +84,33 @@ describe('installed-core route action compatibility', () => {
       })
     }
   })
+})
+
+test('route delay drafts and writes preserve exact nanoseconds without mutating the source', () => {
+  for (const action of [undefined, 'route', 'route-options'] as const) {
+    const rule = { action, fallback_delay: 300000000, tls_fragment_fallback_delay: '5s' }
+    expect(routeRuleForVersion(rule, undefined)).toBe(rule)
+    expect(routeRuleForVersion(rule, '1.14.4')).toBe(rule)
+    for (const version of ['1.14.5', 'v1.14.6', '1.14.7', '1.15.0-beta.1']) {
+      expect(routeRuleForVersion(rule, version)).toEqual({ ...rule, fallback_delay: '300ms' })
+      for (const [value, expected] of [
+        [0, '0ms'],
+        [300000001, '300000001ns'],
+        ['2.5s', '2.5s'],
+      ] as const) {
+        expect(routeRuleForVersion({ action, fallback_delay: value }, version).fallback_delay).toBe(
+          expected,
+        )
+      }
+    }
+    expect(rule.fallback_delay).toBe(300000000)
+  }
+  const direct = { action: 'direct', fallback_delay: 3 } as const
+  expect(routeRuleForVersion(direct, '1.14.5')).toBe(direct)
+  for (const value of [0.5, Number.MAX_SAFE_INTEGER + 1]) {
+    const draft = routeRuleForVersion({ action: 'route-options', fallback_delay: value }, '1.14.6')
+    expect(validateRouteRuleAction(draft)).toBe('route.rules.errors.delayPrecision')
+  }
 })
 
 describe('resolveRouteRuleActionFields', () => {

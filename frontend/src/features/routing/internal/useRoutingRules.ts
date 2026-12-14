@@ -10,6 +10,7 @@ import {
   applyActionDefaults,
   pruneForeignFields,
   resolveRouteRuleActionFields,
+  routeRuleForVersion,
   retiredRouteAction,
   validateRouteRuleAction,
   isTerminalAction,
@@ -203,7 +204,13 @@ export function useRoutingRules() {
   // which updates immutably; the setter reassigns the underlying object so the
   // parent's action-specific computeds keep reading fresh state.
   const activeRule = computed<RouteRule>({
-    get: () => (editingRule.value ? editingRule.value.rule : ruleForm.value),
+    get: () => {
+      const draft = editingRule.value?.rule ?? ruleForm.value
+      return routeRuleForVersion(
+        draft as Record<string, unknown>,
+        singBoxVersion.value,
+      ) as RouteRule
+    },
     set: (val) => {
       if (editingRule.value) {
         editingRule.value.rule = val
@@ -360,16 +367,16 @@ export function useRoutingRules() {
   function submitAddRule() {
     if (submitting.value) return
     formError.value = ''
-    if (!guardAction(ruleForm.value)) return
-    handleAddRule(ruleForm.value)
+    if (!guardAction(activeRule.value)) return
+    handleAddRule(activeRule.value)
   }
 
   function submitUpdateRule() {
     if (submitting.value) return
     formError.value = ''
     if (!editingRule.value) return
-    if (!guardAction(editingRule.value.rule)) return
-    handleEditRule(editingRule.value.index, editingRule.value.rule)
+    if (!guardAction(activeRule.value)) return
+    handleEditRule(editingRule.value.index, activeRule.value)
   }
 
   function submitDeleteRule(index: number) {

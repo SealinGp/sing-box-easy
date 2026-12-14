@@ -265,3 +265,29 @@ func contains(values []string, want string) bool {
 	}
 	return false
 }
+
+// sing-box 1.14.6 logs evaluate(static) and respond for this question.
+// The subsequent route must not claim credit for the evaluated response.
+func TestRespondEndsEvaluationWithoutSelectingAnotherServer(t *testing.T) {
+	got := attribute(t, `{"rules":[
+  {"domain":"1.example.test","action":"evaluate","server":"static"},
+  {"domain":"1.example.test","action":"respond"},
+  {"domain":"1.example.test","server":"another"}
+ ],"final":"fallback"}`, Query{Domain: "1.example.test", Type: "A"})
+	if got.MatchedIndex != 1 || !got.Rules[1].Terminal || got.FinalUsed || got.Server != "" {
+		t.Fatalf("expected respond at 1: %+v", got)
+	}
+}
+
+func TestUnsupportedDNSRulesRemainUndecidable(t *testing.T) {
+	for _, rule := range []string{
+		`{"type":"future","server":"wrong"}`,
+		`{"type":"logical","mode":"and","future_match":true,"rules":[{"domain":"1.example.test"}],"server":"wrong"}`,
+		`{"domain":"1.example.test","action":"future"}`,
+	} {
+		got := attribute(t, `{"rules":[`+rule+`,{"domain":"1.example.test","server":"fallback"}]}`, Query{Domain: "1.example.test"})
+		if got.Exact || got.Rules[0].State != MatchStateUnevaluated || got.MatchedIndex != 1 {
+			t.Errorf("%s: %+v", rule, got)
+		}
+	}
+}

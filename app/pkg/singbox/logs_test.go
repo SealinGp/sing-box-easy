@@ -1,8 +1,12 @@
 package singbox
 
 import (
+	"os"
+	"path/filepath"
 	"reflect"
 	"testing"
+
+	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config"
 )
 
 func TestClampLines(t *testing.T) {
@@ -65,5 +69,17 @@ func TestRingBuffer(t *testing.T) {
 	r2.push("y")
 	if got := r2.slice(); !reflect.DeepEqual(got, []string{"x", "y"}) {
 		t.Errorf("partial ring buffer = %v, want [x y]", got)
+	}
+}
+
+func TestLogDiscoveryReadsOnlyOutput(t *testing.T) {
+	filename := filepath.Join(t.TempDir(), "config.json")
+	raw := []byte(`{"log":{"output":" /tmp/core.log ","new_option":true},"dns":{"rules":[{"action":"evaluate"}]},"route":{"rule_set":[{"http_client":"rules-direct"}]}}`)
+	if err := os.WriteFile(filename, raw, 0600); err != nil {
+		t.Fatal(err)
+	}
+	controller := Controller{configManager: config.NewManager(filename, "sing-box", "")}
+	if got := controller.logOutputPath(); got != "/tmp/core.log" {
+		t.Fatalf("wrong log path %q", got)
 	}
 }

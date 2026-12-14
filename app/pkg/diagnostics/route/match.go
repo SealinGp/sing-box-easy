@@ -35,22 +35,14 @@ func (e *evaluator) walk(options *option.Options, result *Result) {
 	warnings := map[string]struct{}{}
 
 	for index, rule := range rules {
+		evaluation := describeRule(index, rule)
 		if decided {
-			// Still evaluated for display: "which rule stole my traffic" is
-			// answered by seeing the shadowed rule sitting below the winner.
-			result.Rules = append(result.Rules, RuleEvaluation{
-				Index:    index,
-				Type:     ruleType(rule),
-				State:    MatchStateSkipped,
-				Summary:  summarize(rule),
-				Action:   actionName(rule),
-				Outcome:  actionOutcome(ruleAction(rule)),
-				Terminal: isTerminal(actionName(rule)),
-			})
+			evaluation.State = MatchStateSkipped
+			result.Rules = append(result.Rules, evaluation)
 			continue
 		}
 
-		evaluation := e.evaluate(index, rule)
+		e.evaluate(rule, &evaluation)
 		result.Rules = append(result.Rules, evaluation)
 
 		for _, set := range evaluation.RuleSets {
@@ -117,16 +109,7 @@ func (e *evaluator) apply(rule option.Rule, evaluation *RuleEvaluation) {
 }
 
 // evaluate decides one rule.
-func (e *evaluator) evaluate(index int, rule option.Rule) RuleEvaluation {
-	evaluation := RuleEvaluation{
-		Index:    index,
-		Type:     ruleType(rule),
-		Summary:  summarize(rule),
-		Action:   actionName(rule),
-		Outcome:  actionOutcome(ruleAction(rule)),
-		Terminal: isTerminal(actionName(rule)),
-	}
-
+func (e *evaluator) evaluate(rule option.Rule, evaluation *RuleEvaluation) {
 	switch rule.Type {
 	case "", C.RuleTypeDefault:
 		verdict, unevaluated, sets := e.matchDefault(rule.DefaultOptions)
@@ -140,10 +123,8 @@ func (e *evaluator) evaluate(index int, rule option.Rule) RuleEvaluation {
 		evaluation.RuleSets = sets
 	default:
 		evaluation.State = MatchStateUnevaluated
-		evaluation.Unevaluated = []string{"unknown_rule_type"}
+		evaluation.Unevaluated = []string{"unsupported_rule"}
 	}
-
-	return evaluation
 }
 
 func (e *evaluator) matchLogical(rule option.LogicalRule) (ruleset.Verdict, []string, []RuleSetStatus) {

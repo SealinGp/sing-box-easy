@@ -9,10 +9,8 @@ import ProxyLink from '../../../shared/ui/ProxyLink.vue'
  * rule list, some rules were checked, one decided, a server (or a predefined
  * answer) produced the records.
  *
- * Each step carries its own confidence. A step sourced from sing-box's own
- * decision log is marked confirmed; one reconstructed offline is marked
- * predicted. The marker colour follows that, so uncertainty is visible at a
- * glance rather than buried in a footnote.
+ * The live answer is measured. Rule and server selection are inferred
+ * from the snapshot, with supporting log observations when available.
  */
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -25,7 +23,7 @@ import {
   ServerStackIcon,
 } from '@heroicons/vue/24/outline'
 import { Timeline } from '../../../shared/ui/volt'
-import type { DnsProbeResult } from '../dnsprobe'
+import { dnsDecision, reachedDnsRules, type DnsProbeResult } from '../dnsprobe'
 
 const props = defineProps<{ result: DnsProbeResult }>()
 
@@ -57,16 +55,10 @@ interface Step {
   records?: string[]
 }
 
-/** sing-box's own decision for this query, when debug logging captured it. */
-const loggedMatch = computed(() => {
-  const matches = props.result.logged_matches ?? []
-  return matches.length > 0 ? matches[matches.length - 1] : null
-})
-
 const steps = computed<Step[]>(() => {
   const result = props.result
   const attribution = result.attribution
-  const logged = loggedMatch.value
+  const { index, corroborated } = dnsDecision(result)
   const list: Step[] = []
 
   // 1. The question.
@@ -80,7 +72,7 @@ const steps = computed<Step[]>(() => {
 
   // 2. What the rule list did with it. Counts rather than a per-rule replay —
   //    the rule ladder alongside already shows every rule.
-  const rules = attribution.rules ?? []
+  const rules = reachedDnsRules(attribution)
   const unevaluated = rules.filter((rule) => rule.state === 'unevaluated').length
   list.push({
     key: 'rules',
@@ -91,30 +83,18 @@ const steps = computed<Step[]>(() => {
     note: unevaluated > 0 ? t('dnsTimeline.someUnevaluated', { count: unevaluated }) : undefined,
   })
 
-  // 3. The decision, preferring sing-box's own record over the reconstruction.
-  if (logged) {
+  // 3. The predicted decision and any corroborating evidence.
+  if (index >= 0) {
     list.push({
       key: 'decision',
-      icon: CheckCircleIcon,
-      confidence: 'confirmed',
-      title:
-        logged.config_index >= 0
-          ? t('dnsTimeline.matchedRule', { index: logged.config_index })
-          : t('dnsTimeline.matchedRuleUnknownIndex'),
-      source: logged.config_index >= 0 ? `dns.rules[${logged.config_index}]` : 'dns.rules',
-      detail: logged.description || undefined,
-      note: t('dnsTimeline.confirmed'),
-    })
-  } else if (attribution.matched_index >= 0) {
-    const rule = rules[attribution.matched_index]
-    list.push({
-      key: 'decision',
-      icon: attribution.exact ? CheckCircleIcon : QuestionMarkCircleIcon,
-      confidence: attribution.exact ? 'neutral' : 'predicted',
-      title: t('dnsTimeline.matchedRule', { index: attribution.matched_index }),
-      source: `dns.rules[${attribution.matched_index}]`,
-      detail: rule?.summary,
-      note: attribution.exact ? undefined : t('dnsTimeline.predicted'),
+      icon: corroborated ? CheckCircleIcon : QuestionMarkCircleIcon,
+      confidence: corroborated ? 'neutral' : 'predicted',
+      title: t('dnsTimeline.matchedRule', { index }),
+      source: `dns.rules[${index}]`,
+      detail: rules[index]?.summary,
+      note: corroborated
+        ? t('dnsTimeline.corroborated')
+        : t(attribution.exact ? 'dnsTimeline.configOnly' : 'dnsTimeline.predicted'),
     })
   } else {
     // "No rule matched" is only true when nothing matched at ALL. Since the
@@ -122,9 +102,7 @@ const steps = computed<Step[]>(() => {
     // racing `evaluate` rules is a normal 1.14 shape — so the headline has to
     // distinguish "nothing matched" from "nothing DECIDED", or it reads as a
     // flat contradiction of the ladder sitting next to it.
-    const matchedWithoutDeciding = attribution.rules.filter(
-      (entry) => entry.state === 'matched',
-    ).length
+    const matchedWithoutDeciding = rules.filter((entry) => entry.state === 'matched').length
 
     list.push({
       key: 'decision',
@@ -135,21 +113,23 @@ const steps = computed<Step[]>(() => {
         : t('dnsTimeline.noRuleMatched'),
       source: 'dns.final',
       detail: t('dnsTimeline.usesFinal'),
-      note: attribution.exact ? undefined : t('dnsTimeline.predicted'),
+      note: t(attribution.exact ? 'dnsTimeline.configOnly' : 'dnsTimeline.predicted'),
     })
   }
 
-  // 4. Where the answer came from. A predefined/reject action never reaches an
-  //    upstream, so claiming a server there would be wrong.
-  //
-  //    The action is taken from the attributed rule when sing-box's log is not
-  //    available. Reading it only from the log left this step missing entirely
-  //    for a predefined rule without debug logging — precisely the tea.tparts
-  //    case this tool exists to explain.
-  const matchedRule = attribution.matched_index >= 0 ? rules[attribution.matched_index] : undefined
-  const action = logged?.action || matchedRule?.action || ''
+  // 4. Expected source according to the same rule used by the ladder.
+  const matchedRule = rules[index]
+  const action = matchedRule?.action || ''
   const isSynthetic = action.startsWith('predefined') || action.startsWith('reject')
-  if (isSynthetic) {
+  if (action === 'respond') {
+    list.push({
+      key: 'source',
+      icon: ServerStackIcon,
+      confidence: 'predicted',
+      title: t('dnsTimeline.evaluatedResponse'),
+      source: `dns.rules[${index}].action`,
+    })
+  } else if (isSynthetic) {
     list.push({
       key: 'source',
       icon: ServerStackIcon,
@@ -325,4 +305,22 @@ const markerClass = (confidence: Confidence) => {
       </p>
     </template>
   </Timeline>
+  <details
+    v-if="result.logged_matches?.length"
+    class="mt-2 text-xs text-text-secondary"
+  >
+    <summary class="cursor-pointer rounded-control focus-visible:outline-2">
+      {{ t('dnsTimeline.logWindow', { count: result.logged_matches.length }) }}
+      <span v-if="result.running_version">· sing-box {{ result.running_version }}</span>
+    </summary>
+    <ol class="mt-2 space-y-1">
+      <li
+        v-for="(match, position) in result.logged_matches"
+        :key="position"
+        class="break-all font-mono"
+      >
+        {{ match.raw }}
+      </li>
+    </ol>
+  </details>
 </template>

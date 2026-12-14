@@ -4,10 +4,8 @@ package diagnostics
 // pure package declares as interfaces, and owns their lifetimes.
 //
 // Everything optional degrades rather than fails. A stopped sing-box costs the
-// live answer and the correlation but not the config read; a config the pinned
-// schema cannot decode costs the prediction but not the dial. A diagnostic
-// that refuses to run when one of its four sources is unavailable is least
-// useful exactly when it is most needed.
+// live answer and correlation. Unsupported rules reduce prediction
+// confidence while leaving the independent dial available.
 
 import (
 	"context"
@@ -57,16 +55,9 @@ type DualStackRun struct {
 }
 
 func (h *Service) PrepareDualStack(req DualStackRequest) (*DualStackRun, error) {
-	// Raw sections, not the decoded schema: this walk reads only `action`,
-	// `inbound`, `listen` and `listen_port`, all stable across versions, and
-	// must keep working against a config a newer sing-box accepts.
-	routeRaw, _, routeErr := h.configManager.GetConfigSection("route")
-	inboundsRaw, _, inboundErr := h.configManager.GetConfigSection("inbounds")
-	if routeErr != nil {
-		return nil, fault.New(fault.Configuration, routeErr.Error())
-	}
-	if inboundErr != nil {
-		return nil, fault.New(fault.Configuration, inboundErr.Error())
+	cfg, err := h.probeConfig()
+	if err != nil {
+		return nil, fault.New(fault.Configuration, err.Error())
 	}
 
 	timeout := time.Duration(req.TimeoutMS) * time.Millisecond
@@ -74,9 +65,9 @@ func (h *Service) PrepareDualStack(req DualStackRequest) (*DualStackRun, error) 
 		timeout = maxDialTimeout
 	}
 
-	sets := h.ruleSetLoader()
+	sets := h.ruleSetLoader(&cfg.options)
 	run := &DualStackRun{
-		endpoint: dualstack.DiscoverDNSEndpoint(routeRaw, inboundsRaw),
+		endpoint: dualstack.DiscoverDNSEndpoint(cfg.route, cfg.inbounds),
 		sets:     sets,
 		options: dualstack.Options{
 			Domains:  req.Domains,
@@ -89,19 +80,15 @@ func (h *Service) PrepareDualStack(req DualStackRequest) (*DualStackRun, error) 
 
 	// Both live sources come from the same Clash API. Absent, the probe still
 	// reports the config's intent; it just cannot say what happened.
-	if clash, err := h.readClashAPISettings(); err == nil {
-		if client, clientErr := clashapi.NewFromValues(clash.ExternalController, clash.Secret); clientErr == nil {
-			run.options.Observe = client
-		}
-		if resolver, resolverErr := dns.NewClashClientFromValues(
-			clash.ExternalController, clash.Secret); resolverErr == nil {
-			run.options.Resolve = clashResolverAdapter{resolver}
-		}
+	clash := cfg.options.Experimental.ClashAPI
+	var mode string
+	if client, err := clashapi.NewFromValues(clash.ExternalController, clash.Secret); err == nil {
+		run.options.Observe = client
+		resolver := &dns.ClashClient{Client: client}
+		run.options.Resolve = clashResolverAdapter{resolver}
+		mode, _ = resolver.Mode()
 	}
-
-	if options, err := h.routeOptions(); err == nil {
-		run.options.Predict = h.predictor(options, sets)
-	}
+	run.options.Predict = predictor(&cfg.options, sets, mode)
 
 	return run, nil
 }
@@ -124,34 +111,13 @@ func (r *DualStackRun) Stream(
 	return dualstack.RunStaged(ctx, r.endpoint, r.options, emit)
 }
 
-// routeOptions projects the config for the route walk, degrading to an error
-// the caller drops rather than one it surfaces: no prediction is a smaller
-// loss than no probe.
-func (h *Service) routeOptions() (*option.Options, error) {
-	cfg, err := h.configManager.GetConfigSubset("route", "outbounds", "endpoints")
-	if err != nil {
-		return nil, err
-	}
-	return &cfg.Options, nil
-}
-
 // predictor runs the offline route walk for one literal address.
 //
 // No resolver is supplied, and that is correct rather than a shortcut: the
 // address is already known — it is the one about to be dialled — so asking
 // sing-box to resolve anything here could only introduce a second, different
 // address and predict for traffic that will never be sent.
-func (h *Service) predictor(options *option.Options, sets *ruleset.Loader) dualstack.Predictor {
-	clashMode := ""
-	if clash, err := h.readClashAPISettings(); err == nil {
-		if client, clientErr := dns.NewClashClientFromValues(
-			clash.ExternalController, clash.Secret); clientErr == nil {
-			if mode, modeErr := client.Mode(); modeErr == nil {
-				clashMode = mode
-			}
-		}
-	}
-
+func predictor(options *option.Options, sets *ruleset.Loader, clashMode string) dualstack.Predictor {
 	return func(address netip.Addr, port uint16) (*dualstack.Prediction, error) {
 		result, err := route.Run(options, route.Options{
 			Destination: address.String(),

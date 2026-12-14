@@ -197,17 +197,37 @@ export function retiredRouteAction(action: string, version?: string): boolean {
   return action === 'direct' && isRetired({ removed: '1.14.4' }, version)
 }
 
+function usesDurationDelay(action: string, version?: string) {
+  return (
+    (action === 'route' || action === 'route-options') &&
+    !!version &&
+    compareVersions(version, '1.14.5') >= 0
+  )
+}
+
+// Older route actions stored Go time.Duration as integer nanoseconds. 1.14.5
+// and .6 require strings. Later versions also accept the duration spelling.
+export function routeRuleForVersion(
+  rule: Readonly<Record<string, unknown>>,
+  version?: string,
+): Record<string, unknown> {
+  const delay = rule.fallback_delay
+  if (
+    !usesDurationDelay(String(rule.action || 'route'), version) ||
+    typeof delay !== 'number' ||
+    !Number.isSafeInteger(delay)
+  )
+    return rule
+  const duration = delay % 1_000_000 === 0 ? `${delay / 1_000_000}ms` : `${delay}ns`
+  return { ...rule, fallback_delay: duration }
+}
+
 export function resolveRouteRuleActionFields(
   action: RouteRuleActionTypeName,
   version?: string,
 ): ResolvedField[] {
   const fields = schema.resolveFields(action)
-  if (
-    !version ||
-    compareVersions(version, '1.14.7') < 0 ||
-    (action !== 'route' && action !== 'route-options')
-  )
-    return fields
+  if (!usesDurationDelay(action, version)) return fields
   return fields.map((field) =>
     field.key === 'fallback_delay'
       ? { ...field, kind: 'duration', control: 'text', placeholder: '300ms' }
@@ -276,6 +296,13 @@ export function validateRouteRuleAction(
   knownOutbounds?: readonly string[],
 ): string | undefined {
   const action = actionOf(rule)
+  if (
+    (action === 'route' || action === 'route-options') &&
+    typeof rule.fallback_delay === 'number' &&
+    !Number.isSafeInteger(rule.fallback_delay)
+  ) {
+    return 'route.rules.errors.delayPrecision'
+  }
 
   if (action === 'route') {
     if (!isFieldFilled(rule.outbound)) return 'route.rules.errors.outboundRequired'

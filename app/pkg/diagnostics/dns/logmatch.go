@@ -1,134 +1,160 @@
 package dns
 
 import (
+	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/core"
 )
 
-// LoggedMatch is one rule decision sing-box printed for a query. Unlike the
-// offline Attribution this is not a prediction — it is the router's own record
-// of which rule fired.
+// LoggedMatch preserves the original decision even when its rule position
+// cannot be decoded or the request that produced it is uncertain.
 type LoggedMatch struct {
-	// LoggedIndex is the number sing-box printed, verbatim.
-	LoggedIndex int `json:"logged_index"`
-	// ConfigIndex is LoggedIndex decoded back to a dns.rules position, or -1
-	// when it could not be decoded.
-	ConfigIndex int `json:"config_index"`
-	// Description is the rule's conditions as sing-box rendered them, e.g.
-	// "domain=tea.tparts.com".
+	LoggedIndex int    `json:"logged_index"`
+	ConfigIndex int    `json:"config_index"` // -1 if unknown
 	Description string `json:"description"`
-	// Action is the right-hand side, e.g. "route(dns_router)".
-	Action string `json:"action"`
-	// Verified reports that ConfigIndex was cross-checked against the config
-	// rule's own conditions. When false the index is a decode with no
-	// corroboration and should be presented as such.
+	Action      string `json:"action"`
+	// Verified means the evidence agrees with this snapshot's prediction.
+	// Clash exposes neither a per-query ID nor the loaded configuration hash.
 	Verified bool   `json:"verified"`
 	Raw      string `json:"raw"`
 }
 
-// matchLinePattern parses sing-box's DNS decision line. The description is
-// optional: sing-box omits it for rules with no printable conditions.
-//
-//	dns: match[1] domain=tea.tparts.com => predefined
-//	dns: match[3] => route(dns_router)
-var matchLinePattern = regexp.MustCompile(`match\[(\d+)\](.*?)=>\s*(.+?)\s*$`)
+var matchLinePattern = regexp.MustCompile(`(?:^|\s)dns:\s+match\[(\d+)\](.*?)=>\s*(.+?)\s*$`)
+var exchangePattern = regexp.MustCompile(`(?:^|\s)dns:\s+exchange\s+(\S+)\s+IN\s+(\S+)\s*$`)
 
-// decodeLoggedIndex converts the number sing-box prints back to a dns.rules
-// index.
-//
-// sing-box computes the displayed value as `d += d + 1`, i.e. 2*index+1, so
-// rule 0 logs as match[1], rule 1 as match[3], and so on (dns/router.go:135).
-// That looks like a slip for `d += 1`, but it is what the released binary
-// prints, so it is decoded here rather than trusted as an index. Anything that
-// does not fit the pattern returns -1 instead of a plausible-looking guess.
-func decodeLoggedIndex(logged int) int {
-	if logged < 1 || logged%2 == 0 {
-		return -1
+type indexFormat uint8
+
+const (
+	unknownIndex indexFormat = iota
+	legacyIndex
+	zeroBasedIndex
+)
+
+// Source and binary fixtures pin both sides of the format change. Never
+// choose a format from parity: match[1] is legal in both.
+func formatForVersion(version string) indexFormat {
+	version = strings.TrimPrefix(version, "v")
+	if version == "1.15.0-beta.1" {
+		return zeroBasedIndex
 	}
-	return (logged - 1) / 2
+	v, err := core.ParseCoreVersion("sing-box version " + version)
+	if err != nil || v.Major != 1 || version != fmt.Sprintf("1.%d.%d", v.Minor, v.Patch) {
+		return unknownIndex
+	}
+	switch {
+	case version == "1.12.12", v.Minor == 13 && v.Patch <= 21:
+		return legacyIndex
+	case v.Minor == 14 && v.Patch <= 9:
+		return zeroBasedIndex
+	default:
+		return unknownIndex
+	}
 }
 
-// ParseMatchLines extracts the rule decisions for one query from a log slice.
-//
-// The Clash API issues its queries on a background context, so sing-box logs
-// them without a connection ID and the lines cannot be correlated by identity.
-// Correlation is therefore positional: `lines` must be the window captured
-// around a single probe, and the caller is responsible for keeping that window
-// tight. Concurrent traffic can still interleave, which is why the result is
-// offered as evidence alongside the offline attribution rather than replacing
-// it.
-func ParseMatchLines(lines []string) []LoggedMatch {
-	matches := make([]LoggedMatch, 0, 4)
+func (format indexFormat) decode(logged int) int {
+	switch format {
+	case zeroBasedIndex:
+		if logged >= 0 {
+			return logged
+		}
+	case legacyIndex:
+		if logged >= 1 && logged%2 == 1 {
+			return (logged - 1) / 2
+		}
+	}
+	return -1
+}
 
+// ParseMatchLines extracts DNS decisions in order. Route logger messages
+// contain the same match[N] syntax but refer to a different rule list.
+func ParseMatchLines(lines []string, version string) []LoggedMatch {
+	format := formatForVersion(version)
+	matches := make([]LoggedMatch, 0, 4)
 	for _, line := range lines {
-		if !strings.Contains(line, "match[") {
-			continue
-		}
-		// Route decisions print the same shape under a different logger
-		// prefix ("router: match[...]"), so anchor on the DNS one.
-		if !strings.Contains(line, "dns:") {
-			continue
-		}
 		groups := matchLinePattern.FindStringSubmatch(line)
 		if groups == nil {
 			continue
 		}
-
 		logged, err := strconv.Atoi(groups[1])
 		if err != nil {
 			continue
 		}
-
 		matches = append(matches, LoggedMatch{
 			LoggedIndex: logged,
-			ConfigIndex: decodeLoggedIndex(logged),
+			ConfigIndex: format.decode(logged),
 			Description: strings.TrimSpace(groups[2]),
 			Action:      strings.TrimSpace(groups[3]),
 			Raw:         strings.TrimSpace(line),
 		})
 	}
-
 	return matches
 }
 
-// VerifyMatches cross-checks each decoded index against the attribution's view
-// of the same rule, so a decode that points at an unrelated rule is reported as
-// unverified instead of silently trusted.
-//
-// The check is deliberately weak — it compares the leading condition key (e.g.
-// "domain_suffix") rather than the whole description, because sing-box
-// truncates long lists differently than this package does. It is enough to
-// catch an off-by-one or a decoding rule that changed between versions.
-func VerifyMatches(matches []LoggedMatch, attribution Attribution) []LoggedMatch {
-	verified := make([]LoggedMatch, len(matches))
-	copy(verified, matches)
-
-	for i := range verified {
-		index := verified[i].ConfigIndex
-		if index < 0 || index >= len(attribution.Rules) {
-			verified[i].ConfigIndex = -1
-			continue
-		}
-		if verified[i].Description == "" {
-			// Nothing to compare against; leave the decode unverified.
-			continue
-		}
-		if conditionKey(verified[i].Description) == conditionKey(attribution.Rules[index].Summary) {
-			verified[i].Verified = true
-		}
+// A truncated list, a missing description or just the same condition key
+// cannot distinguish adjacent rules. Prefer a missed corroboration to a guess.
+func agreesWithRule(m LoggedMatch, a Attribution) bool {
+	i := m.ConfigIndex
+	if !a.Exact || i < 0 || i >= len(a.Rules) || i != a.MatchedIndex {
+		return false
 	}
-
-	return verified
+	rule := a.Rules[i]
+	if rule.Index != i || rule.State != MatchStateMatched || !rule.Terminal ||
+		m.Description == "" || strings.Contains(m.Description, "...+") || m.Description != rule.Summary {
+		return false
+	}
+	switch rule.Action {
+	case dnsActionRoute:
+		return rule.Server != "" && m.Action == "route("+rule.Server+")"
+	case "reject", "predefined":
+		return m.Action == rule.Action || strings.HasPrefix(m.Action, rule.Action+"(") && strings.HasSuffix(m.Action, ")")
+	default:
+		return false
+	}
 }
 
-// conditionKey returns the first condition name in a rule description, e.g.
-// "domain_suffix" from "domain_suffix=[a b] rule_set=[c]".
-func conditionKey(description string) string {
-	description = strings.TrimPrefix(strings.TrimSpace(description), "!(")
-	name, _, found := strings.Cut(description, "=")
-	if !found {
-		return ""
+// An exchange marker ties the question and type to the decision window.
+// Multiple decisions can also be an evaluate/respond chain. Preserve every
+// line in order without choosing a winner in either case.
+func (r *Result) assessLogs(lines []string, revisionUnchanged bool) {
+	matches := ParseMatchLines(lines, r.RunningVersion)
+	r.LoggedMatches = matches
+	for i, m := range matches {
+		if m.ConfigIndex >= len(r.Attribution.Rules) {
+			matches[i].ConfigIndex = -1
+		}
 	}
-	return strings.TrimSpace(name)
+	if len(matches) == 0 {
+		r.LogStatus = LogStatusNoLines
+		return
+	}
+	if len(matches) > 1 {
+		r.LogStatus = LogStatusAmbiguous
+		return
+	}
+	r.LogStatus = LogStatusUnverified
+	questions := 0
+	questionMatches := false
+	for _, line := range lines {
+		if question := exchangePattern.FindStringSubmatch(line); question != nil {
+			questions++
+			questionMatches = normalizeDomain(question[1]) == r.Domain && question[2] == r.QueryType
+		} else if matchLinePattern.MatchString(line) && questions == 0 {
+			return
+		} else if strings.Contains(line, "dns: lookup domain ") {
+			r.LogStatus = LogStatusAmbiguous
+			return
+		}
+	}
+	if questions > 1 {
+		r.LogStatus = LogStatusAmbiguous
+		return
+	}
+	if !questionMatches || r.Live == nil || !revisionUnchanged || !agreesWithRule(matches[0], r.Attribution) {
+		return
+	}
+	matches[0].Verified = true
+	r.LogStatus = LogStatusCorroborated
 }

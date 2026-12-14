@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"slices"
 	"strings"
 	"time"
 
@@ -41,8 +42,9 @@ type Result struct {
 	// Attribution is the offline reconstruction of the routing decision.
 	Attribution Attribution `json:"attribution"`
 
-	// LoggedMatches is sing-box's own record of the decision, present only
-	// when debug logging was enabled at probe time.
+	// RunningVersion comes directly from the controller handling the probe.
+	RunningVersion string `json:"running_version,omitempty"`
+	// LoggedMatches are observations in the window, potentially from other queries.
 	LoggedMatches []LoggedMatch `json:"logged_matches"`
 	// LogStatus is a machine-readable note about the log evidence, translated
 	// by the UI. Prose here would arrive in one language regardless of the
@@ -51,9 +53,7 @@ type Result struct {
 	// LogError carries the underlying message when LogStatus is "read_error".
 	LogError string `json:"log_error,omitempty"`
 
-	// ResolvedServer is the DNS server the query used, with its address —
-	// the tag alone does not answer "where did this actually go". Nil when a
-	// rule answered locally (predefined/hosts) so no server was involved.
+	// ResolvedServer describes the predicted route target, when known.
 	ResolvedServer *ServerDetail `json:"resolved_server,omitempty"`
 
 	// Servers holds each directly reachable upstream's answer, for comparison.
@@ -67,19 +67,19 @@ type Result struct {
 type LogStatus string
 
 const (
-	// LogStatusOK means exactly one decision was found and it is this query's.
-	LogStatusOK LogStatus = ""
+	// A matching log corroborates the prediction. The loaded revision remains unknown.
+	LogStatusCorroborated LogStatus = "corroborated"
+	LogStatusUnverified   LogStatus = "unverified"
 	// LogStatusNoLines means nothing was logged: no rule matched, the answer
 	// was cached, or sing-box is not running at debug level.
 	LogStatusNoLines LogStatus = "no_lines"
-	// LogStatusAmbiguous means other DNS traffic shared the log window, so the
-	// decisions cannot all be attributed to this query.
+	// LogStatusAmbiguous covers concurrent lookups and multi-step decisions.
 	LogStatusAmbiguous LogStatus = "ambiguous"
 	// LogStatusReadError means the log could not be read at all.
 	LogStatusReadError LogStatus = "read_error"
 )
 
-// LogTailer supplies the log window used for exact attribution. It matches the
+// LogTailer supplies the log window for comparison. It matches the
 // service controller's TailLogs shape so the handler can pass it straight
 // through without the probe depending on the service package.
 type LogTailer func(lines int, afterCursor string) ([]string, string, error)
@@ -91,8 +91,10 @@ type Options struct {
 	// CompareServers runs the per-upstream comparison. It issues real queries
 	// to every reachable configured resolver, so it is opt-in.
 	CompareServers bool
-	// Tailer enables exact attribution from sing-box's debug log. Optional.
+	// Tailer supplies supporting evidence from sing-box's debug log. Optional.
 	Tailer LogTailer
+	// RevisionUnchanged rechecks the snapshot after the log window closes.
+	RevisionUnchanged func() bool
 	// RawDNS is the `dns` section exactly as it appears in the config file.
 	// The rule walk reads this rather than the decoded options, because the
 	// pinned schema rejects a section from a newer sing-box outright.
@@ -198,29 +200,38 @@ func RunStaged(cfg *option.Options, opts Options, onStage StageFunc) (*Result, e
 		return result, nil
 	}
 
-	// Snapshot the log before the query. Only lines that appear afterwards can
-	// belong to this probe — see collectLoggedMatches for why the tailer's
-	// cursor cannot be relied on for this.
+	client, clientErr := probeClient(cfg)
 	var before []string
-	if opts.Tailer != nil {
-		if lines, _, err := opts.Tailer(logWindowLines, ""); err == nil {
-			before = lines
-		}
+	var readErr error
+	if opts.Tailer != nil && clientErr == nil {
+		result.RunningVersion = client.runningVersion()
+		before, _, readErr = opts.Tailer(logWindowLines, "")
 	}
 
-	result.Live, result.LiveError = queryLive(cfg, domain, queryType)
+	if clientErr != nil {
+		result.LiveError = clientErr.Error()
+	} else {
+		live, queryErr := client.Query(domain, queryType)
+		if queryErr != nil {
+			result.LiveError = queryErr.Error()
+		} else {
+			result.Live = live
+		}
+	}
 	if err := report(StageLive); err != nil {
 		return result, nil
 	}
 
-	if opts.Tailer != nil {
-		result.LoggedMatches, result.LogStatus, result.LogError =
-			collectLoggedMatches(opts.Tailer, before, result.Attribution)
+	if readErr != nil {
+		result.LogStatus, result.LogError = LogStatusReadError, readErr.Error()
+	} else if opts.Tailer != nil && clientErr == nil {
+		result.collectLoggedMatches(opts, before)
 	}
 
+	// A log window cannot override the predicted server. A corroborated
+	// route has already been checked against this exact target.
 	if dns != nil {
-		result.ResolvedServer = DescribeServer(
-			dns.Servers, effectiveServerTag(result.LoggedMatches, result.Attribution))
+		result.ResolvedServer = DescribeServer(dns.Servers, result.Attribution.Server)
 	}
 	if err := report(StageLogged); err != nil {
 		return result, nil
@@ -237,78 +248,58 @@ func RunStaged(cfg *option.Options, opts Options, onStage StageFunc) (*Result, e
 	return result, nil
 }
 
-// queryLive asks sing-box for the authoritative answer.
-func queryLive(cfg *option.Options, domain, queryType string) (*LiveResult, string) {
+func probeClient(cfg *option.Options) (*ClashClient, error) {
 	if cfg == nil {
-		return nil, "no configuration loaded"
+		return nil, errors.New("no configuration loaded")
 	}
-
 	client, err := NewClashClient(cfg.Experimental)
-	if err != nil {
-		if errors.Is(err, ErrClashAPIDisabled) {
-			return nil, "sing-box cannot be queried: enable experimental.clash_api to see the live answer"
-		}
-		return nil, err.Error()
+	if errors.Is(err, ErrClashAPIDisabled) {
+		return nil, errors.New("sing-box cannot be queried: enable experimental.clash_api to see the live answer")
 	}
-
-	live, err := client.Query(domain, queryType)
-	if err != nil {
-		return nil, err.Error()
-	}
-	return live, ""
+	return client, err
 }
 
-// collectLoggedMatches extracts sing-box's own rule decisions for this query.
-//
-// The window is established by diffing the log against a snapshot taken before
-// the query, rather than by the tailer's cursor: only the systemd backend
-// implements `afterCursor`, so on the file and logread backends (macOS, and
-// every OpenWrt install) a cursor is silently ignored and the tailer returns
-// the same trailing lines every time. Relying on it meant a probe that matched
-// no rule inherited the previous probe's match and displayed it as confirmed.
-func collectLoggedMatches(
-	tailer LogTailer, before []string, attribution Attribution,
-) ([]LoggedMatch, LogStatus, string) {
+func (r *Result) collectLoggedMatches(opts Options, before []string) {
 	time.Sleep(logSettleDelay)
-
-	after, _, err := tailer(logWindowLines, "")
+	after, _, err := opts.Tailer(logWindowLines, "")
 	if err != nil {
-		return []LoggedMatch{}, LogStatusReadError, err.Error()
+		r.LogStatus, r.LogError = LogStatusReadError, err.Error()
+		return
 	}
-
-	matches := VerifyMatches(ParseMatchLines(NewLines(before, after)), attribution)
-	if len(matches) == 0 {
-		return []LoggedMatch{}, LogStatusNoLines, ""
+	lines, ok := newLogWindow(before, after)
+	if !ok {
+		r.LogStatus = LogStatusUnverified
+		return
 	}
-	if len(matches) > 1 {
-		// sing-box logs one match per query, so extra lines mean other DNS
-		// traffic landed in the same window. The Clash API queries on a
-		// background context, so the lines carry no ID to filter by.
-		return matches, LogStatusAmbiguous, ""
-	}
-	return matches, LogStatusOK, ""
+	r.assessLogs(lines, opts.RevisionUnchanged != nil && opts.RevisionUnchanged())
 }
 
-// NewLines returns the lines present in `after` but not yet in `before`.
-//
-// Logs only ever append, so the new lines are whatever follows the last line
-// the snapshot ended with. When that anchor cannot be found — the log rotated,
-// or the window scrolled past it — everything is treated as new, which is the
-// safe direction: an over-wide window is filtered further by the caller, while
-// a missed one would hide the very evidence being sought.
-func NewLines(before, after []string) []string {
+// File and syslog tails ignore cursors. Require a continuous old suffix at
+// the start of the new snapshot. A short tail cannot have scrolled. For a
+// full tail, reject repeated overlaps instead of choosing a convenient one.
+func newLogWindow(before, after []string) ([]string, bool) {
 	if len(before) == 0 {
-		return after
+		return nil, len(after) == 0
 	}
-
-	anchor := before[len(before)-1]
-	for i := len(after) - 1; i >= 0; i-- {
-		if after[i] == anchor {
-			return after[i+1:]
+	if len(after) < logWindowLines {
+		if len(after) < len(before) || !slices.Equal(before, after[:len(before)]) {
+			return nil, false
+		}
+		return after[len(before):], true
+	}
+	overlap := 0
+	for n := 1; n <= min(len(before), len(after)); n++ {
+		if slices.Equal(before[len(before)-n:], after[:n]) {
+			if overlap != 0 {
+				return nil, false
+			}
+			overlap = n
 		}
 	}
-
-	return after
+	if overlap == 0 {
+		return nil, false
+	}
+	return after[overlap:], true
 }
 
 // hasDisagreement reports whether two servers that both answered returned

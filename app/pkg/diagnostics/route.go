@@ -3,11 +3,11 @@ package diagnostics
 import (
 	"context"
 	"errors"
-	"github.com/SealinGp/sing-box-easy/app/pkg/fault"
 	"net/netip"
 
 	"github.com/SealinGp/sing-box-easy/app/pkg/diagnostics/dns"
 	"github.com/SealinGp/sing-box-easy/app/pkg/diagnostics/route"
+	"github.com/SealinGp/sing-box-easy/app/pkg/fault"
 )
 
 // RouteProbeRequest asks where a destination would be routed.
@@ -32,7 +32,7 @@ type RouteProbeRequest struct {
 // POST /route/probe
 func (h *Service) ProbeRoute(ctx context.Context, req RouteProbeRequest) (any, error) {
 
-	cfg, err := h.configManager.GetConfigSubset("route", "outbounds", "endpoints")
+	cfg, err := h.probeConfig()
 	if err != nil {
 		return nil, fault.New(fault.Configuration, err.Error())
 	}
@@ -41,7 +41,7 @@ func (h *Service) ProbeRoute(ctx context.Context, req RouteProbeRequest) (any, e
 	// fallback: on a host whose sing-box is newer than the pinned library,
 	// every remote rule set is otherwise undecidable, and a rule-set-driven
 	// config is then almost entirely unexplained.
-	sets := h.ruleSetLoader()
+	sets := h.ruleSetLoader(&cfg.options)
 	defer sets.Close()
 
 	options := route.Options{
@@ -57,15 +57,15 @@ func (h *Service) ProbeRoute(ctx context.Context, req RouteProbeRequest) (any, e
 	// Both extras come from the running instance and both are optional: a
 	// stopped sing-box degrades the prediction rather than failing it, which
 	// is the case the offline walk exists for in the first place.
-	clash, clashErr := h.readClashAPISettings()
-	if client, clientErr := dns.NewClashClientFromValues(clash.ExternalController, clash.Secret); clashErr == nil && clientErr == nil {
+	clash := cfg.options.Experimental.ClashAPI
+	if client, clientErr := dns.NewClashClientFromValues(clash.ExternalController, clash.Secret); clientErr == nil {
 		options.Resolve = clashResolver(client)
 		if mode, modeErr := client.Mode(); modeErr == nil {
 			options.ClashMode = mode
 		}
 	}
 
-	result, runErr := route.Run(&cfg.Options, options)
+	result, runErr := route.Run(&cfg.options, options)
 	if runErr != nil {
 		// Only invalid input reaches here; everything else degrades into the
 		// result, where the user can see it.

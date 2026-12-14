@@ -62,6 +62,7 @@ export default {
         'Hijack DNS takes no options \u2014 it redirects the connection to sing-box\u2019s own DNS.',
     },
     errors: {
+      delayPrecision: 'Re-enter the fallback delay. The saved number cannot be converted exactly.',
       outboundRequired: 'A route action needs an outbound to route to.',
       outboundUnknown: 'No outbound with that tag exists.',
       directRemoved:

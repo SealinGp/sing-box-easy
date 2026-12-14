@@ -53,11 +53,7 @@ type RuleEvaluation struct {
 	RuleSets []RuleSetStatus `json:"rule_sets,omitempty"`
 	// Terminal reports whether a match on this rule ENDS the walk.
 	//
-	// Not decoration, and not derivable from the action name: sing-box's
-	// matchDNS switch returns only for route, reject and predefined, so
-	// `evaluate` and `route-options` match and hand over. A ladder that showed
-	// every match as the decision would name the wrong server on any config
-	// using them — which, on 1.14, is most of them.
+	// evaluate continues, while respond ends the walk with an earlier result.
 	Terminal bool `json:"terminal"`
 	// Effect describes what a non-terminal match changed for the rules below.
 	Effect string `json:"effect,omitempty"`
@@ -104,7 +100,7 @@ type Query struct {
 // Attribution is the reconstructed routing decision for a domain.
 type Attribution struct {
 	Rules []RuleEvaluation `json:"rules"`
-	// MatchedIndex is the first matching rule, or -1 when the query falls
+	// MatchedIndex is the first terminal match, or -1 when the query falls
 	// through to dns.final.
 	MatchedIndex int `json:"matched_index"`
 	// Server is the DNS server tag the query is predicted to use, and
@@ -251,6 +247,9 @@ func evaluateRawRule(
 // default rules test their own conditions.
 func matchRawRule(rule rawDNSRule, query Query) (MatchState, []RuleSetStatus) {
 	if rule.Type == "logical" {
+		if len(rule.Undecidable) > 0 {
+			return MatchStateUnevaluated, nil
+		}
 		return matchLogicalRule(rule, query)
 	}
 	return matchDefaultRule(rule, query)

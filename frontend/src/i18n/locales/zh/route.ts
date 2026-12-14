@@ -59,6 +59,7 @@ export default {
         'Hijack DNS \u6ca1\u6709\u9009\u9879 \u2014\u2014 \u5b83\u5c06\u8fde\u63a5\u91cd\u5b9a\u5411\u5230 sing-box \u81ea\u5df1\u7684 DNS\u3002',
     },
     errors: {
+      delayPrecision: '已保存的数值无法精确转换，请重新输入回退延迟。',
       outboundRequired: 'route \u52a8\u4f5c\u5fc5\u987b\u6307\u5b9a\u4e00\u4e2a\u51fa\u7ad9\u3002',
       outboundUnknown: '该出站标签不存在。',
       directRemoved: '当前内核已移除 direct 路由动作。请选择「路由」和一个直连出站。',

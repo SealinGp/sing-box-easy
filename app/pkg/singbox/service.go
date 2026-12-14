@@ -2,6 +2,7 @@ package singbox
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"path/filepath"
@@ -262,9 +263,12 @@ func (c *Controller) FollowLogs(ctx context.Context) (<-chan FollowEvent, error)
 // logOutputPath returns the configured sing-box log.output file path, or ""
 // when logging goes to stdout (no file to tail).
 func (c *Controller) logOutputPath() string {
-	cfg, err := c.configManager.GetRuntimeConfig()
-	if err != nil || cfg.Log == nil {
+	raw, ok, err := c.configManager.GetConfigSection("log")
+	var log struct {
+		Output string `json:"output"`
+	}
+	if err != nil || !ok || json.Unmarshal(raw, &log) != nil {
 		return ""
 	}
-	return strings.TrimSpace(cfg.Log.Output)
+	return strings.TrimSpace(log.Output)
 }

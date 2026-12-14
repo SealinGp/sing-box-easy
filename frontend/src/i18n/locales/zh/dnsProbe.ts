@@ -1,7 +1,7 @@
 // DNS 路由检查器：查询结果与规则流程图。
 export default {
   title: 'DNS 查询',
-  desc: '按 sing-box 的实际逻辑解析域名，并显示命中的规则。',
+  desc: '对照实时解析结果和已保存配置推测的命中规则。',
   openDiagnostics: '诊断',
   domain: '域名',
   type: '类型',
@@ -19,9 +19,7 @@ export default {
   ruleNumber: '规则 #{index}',
   noRuleMatched: '没有规则命中——查询将落到 dns.final。',
   noConditions: '（无条件）',
-  confirmedBySingBox: '已由 sing-box 确认',
-  inexact:
-    '此为推测结果。有 {count} 条更靠前的规则无法在此评估，其中任意一条都可能先命中——开启 debug 日志可获得确切结果。',
+  inexact: '此为推测结果。有 {count} 条更靠前的规则无法在此评估，其中任意一条都可能先命中。',
   cannotEvaluate: '需要运行时状态：{fields}',
   skip: {
     detour: '仅可通过 detour {detail} 访问',
@@ -30,7 +28,8 @@ export default {
   log: {
     no_lines:
       'sing-box 未记录此次查询的规则判定——可能没有规则命中、结果来自缓存，或 log.level 不是 debug。',
-    ambiguous: '同一时刻还有其他 DNS 活动被记录，下方的判定未必都属于本次查询。',
+    ambiguous: '日志中有多条 DNS 事件，可能是同一次查询的多个步骤，也可能来自其他查询。',
+    unverified: '无法可靠地将日志与本次查询及配置关联。',
     readError: '无法读取 sing-box 日志：{error}',
   },
   continued: '命中后继续匹配',

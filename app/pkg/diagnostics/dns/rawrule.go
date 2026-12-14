@@ -131,7 +131,7 @@ func decodeRawDNSRule(raw json.RawMessage) rawDNSRule {
 	rule := rawDNSRule{}
 
 	var fields map[string]json.RawMessage
-	if json.Unmarshal(raw, &fields) != nil {
+	if json.Unmarshal(raw, &fields) != nil || fields == nil {
 		rule.Undecidable = []string{"(unreadable rule)"}
 		return rule
 	}
@@ -175,13 +175,19 @@ func decodeRawDNSRule(raw json.RawMessage) rawDNSRule {
 		}
 	}
 
-	sortStrings(rule.Undecidable)
 	if rule.Type == "" {
 		rule.Type = "default"
 	}
 	if rule.Action == "" {
 		rule.Action = dnsActionRoute
 	}
+	if rule.Type != "default" && rule.Type != "logical" {
+		rule.Undecidable = append(rule.Undecidable, "type")
+	}
+	if rule.Action != dnsActionRoute && !terminalDNSActions[rule.Action] && !continuingDNSActions[rule.Action] {
+		rule.Undecidable = append(rule.Undecidable, "action")
+	}
+	sortStrings(rule.Undecidable)
 	return rule
 }
 

@@ -3,7 +3,7 @@ import ProxyLink from '../../../shared/ui/ProxyLink.vue'
 /**
  * Flow diagram of the current DNS routing logic.
  *
- * sing-box evaluates `dns.rules` top-down and stops at the first match, so the
+ * sing-box evaluates `dns.rules` top-down and stops at a terminal match, so the
  * configuration is a decision ladder rather than an arbitrary graph. Rendering
  * it as a ladder — query enters at the top, falls through each rung, exits into
  * `dns.final` — matches the runtime semantics exactly and needs no graph
@@ -29,7 +29,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import RuleLadder from './RuleLadder.vue'
 import { markUnreached, type LadderRung } from '../ruleLadder'
-import type { DnsProbeResult } from '../dnsprobe'
+import { dnsDecision, type DnsProbeResult } from '../dnsprobe'
 
 const props = defineProps<{
   /** The `dns` section of the sing-box config. */
@@ -137,25 +137,8 @@ const servers = computed<Record<string, any>[]>(() => props.dns?.servers ?? [])
 const finalServer = computed<string>(() => props.dns?.final ?? '')
 const finalStrategy = computed<string>(() => props.dns?.strategy ?? '')
 
-/**
- * Which rung handled the query.
- *
- * sing-box's OWN logged decision wins over the offline reconstruction — it is
- * the only source here that observed the lookup rather than predicting it.
- */
-const matchedIndex = computed(() => {
-  const probe = props.probe
-  if (!probe) return -1
-  const logged = probe.logged_matches?.[probe.logged_matches.length - 1]
-  if (logged && logged.config_index >= 0) return logged.config_index
-  return probe.attribution?.matched_index ?? -1
-})
-
-const highlightIsConfirmed = computed(() => {
-  const logged = props.probe?.logged_matches ?? []
-  const last = logged[logged.length - 1]
-  return Boolean(last && last.config_index >= 0)
-})
+const decision = computed(() => dnsDecision(props.probe))
+const matchedIndex = computed(() => decision.value.index)
 
 /** Tag → server, so a rung can show what it routes to. */
 const serverByTag = computed(() => {
@@ -177,7 +160,8 @@ const describeServer = (tag: string) => {
 
 /** "route(local)" / "reject" — what the rung does, in one token. */
 const outcomeOf = (action: string, server: string, strategy: string) => {
-  const head = action === 'route' && server ? `${action}(${server})` : action
+  const head =
+    (action === 'route' || action === 'evaluate') && server ? `${action}(${server})` : action
   return strategy ? `${head} · ${strategy}` : head
 }
 
@@ -255,19 +239,16 @@ const finalHighlighted = computed(() => Boolean(props.probe) && matchedIndex.val
         <span class="text-xs text-gray-500 dark:text-gray-400">
           {{ $t('dnsFlow.entersRules') }}
         </span>
-        <!-- Whether the highlighted rung is sing-box's own record or our
-             reconstruction. The distinction is the whole reason the probe reads
-             the log at all, so it is not buried in a tooltip. -->
         <span
           v-if="probe && matchedIndex >= 0"
           class="ml-auto px-2 py-0.5 rounded-pill text-[10px] font-semibold"
           :class="
-            highlightIsConfirmed
+            decision.corroborated
               ? 'bg-emerald-600 text-white'
               : 'bg-amber-400/25 text-amber-800 dark:text-amber-300'
           "
         >
-          {{ highlightIsConfirmed ? $t('dnsFlow.matched') : $t('dnsFlow.predicted') }}
+          {{ decision.corroborated ? $t('dnsFlow.corroborated') : $t('dnsFlow.predicted') }}
         </span>
       </div>
 

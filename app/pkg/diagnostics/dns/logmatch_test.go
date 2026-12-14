@@ -21,7 +21,7 @@ func TestDecodeLoggedIndex(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		if got := decodeLoggedIndex(c.logged); got != c.want {
+		if got := legacyIndex.decode(c.logged); got != c.want {
 			t.Errorf("decodeLoggedIndex(%d) = %d, want %d", c.logged, got, c.want)
 		}
 	}
@@ -39,7 +39,7 @@ func TestParseMatchLines(t *testing.T) {
 		"+0800 2026-08-14 14:47:33 \x1b[37mINFO\x1b[0m unrelated line",
 	}
 
-	got := ParseMatchLines(lines)
+	got := ParseMatchLines(lines, "1.13.11")
 
 	if len(got) != 2 {
 		t.Fatalf("got %d matches, want 2: %+v", len(got), got)
@@ -60,7 +60,7 @@ func TestParseMatchLines(t *testing.T) {
 
 // sing-box omits the description for rules with no printable conditions.
 func TestParseMatchLinesWithoutDescription(t *testing.T) {
-	got := ParseMatchLines([]string{"DEBUG dns: match[5] => route(dns_router)"})
+	got := ParseMatchLines([]string{"DEBUG dns: match[5] => route(dns_router)"}, "1.13.11")
 
 	if len(got) != 1 {
 		t.Fatalf("got %d matches, want 1", len(got))
@@ -74,40 +74,6 @@ func TestParseMatchLinesWithoutDescription(t *testing.T) {
 	if got[0].Action != "route(dns_router)" {
 		t.Errorf("Action = %q", got[0].Action)
 	}
-}
-
-func TestVerifyMatches(t *testing.T) {
-	attribution := Attribution{Rules: []RuleEvaluation{
-		{Index: 0, Summary: "domain=a.example.com"},
-		{Index: 1, Summary: "domain_suffix=b.example.com"},
-	}}
-
-	t.Run("agreeing decode is verified", func(t *testing.T) {
-		got := VerifyMatches([]LoggedMatch{
-			{LoggedIndex: 1, ConfigIndex: 0, Description: "domain=a.example.com"},
-		}, attribution)
-		if !got[0].Verified {
-			t.Error("Verified = false, want true")
-		}
-	})
-
-	t.Run("disagreeing decode stays unverified", func(t *testing.T) {
-		got := VerifyMatches([]LoggedMatch{
-			{LoggedIndex: 1, ConfigIndex: 0, Description: "rule_set=geosite-cn"},
-		}, attribution)
-		if got[0].Verified {
-			t.Error("Verified = true, want false — description names a different condition")
-		}
-	})
-
-	t.Run("out of range index is discarded", func(t *testing.T) {
-		got := VerifyMatches([]LoggedMatch{
-			{LoggedIndex: 99, ConfigIndex: 49, Description: "domain=x"},
-		}, attribution)
-		if got[0].ConfigIndex != -1 {
-			t.Errorf("ConfigIndex = %d, want -1", got[0].ConfigIndex)
-		}
-	})
 }
 
 func TestHasDisagreement(t *testing.T) {
@@ -191,106 +157,27 @@ func TestControllerURL(t *testing.T) {
 	}
 }
 
-// The log window is established by diffing snapshots, because only the systemd
-// backend honours the tailer's cursor. Without this, a probe that matched no
-// rule inherited the previous probe's decision and displayed it as confirmed.
-func TestNewLines(t *testing.T) {
-	cases := []struct {
-		name   string
-		before []string
-		after  []string
-		want   []string
+func TestNewLogWindow(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		before, after []string
+		ok            bool
+		count         int
 	}{
-		{
-			name:   "appended lines only",
-			before: []string{"a", "b"},
-			after:  []string{"a", "b", "c", "d"},
-			want:   []string{"c", "d"},
-		},
-		{
-			name:   "nothing appended",
-			before: []string{"a", "b"},
-			after:  []string{"a", "b"},
-			want:   []string{},
-		},
-		{
-			name:   "window scrolled past the anchor",
-			before: []string{"a", "b"},
-			after:  []string{"c", "d"},
-			want:   []string{"c", "d"},
-		},
-		{
-			name:   "empty snapshot means everything is new",
-			before: []string{},
-			after:  []string{"a", "b"},
-			want:   []string{"a", "b"},
-		},
-		{
-			name:   "repeated anchor uses the last occurrence",
-			before: []string{"x", "dup"},
-			after:  []string{"dup", "y", "dup", "z"},
-			want:   []string{"z"},
-		},
-	}
-
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			got := NewLines(c.before, c.after)
-			if len(got) != len(c.want) {
-				t.Fatalf("NewLines() = %v, want %v", got, c.want)
-			}
-			for i := range got {
-				if got[i] != c.want[i] {
-					t.Errorf("NewLines()[%d] = %q, want %q", i, got[i], c.want[i])
-				}
+		{"appended", []string{"a", "b"}, []string{"a", "b", "c", "d"}, true, 2},
+		{"unchanged", []string{"a", "b"}, []string{"a", "b"}, true, 0},
+		{"rotated", []string{"a", "b"}, []string{"c", "d"}, false, 0},
+		{"empty", nil, nil, true, 0},
+		{"no baseline", nil, []string{"a", "b"}, false, 0},
+		{"repeated anchor", []string{"x", "dup"}, []string{"dup", "y", "dup", "z"}, false, 0},
+		{"sliding window", []string{"x", "y", "z"}, append([]string{"y", "z"}, make([]string, logWindowLines-2)...), true, logWindowLines - 2},
+		{"ambiguous overlap", []string{"x", "y", "y"}, append([]string{"y", "y"}, make([]string, logWindowLines-2)...), false, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, ok := newLogWindow(tc.before, tc.after)
+			if ok != tc.ok || len(got) != tc.count {
+				t.Fatalf("window %v, %d lines", ok, len(got))
 			}
 		})
 	}
-}
-
-func TestRouteActionServerTag(t *testing.T) {
-	cases := []struct {
-		action string
-		want   string
-	}{
-		{"route(dns_router)", "dns_router"},
-		{"route(dns_google)", "dns_google"},
-		// A predefined or reject action never reaches a server.
-		{"predefined(NOERROR,a.com. 300 IN A 1.2.3.4)", ""},
-		{"reject(default)", ""},
-		{"", ""},
-		{"route-options(...)", ""},
-	}
-
-	for _, c := range cases {
-		if got := routeActionServerTag(c.action); got != c.want {
-			t.Errorf("routeActionServerTag(%q) = %q, want %q", c.action, got, c.want)
-		}
-	}
-}
-
-// sing-box's logged decision is authoritative, so it must win over the offline
-// reconstruction — which may have predicted an entirely different rule.
-func TestEffectiveServerTag(t *testing.T) {
-	attribution := Attribution{Server: "dns_predicted"}
-
-	t.Run("logged route wins over prediction", func(t *testing.T) {
-		got := effectiveServerTag([]LoggedMatch{{Action: "route(dns_logged)"}}, attribution)
-		if got != "dns_logged" {
-			t.Errorf("got %q, want dns_logged", got)
-		}
-	})
-
-	t.Run("logged predefined means no server", func(t *testing.T) {
-		got := effectiveServerTag([]LoggedMatch{{Action: "predefined(NOERROR)"}}, attribution)
-		if got != "" {
-			t.Errorf("got %q, want empty — a predefined answer reaches no server", got)
-		}
-	})
-
-	t.Run("falls back to the prediction", func(t *testing.T) {
-		if got := effectiveServerTag(nil, attribution); got != "dns_predicted" {
-			t.Errorf("got %q, want dns_predicted", got)
-		}
-	})
 }

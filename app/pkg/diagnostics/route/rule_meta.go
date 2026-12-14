@@ -10,6 +10,27 @@ import (
 	"github.com/sagernet/sing-box/option"
 )
 
+// UnsupportedRule preserves a slot that cannot be decoded without losing
+// conditions. It must never be evaluated as an empty default rule.
+func UnsupportedRule() option.Rule {
+	return option.Rule{Type: "unsupported"}
+}
+
+func describeRule(index int, rule option.Rule) RuleEvaluation {
+	if rule.Type != "" && rule.Type != C.RuleTypeLogical && rule.Type != C.RuleTypeDefault {
+		return RuleEvaluation{Index: index, Type: rule.Type, Summary: "(unsupported)", Action: "unknown"}
+	}
+	action := actionName(rule)
+	return RuleEvaluation{
+		Index:    index,
+		Type:     ruleType(rule),
+		Summary:  summarize(rule),
+		Action:   action,
+		Outcome:  actionOutcome(ruleAction(rule)),
+		Terminal: isTerminal(action),
+	}
+}
+
 // actionName reports a rule's action, defaulting to "route" — what sing-box
 // assumes when the field is omitted. The panel deliberately does not write that
 // default back into the config, so it has to be applied on every read.

@@ -101,32 +101,3 @@ func DescribeServer(servers []option.DNSServerOptions, tag string) *ServerDetail
 
 	return &ServerDetail{Tag: tag, Found: false}
 }
-
-// routeActionServerTag extracts the server tag from a logged action such as
-// "route(dns_router)".
-//
-// sing-box's own decision line is authoritative, so when it is available its
-// server wins over the offline reconstruction — which may have predicted a
-// different rule entirely.
-func routeActionServerTag(action string) string {
-	const prefix = "route("
-	if !strings.HasPrefix(action, prefix) || !strings.HasSuffix(action, ")") {
-		return ""
-	}
-	return strings.TrimSpace(action[len(prefix) : len(action)-1])
-}
-
-// effectiveServerTag reports which server the query actually used, preferring
-// sing-box's logged decision over the reconstruction.
-func effectiveServerTag(matches []LoggedMatch, attribution Attribution) string {
-	if len(matches) > 0 {
-		if tag := routeActionServerTag(matches[len(matches)-1].Action); tag != "" {
-			return tag
-		}
-		// A non-route action (predefined, reject) reaches no server at all.
-		if matches[len(matches)-1].Action != "" {
-			return ""
-		}
-	}
-	return attribution.Server
-}
