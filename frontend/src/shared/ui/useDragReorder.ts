@@ -121,6 +121,7 @@ export function useDragReorder<T>(
 
   /** Enters reorder mode, baselining the session against what is on screen. */
   function start() {
+    if (saving.value) return
     enabled.value = true
     sessionOrder.value = items.value.map((_, i) => i)
     snapshot.value = { items: [...items.value], keys: [...keys.value] }
@@ -134,11 +135,20 @@ export function useDragReorder<T>(
    * away would only be confusing.
    */
   async function save() {
+    if (saving.value) return
     const order = sessionOrder.value
+    // Synchronous observers must never see editing unlocked between the two phases.
+    if (order && !isIdentity(order)) saving.value = true
     enabled.value = false
     clearSession()
-    if (!order || isIdentity(order)) return
-    await send(order)
+    if (!order || !saving.value) return
+    try {
+      await persist(order)
+    } catch {
+      // The caller reports the failure and restores the persisted rows.
+    } finally {
+      saving.value = false
+    }
   }
 
   /** Leaves reorder mode, restoring the list as it was on entry. */
@@ -284,18 +294,6 @@ export function useDragReorder<T>(
     const target = index + delta
     if (target < 0 || target >= items.value.length) return
     moveInView(index, target)
-  }
-
-  async function send(order: number[]) {
-    saving.value = true
-    try {
-      await persist(order)
-    } catch {
-      // `persist` owns the reporting — and the refetch that puts the rows back
-      // in step with the config. Nothing useful to add here.
-    } finally {
-      saving.value = false
-    }
   }
 
   /**

@@ -3,6 +3,8 @@ export interface EditorRecord {
   title: string
   detail?: string
   type?: string
+  // Kept in memory only. Indexed API addresses can move after a deletion.
+  draftKey?: string
   source: unknown
   select: () => void
 }
@@ -19,7 +21,10 @@ export function taggedRecords<T extends { tag: string }>(
     return {
       id: item.tag,
       title: label?.(item.tag) || item.tag,
-      detail: typeof address === 'string' ? address + (port ? ':' + port : '') : item.tag,
+      detail:
+        typeof address === 'string'
+          ? String(protect('', address)) + (port ? ':' + port : '')
+          : item.tag,
       type: String(record.type ?? ''),
       source: item,
       select: () => select(item),
@@ -35,11 +40,26 @@ export function ruleRecords<T extends object>(
   outcome: (rule: T) => string,
   edit: (index: number, rule: T) => void,
 ): EditorRecord[] {
-  return rows.flatMap(({ index, end, owner }) => {
+  const records: EditorRecord[] = []
+  const bySource = new Map<string, EditorRecord[]>()
+  for (const { index, end, owner } of rows) {
     const rule = rules[index]
-    if (!rule || owner || end !== index + 1) return []
-    return [ruleRecord(rule, index, outcome(rule), () => edit(index, rule))]
-  })
+    if (!rule || owner || end !== index + 1) continue
+    const record = ruleRecord(rule, index, outcome(rule), () => edit(index, rule))
+    records.push(record)
+    const body = JSON.stringify(rule)
+    const matches = bySource.get(body)
+    if (matches) matches.push(record)
+    else bySource.set(body, [record])
+  }
+  // Identical rules have no persistent ID. If their count changes, never
+  // silently apply a removed occurrence's draft to one of its siblings.
+  for (const [body, matches] of bySource) {
+    matches.forEach((record, index) => {
+      record.draftKey = matches.length + ':' + index + ':' + body
+    })
+  }
+  return records
 }
 
 function ruleRecord<T extends object>(
@@ -83,8 +103,14 @@ function protect(key: string, value: unknown): unknown {
     )
   )
     return '••••••'
-  if (typeof value === 'string' && (/:\/\//.test(value) || value.includes('PRIVATE KEY')))
-    return '••••••'
+  if (typeof value === 'string') {
+    // Hysteria v1 uses the string itself as a password. Hysteria2 stores an
+    // object whose non-secret fields (such as the type) can still be shown.
+    if (key === 'obfs' || value.includes('PRIVATE KEY')) return '••••••'
+    // A request target need not have a scheme. Mask the whole value instead
+    // of guessing which query parameter names the provider uses for secrets.
+    if (/:\/\/|[?#]|%(?:3f|23)|;[^/]*=/i.test(value)) return '••••••'
+  }
   if (Array.isArray(value)) return value.map((item) => protect('', item))
   if (typeof value === 'object')
     return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, protect(k, v)]))

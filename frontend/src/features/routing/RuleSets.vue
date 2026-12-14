@@ -4,7 +4,7 @@ import { taggedRecords } from '../../shared/ui/editor/records'
 
 import RemoteClientEditor from './internal/RemoteClientEditor.vue'
 import ProxyLink from '../../shared/ui/ProxyLink.vue'
-import { computed, useId } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import LocalRuleFileEditor from './rulesets/LocalRuleFileEditor.vue'
 import FieldHelp from '../../shared/ui/FieldHelp.vue'
 import ModulePresets from '../../shared/config/forms/ModulePresets.vue'
@@ -14,6 +14,7 @@ import Input from '../../shared/ui/Input.vue'
 import { Select } from '../../shared/ui/volt'
 import Button from '../../shared/ui/Button.vue'
 import { FILTER_THRESHOLD } from '../../shared/ui/selectFilter'
+import { projectRuleSet, type RuleSetSession } from './internal/ruleSetSession'
 import { useRuleSetEditor } from './internal/useRuleSetEditor'
 import type { RuleSet } from '../../shared/config/routeConfig'
 
@@ -57,6 +58,24 @@ const {
   handleDeleteRuleSet,
   isFocused,
 } = useRuleSetEditor(props.rename)
+const client = ref<RuleSetSession['client']>({})
+watch(
+  [dialogVisible, () => editingRuleSet.value?.original.tag],
+  () => {
+    client.value = {}
+  },
+  { flush: 'sync' },
+)
+const session = computed<RuleSetSession>({
+  get: () => ({ rule: currentDraft.value, client: client.value }),
+  set(value) {
+    currentDraft.value = value.rule
+    client.value = value.client
+  },
+})
+function project(value: RuleSetSession) {
+  return projectRuleSet(value, editingRuleSet.value?.original, client.value.initial)
+}
 // Legacy sets with a non-string tag can only be edited through raw configuration.
 const editorItems = computed(() =>
   taggedRecords(
@@ -120,7 +139,9 @@ function addNew() {
     <!-- Add/Edit Rule Set Dialog -->
     <SplitEditor
       v-model:visible="dialogVisible"
-      v-model:draft="currentDraft"
+      v-model:draft="session"
+      :project="project"
+      :nested-dirty="!!client.creating"
       :items="editorItems"
       :active-id="editingRuleSet?.original.tag"
       :create="addNew"
@@ -197,7 +218,7 @@ function addNew() {
             <RemoteClientEditor
               v-if="modern && dialogVisible"
               v-show="currentRuleSetType === 'remote'"
-              :draft="currentDraft"
+              :session="session"
               :original="editingRuleSet?.original"
               @blocked="clientBlocked = $event"
               @busy="clientBusy = $event"

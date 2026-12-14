@@ -54,10 +54,10 @@ const {
   fetchRouteRules,
 } = useRoutingRules()
 const { rowsFor, ready: ownersReady, error: ownersError, refreshOwners } = props.ownership
-const rows = computed(() => rowsFor(rules.value, 'route'))
+const rows = computed(() => rowsFor(reorder.rows.value, 'route'))
 const { t } = useI18n()
 const { query, results } = useListSearch(
-  () => rules.value,
+  () => reorder.rows.value,
   (rule, index) => [
     rule,
     rows.value[index]?.owner?.name,
@@ -68,7 +68,7 @@ const { query, results } = useListSearch(
 const editorItems = computed(() =>
   ruleRecords(
     rules.value,
-    ownersReady.value ? rows.value : [],
+    rowsFor(rules.value, 'route'),
     (rule) => routeRuleOutcome(rule, t),
     startEditRule,
   ),
@@ -84,6 +84,7 @@ const editorItems = computed(() =>
         </h3>
         <div class="flex flex-wrap items-center gap-2">
           <ModulePresets
+            v-if="!reorder.locked.value"
             :load-editor="loadPresetEditor"
             kind="routes"
             @applied="fetchRouteRules"
@@ -92,7 +93,7 @@ const editorItems = computed(() =>
                row's edit/delete cluster for a drag handle, and nothing is
                written until Save — a five-row cleanup is one config write, not
                five. -->
-          <template v-if="reorder.enabled.value">
+          <template v-if="reorder.locked.value">
             <button
               @click="reorder.cancel()"
               :disabled="reorder.saving.value"
@@ -125,6 +126,7 @@ const editorItems = computed(() =>
           </button>
 
           <button
+            v-if="!reorder.locked.value"
             @click="openAddDialog"
             class="px-3 py-1.5 text-sm font-medium bg-primary-600 text-white rounded-control hover:bg-primary-700 transition-colors"
           >
@@ -134,7 +136,7 @@ const editorItems = computed(() =>
       </div>
 
       <p
-        v-if="reorder.enabled.value"
+        v-if="reorder.locked.value"
         class="mb-3 text-xs text-gray-500 dark:text-gray-400"
       >
         {{ $t('route.rules.reorder.hint') }}
@@ -169,10 +171,11 @@ const editorItems = computed(() =>
       </p>
       <div
         v-if="ownersReady"
+        :inert="reorder.saving.value"
         class="rule-list-region"
       >
         <ListSearch
-          v-if="!reorder.enabled.value"
+          v-if="!reorder.locked.value"
           v-model="query"
           :label="$t('managed.search.routes')"
         />
@@ -195,7 +198,7 @@ const editorItems = computed(() =>
             :rule="rule"
             :owner="rows[index]?.owner"
             :index="index"
-            :reorderable="reorder.enabled.value"
+            :reorderable="reorder.locked.value"
             :row-attrs="reorder.rowAttrs(index)"
             :handle-attrs="reorder.handleAttrs(index)"
             @edit="startEditRule"
@@ -209,7 +212,7 @@ const editorItems = computed(() =>
     <SplitEditor
       v-model:visible="dialogVisible"
       v-model:draft="activeRule"
-      :items="editorItems"
+      :items="ownersReady && !reorder.locked.value ? editorItems : undefined"
       :active-id="editingRule ? String(editingRule.index) : undefined"
       :create="openAddDialog"
       :busy="submitting"

@@ -38,6 +38,8 @@ const props = defineProps<{
   busy?: boolean
   invalid?: boolean
   preview?: unknown
+  project?: (value: T) => object
+  nestedDirty?: boolean
   error?: string
 }>()
 const emit = defineEmits<{ 'update:visible': [boolean]; reset: [] }>()
@@ -51,7 +53,7 @@ const findTrigger = useOverlayAnchor()
 const issues = reactive(new Set<symbol>())
 provide(editorIssuesKey, issues)
 const invalid = computed(() => !!props.invalid || issues.size > 0)
-const { current, generation, dirty, changes, pending, marked, remember, reset, stale } =
+const { current, generation, dirty, changes, pending, marked, remember, reset, stale, preview } =
   useEditorSessions(props, draft)
 useWorkspaceDirty(() => pending.value || (props.visible && invalid.value))
 const { panel, shade, present, compact } = useEditorMotion(computed(() => props.visible))
@@ -60,7 +62,7 @@ const body = ref<HTMLElement>()
 const title = ref<HTMLElement>()
 const views = ['form', 'changes', 'json'] as const
 const view = ref<(typeof views)[number]>('form')
-const json = computed(() => previewJSON(props.preview ?? draft.value))
+const json = computed(() => previewJSON(props.preview ?? preview.value))
 const copied = ref('')
 const locked = computed(() => !!props.busy || invalid.value)
 let trigger: HTMLElement | null = null

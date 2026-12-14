@@ -11,7 +11,7 @@ import IconButton from '../../shared/ui/IconButton.vue'
 import Button from '../../shared/ui/Button.vue'
 import Card from '../../shared/ui/Card.vue'
 import { computed, ref, watch, onMounted } from 'vue'
-import { useDragReorder } from '../../shared/ui/useDragReorder'
+import { useRuleReorder } from '../../shared/config/rules/useRuleReorder'
 import RuleListHeader from '../../shared/config/rules/RuleListHeader.vue'
 import List from '../../shared/ui/List.vue'
 import DNSRuleItem from './internal/DNSRuleItem.vue'
@@ -77,25 +77,16 @@ watch(showParallelModal, () => {
   saveError.value = ''
 })
 const sourceRows = computed(() => rowsFor(dnsRules.value, 'dns'))
-const rows = ref<RuleRow[]>([])
-const reorder = useDragReorder(rows, async (order) => {
+const reorder = useRuleReorder(sourceRows, async (order) => {
   const indices = order.flatMap((position) => {
     const row = sourceRows.value[position]!
     return Array.from({ length: row.end - row.index }, (_, i) => row.index + i)
   })
   await persistOrder(indices)
 })
-watch(
-  sourceRows,
-  (next) => {
-    rows.value = next
-    reorder.syncKeys(next.length)
-  },
-  { immediate: true },
-)
 const { t } = useI18n()
 const { query, results } = useListSearch(
-  () => rows.value,
+  () => reorder.rows.value,
   (row) => [
     dnsRules.value.slice(row.index, row.end),
     row.owner?.name,
@@ -108,7 +99,7 @@ const { query, results } = useListSearch(
 const editorItems = computed(() =>
   ruleRecords(
     dnsRules.value,
-    ownersReady.value ? sourceRows.value : [],
+    sourceRows.value,
     (rule) => dnsRuleOutcome(rule, t),
     openEditRuleModal,
   ),
@@ -125,7 +116,7 @@ const editorItems = computed(() =>
            column for a drag handle and hides edit/delete, and nothing is
            written until Save — a five-row cleanup is one config write, not
            five. -->
-          <template v-if="reorder.enabled.value">
+          <template v-if="reorder.locked.value">
             <Button
               @click="reorder.cancel()"
               variant="secondary"
@@ -157,7 +148,7 @@ const editorItems = computed(() =>
           <!-- Only with a core that has evaluate/respond: on an older one this
            would build a config that fails `sing-box check`. -->
           <Button
-            v-if="canBuildParallelGroup && !reorder.enabled.value"
+            v-if="canBuildParallelGroup && !reorder.locked.value"
             @click="showParallelModal = true"
             variant="secondary"
           >
@@ -166,6 +157,7 @@ const editorItems = computed(() =>
           </Button>
 
           <Button
+            v-if="!reorder.locked.value"
             @click="openAddRuleModal"
             variant="primary"
           >
@@ -176,7 +168,7 @@ const editorItems = computed(() =>
       </header>
 
       <p
-        v-if="reorder.enabled.value"
+        v-if="reorder.locked.value"
         class="mb-2 text-xs text-gray-500 dark:text-gray-400"
       >
         {{ $t('dns.rules.reorder.hint') }}
@@ -203,10 +195,11 @@ const editorItems = computed(() =>
       </p>
       <div
         v-if="ownersReady"
+        :inert="reorder.saving.value"
         class="rule-list-region [--rule-actions-width:6.5rem]"
       >
         <ListSearch
-          v-if="!reorder.enabled.value"
+          v-if="!reorder.locked.value"
           v-model="query"
           :label="$t('managed.search.dns')"
         />
@@ -219,7 +212,7 @@ const editorItems = computed(() =>
           <template #empty>
             <p class="mb-3">{{ $t(query.trim() ? 'common.noMatch' : 'dns.rules.empty') }}</p>
             <Button
-              v-if="!query.trim()"
+              v-if="!query.trim() && !reorder.locked.value"
               @click="openAddRuleModal"
             >
               {{ $t('dns.rules.addFirst') }}
@@ -234,7 +227,7 @@ const editorItems = computed(() =>
               v-if="row.owner || row.end - row.index > 1"
               :row="row"
               v-bind="reorder.rowAttrs(position)"
-              :handle="reorder.enabled.value ? reorder.handleAttrs(position) : undefined"
+              :handle="reorder.locked.value ? reorder.handleAttrs(position) : undefined"
               :rules="dnsRules"
               @adopted="refreshOwners"
             >
@@ -268,7 +261,7 @@ const editorItems = computed(() =>
               v-else
               :rule="dnsRules[row.index]!"
               :index="row.index"
-              :reorderable="reorder.enabled.value"
+              :reorderable="reorder.locked.value"
               :row-attrs="reorder.rowAttrs(position)"
               :handle-attrs="reorder.handleAttrs(position)"
               :orphan="orphanRespondIndices.has(row.index)"
@@ -303,7 +296,7 @@ const editorItems = computed(() =>
     <SplitEditor
       :visible="showRuleModal"
       v-model:draft="currentRule"
-      :items="editorItems"
+      :items="ownersReady && !reorder.locked.value ? editorItems : undefined"
       :active-id="isEditMode ? String(editingIndex) : undefined"
       :create="openAddRuleModal"
       :error="saveError"

@@ -121,3 +121,124 @@ test('diff and JSON hide sensitive values inside arrays and objects without chan
   expect(record.tls.reality.short_id).toBe('PRIVATE')
   expect(changedFields({ password: 'old' }, { password: 'new' })).toHaveLength(1)
 })
+
+test('mask Hysteria passwords and relative request targets in previews, copies and both sides of a diff', () => {
+  const before = { obfs: 'OLD_PASSWORD', transport: { path: '/ws?key=OLD_QUERY' } }
+  const after = {
+    obfs: 'NEW_PASSWORD',
+    transport: { path: '/ws?key=NEW_QUERY' },
+    targets: ['relative?sid=NEW_QUERY', '/file#NEW_FRAGMENT', '/file%3Fid=NEW_QUERY'],
+    nested: { obfs: { type: 'salamander', password: 'NEW_PASSWORD' } },
+  }
+  const json = previewJSON(after)
+  expect(json).not.toContain('NEW_')
+  expect(JSON.parse(json).nested.obfs.type).toBe('salamander')
+  const changes = changedFields(before, after)
+  expect(changes.map((change) => change.key)).toContain('obfs')
+  expect(JSON.stringify(changes)).not.toMatch(/(OLD|NEW)_/)
+  expect(
+    taggedRecords([{ tag: 'set', path: after.transport.path }], () => {})[0]?.detail,
+  ).not.toContain('NEW_')
+  expect(after.obfs).toBe('NEW_PASSWORD')
+  expect(after.transport.path).toBe('/ws?key=NEW_QUERY')
+})
+
+test('prune deleted records without dropping other edits or new drafts', async () => {
+  const { props, draft, state, open, stop } = sessions()
+  await open('A')
+  draft.value.port = 101
+  state.remember()
+  await open('B')
+  draft.value.port = 102
+  state.remember()
+  await open()
+  draft.value.tag = 'new'
+  state.remember()
+  props.visible = false
+  await nextTick()
+  props.items.splice(0, 1)
+  await nextTick()
+  await open('B')
+  expect(draft.value.port).toBe(102)
+  state.reset()
+  await open()
+  expect(draft.value.tag).toBe('new')
+  state.reset()
+  expect(state.pending.value).toBe(false)
+  stop()
+})
+
+test('a deleted record cannot be restored by collapsing its stale editor', async () => {
+  const { props, draft, state, open, stop } = sessions()
+  await open('A')
+  draft.value.port = 45
+  props.items.splice(0, 1)
+  expect(state.stale.value).toBe(true)
+  state.remember()
+  props.visible = false
+  await nextTick()
+  expect(state.pending.value).toBe(false)
+  stop()
+})
+
+test('rule drafts survive temporary loading and follow their source when earlier rules are removed', async () => {
+  const scope = effectScope()
+  const rules = [{ action: 'A' }, { action: 'B' }]
+  function records() {
+    return ruleRecords(
+      rules,
+      rules.map((_, index) => ({ index, end: index + 1 })),
+      (rule) => rule.action,
+      () => {},
+    )
+  }
+  const props = reactive({
+    visible: false,
+    activeId: '0',
+    items: records() as ReturnType<typeof records> | undefined,
+  })
+  const draft = ref({ action: '' })
+  const state = scope.run(() => useEditorSessions(props, draft))!
+  for (const [index, rule] of rules.entries()) {
+    props.activeId = String(index)
+    draft.value = { ...rule }
+    props.visible = true
+    await nextTick()
+    draft.value.action += '-draft'
+    state.remember()
+    props.visible = false
+    await nextTick()
+  }
+  props.items = undefined
+  await nextTick()
+  expect(state.pending.value).toBe(true)
+  rules.shift()
+  props.items = records()
+  await nextTick()
+  expect(state.marked('0')).toBe(true)
+  props.activeId = '0'
+  draft.value = { ...rules[0]! }
+  props.visible = true
+  await nextTick()
+  expect(state.stale.value).toBe(false)
+  expect(draft.value.action).toBe('B-draft')
+  state.reset()
+  expect(draft.value.action).toBe('B')
+  expect(state.pending.value).toBe(false)
+  scope.stop()
+})
+
+test('identical indexed rules cannot inherit the draft of a removed occurrence', () => {
+  function keys(count: number) {
+    const rules = Array.from({ length: count }, () => ({ action: 'direct' }))
+    return ruleRecords(
+      rules,
+      rules.map((_, index) => ({ index, end: index + 1 })),
+      (rule) => rule.action,
+      () => {},
+    ).map((record) => record.draftKey)
+  }
+  const duplicates = keys(2)
+  expect(duplicates[0]).not.toBe(duplicates[1])
+  expect(duplicates).not.toContain(keys(1)[0])
+})

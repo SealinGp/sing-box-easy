@@ -7,32 +7,57 @@ interface Snapshot {
   draft: string
 }
 
-export function useEditorSessions<T extends object>(
-  props: { visible: boolean; activeId?: string; items?: EditorRecord[] },
-  draft: Ref<T>,
-) {
+function recordKey(item: EditorRecord) {
+  return item.draftKey === undefined ? 'edit:' + item.id : 'rule:' + item.draftKey
+}
+
+interface EditorSessionProps<T> {
+  visible: boolean
+  activeId?: string
+  items?: EditorRecord[]
+  project?: (value: T) => object
+  nestedDirty?: boolean
+}
+
+export function useEditorSessions<T extends object>(props: EditorSessionProps<T>, draft: Ref<T>) {
   const held = reactive(new Map<string, Snapshot>())
-  const identity = computed(() =>
-    props.activeId === undefined ? 'create' : 'edit:' + props.activeId,
+  const items = computed(() => props.items && new Map(props.items.map((item) => [item.id, item])))
+  const current = computed(() =>
+    props.activeId === undefined ? undefined : items.value?.get(props.activeId),
   )
-  const current = computed(() => props.items?.find((item) => item.id === props.activeId))
   const source = computed(() => JSON.stringify(current.value?.source ?? null))
   const initialSource = ref('')
-  const baseline = shallowRef('{}')
-  const signature = computed(() => JSON.stringify(draft.value))
-  const changes = computed(() => changedFields(JSON.parse(baseline.value), draft.value))
-  const dirty = computed(() => props.visible && changes.value.length > 0)
+  const initialKey = ref('')
+  const baseline = shallowRef(JSON.stringify(draft.value))
+  const project = (value: T) => props.project?.(value) ?? value
+  const preview = computed(() => project(draft.value))
+  const changes = computed(() => changedFields(project(JSON.parse(baseline.value)), preview.value))
+  const dirty = computed(() => props.visible && (!!props.nestedDirty || changes.value.length > 0))
   const stale = computed(() => props.visible && initialSource.value !== source.value)
   const generation = ref(0)
 
+  // The navigator receives the full editable collection before search. An
+  // undefined collection means the page is still determining ownership.
+  watch(items, (records) => {
+    if (!records || !held.size) return
+    const keys = new Set(['create'])
+    for (const item of records.values()) keys.add(recordKey(item))
+    for (const key of held.keys()) {
+      if (!keys.has(key)) held.delete(key)
+    }
+  })
+
   watch(
-    [() => props.visible, identity],
-    ([visible, key]) => {
+    [() => props.visible, () => props.activeId],
+    ([visible, id]) => {
       if (!visible) return
       generation.value++
+      const key =
+        id === undefined ? 'create' : current.value ? recordKey(current.value) : 'edit:' + id
+      initialKey.value = key
       const cached = held.get(key)
       initialSource.value = cached?.source ?? source.value
-      baseline.value = cached?.baseline ?? signature.value
+      baseline.value = cached?.baseline ?? JSON.stringify(draft.value)
       if (cached) {
         held.delete(key)
         draft.value = JSON.parse(cached.draft)
@@ -43,10 +68,14 @@ export function useEditorSessions<T extends object>(
 
   function remember() {
     if (!dirty.value) return
-    held.set(identity.value, {
+    const key = initialKey.value
+    // Don't resurrect a record that disappeared while its editor was open.
+    if (key !== 'create' && items.value && !props.items?.some((item) => recordKey(item) === key))
+      return
+    held.set(key, {
       source: initialSource.value,
       baseline: baseline.value,
-      draft: signature.value,
+      draft: JSON.stringify(draft.value),
     })
   }
   function reset() {
@@ -55,8 +84,10 @@ export function useEditorSessions<T extends object>(
   }
   function marked(id?: string) {
     if (id === props.activeId) return dirty.value
-    return held.has(id === undefined ? 'create' : 'edit:' + id)
+    if (id === undefined) return held.has('create')
+    const item = items.value?.get(id)
+    return item ? held.has(recordKey(item)) : false
   }
   const pending = computed(() => held.size > 0 || dirty.value)
-  return { generation, current, dirty, pending, marked, changes, stale, remember, reset }
+  return { generation, current, dirty, pending, marked, changes, preview, stale, remember, reset }
 }

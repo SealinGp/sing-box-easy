@@ -8,7 +8,7 @@ import Select from '../../ui/volt/Select.vue'
 import Button from '../../ui/Button.vue'
 import Input from '../../ui/Input.vue'
 import Alert from '../../ui/Alert.vue'
-const props = defineProps<{ options: Options; createOnly?: boolean; initialName?: string }>()
+const props = defineProps<{ options: Options; createOnly?: boolean }>()
 const emit = defineEmits<{
   saved: [status: ChangeStatus, tag: string]
   cancel: []
@@ -19,7 +19,7 @@ const { t, te } = useI18n()
 const source = ref(props.options.groups[0]?.source ?? '')
 const mode = ref<Mode>(props.createOnly ? 'client' : 'create')
 const existing = ref('')
-const detour = ref('')
+const detour = defineModel<string>('detour', { default: '' })
 const accepted = ref(false)
 const review = ref<Preview>()
 const busy = ref(false)
@@ -43,7 +43,9 @@ const target = computed(() => props.options.targets.find((o) => o.tag === source
 const suggestion = computed(() =>
   suggestName(props.options.clients, props.createOnly ? !!detour.value : !target.value?.bare),
 )
-const name = ref(props.initialName || suggestion.value)
+// A rule-set editor owns the in-progress client fields across remounts.
+const name = defineModel<string>('name', { default: '' })
+if (!props.createOnly) name.value = suggestion.value
 watch(suggestion, (next, old) => {
   if (name.value === old) name.value = next
 })

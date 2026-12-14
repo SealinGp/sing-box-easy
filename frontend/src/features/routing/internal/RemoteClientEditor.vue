@@ -1,41 +1,35 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { changes, type Options, type ChangeStatus } from '../../../shared/config/downloads/client'
-import { applyClient, type ClientMode } from '../../../shared/config/downloads/model'
+import { applyClient, suggestName, type ClientMode } from '../../../shared/config/downloads/model'
+import { clientMode, initializeClient, type RuleSetSession } from './ruleSetSession'
 import type { RuleSet } from '../../../shared/config/routeConfig'
 import ChangeForm from '../../../shared/config/downloads/ChangeForm.vue'
 import Select from '../../../shared/ui/volt/Select.vue'
 import Button from '../../../shared/ui/Button.vue'
 import Alert from '../../../shared/ui/Alert.vue'
 
-const props = defineProps<{ draft: RuleSet; original?: RuleSet }>()
+const props = defineProps<{ session: RuleSetSession; original?: RuleSet }>()
 const emit = defineEmits<{ blocked: [value: boolean]; busy: [value: boolean] }>()
 const { t } = useI18n()
 const original = { ...props.original } as RuleSet
 // A reopened draft can already have a different client from the saved set.
-const { http_client: client, download_detour: legacyDetour } = props.draft
-const initial = typeof client === 'object' && !Object.keys(client ?? {}).length ? undefined : client
+const draft = computed(() => props.session.rule)
+const { http_client: initial, download_detour: legacyDetour } = draft.value
 const conflict =
   !!original.download_detour &&
   !!original.http_client &&
   (typeof original.http_client === 'string' || Object.keys(original.http_client).length > 0)
-const mode = ref<ClientMode>(
-  legacyDetour
-    ? 'keep'
-    : typeof initial === 'string'
-      ? 'existing'
-      : initial
-        ? 'inline'
-        : props.original
-          ? 'default'
-          : 'inline',
-)
+const mode = computed<ClientMode>({
+  get: () => clientMode(draft.value),
+  set: (value) => applyClient(draft.value, original, value, name.value, detour.value),
+})
 const name = ref(typeof initial === 'string' ? initial : '')
 const detour = ref(typeof initial === 'object' ? (initial?.detour ?? '') : '')
 const options = ref<Options>()
 const error = ref(false)
-const creating = ref(false)
+const creating = computed(() => props.session.client.creating)
 const search = ref('')
 const picker = ref<InstanceType<typeof Select>>()
 const anchor = ref<HTMLElement>()
@@ -64,13 +58,16 @@ const invalid = computed(() => {
   if ((mode.value === 'existing' || reference.value) && !resolved.value) return true
   return !!path.value && (!selected.value || selected.value.bare)
 })
-watch([invalid, creating], () => emit('blocked', invalid.value || creating.value), {
+watch([invalid, creating], () => emit('blocked', invalid.value || !!creating.value), {
   immediate: true,
 })
-function update() {
-  applyClient(props.draft, original, mode.value, name.value, detour.value)
-}
-watch([mode, name, detour], update, { flush: 'sync' })
+watch(
+  [name, detour],
+  () => {
+    applyClient(draft.value, original, mode.value, name.value, detour.value)
+  },
+  { flush: 'sync' },
+)
 async function refresh(first = false) {
   const request = ++generation
   try {
@@ -81,10 +78,7 @@ async function refresh(first = false) {
     if (first) {
       const legacy = result.targets.find((o) => o.tag === original.download_detour)
       if (!initial && legacyDetour && !legacy?.bare) detour.value = legacyDetour
-      if (!props.original && !initial) {
-        if (result.default) mode.value = 'default'
-        update()
-      }
+      if (!props.original) initializeClient(props.session, !!result.default)
     }
   } catch {
     if (request === generation) error.value = true
@@ -95,20 +89,28 @@ function preventImplicitSubmit(event: KeyboardEvent) {
 }
 async function create() {
   await picker.value?.hideAndWait()
-  creating.value = true
+  if (!options.value?.can_write) return
+  props.session.client.creating = {
+    name: search.value || suggestName(options.value.clients),
+    detour: '',
+  }
 }
 async function close() {
-  creating.value = false
+  delete props.session.client.creating
   await nextTick()
   anchor.value?.querySelector<HTMLElement>('[role=combobox]')?.focus()
 }
 async function saved(status: ChangeStatus, tag: string) {
   created.value = status.backup
-  await refresh()
+  // Apply the selection before the child releases its busy state. A slow
+  // catalogue refresh must not let the same plan be submitted twice.
   name.value = tag
-  await close()
+  await Promise.all([close(), refresh()])
 }
 onMounted(() => void refresh(true))
+onBeforeUnmount(() => {
+  generation++
+})
 </script>
 <template>
   <div class="space-y-2 text-sm">
@@ -133,7 +135,7 @@ onMounted(() => void refresh(true))
         :options="modes"
         option-label="label"
         option-value="value"
-        :disabled="!options || creating"
+        :disabled="!options || !!creating"
       />
     </label>
     <template v-if="mode === 'existing'">
@@ -147,7 +149,7 @@ onMounted(() => void refresh(true))
           :options="options?.clients ?? []"
           option-label="tag"
           option-value="tag"
-          :disabled="creating"
+          :disabled="!!creating"
           filter
           @filter="search = $event.value"
           @before-show="refresh()"
@@ -183,7 +185,8 @@ onMounted(() => void refresh(true))
         <ChangeForm
           :key="options.revision"
           :options="options"
-          :initial-name="search"
+          v-model:name="creating.name"
+          v-model:detour="creating.detour"
           create-only
           @busy="emit('busy', $event)"
           @saved="saved"

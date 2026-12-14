@@ -117,12 +117,15 @@ export function useDNSRules() {
   const deletingIndex = ref(-1)
 
   // Fetch DNS rules
+  async function reloadRules() {
+    const { data } = await dnsService.getDNSRules()
+    dnsRules.value = data.rules || []
+    snapshot.remember(data.rules || [])
+  }
   const fetchDNSRules = async () => {
     loading.value = true
     try {
-      const { data } = await dnsService.getDNSRules()
-      dnsRules.value = data.rules || []
-      snapshot.remember(data.rules || [])
+      await reloadRules()
     } catch (err: any) {
       toast.add({
         severity: 'error',
@@ -394,7 +397,7 @@ export function useDNSRules() {
     try {
       const revision = await checkedRevision()
       await dnsService.reorderDNSRules(order, revision)
-      await fetchDNSRules()
+      await reloadRules()
       toast.add({
         severity: 'success',
         summary: t('common.success'),

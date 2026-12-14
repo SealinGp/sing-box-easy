@@ -19,7 +19,7 @@ import {
 import type { RouteRule } from '../../../shared/config/routeConfig'
 import { routeService } from '../client'
 import { coreProfile } from '../../../shared/config/coreProfile'
-import { useDragReorder } from '../../../shared/ui/useDragReorder'
+import { useRuleReorder } from '../../../shared/config/rules/useRuleReorder'
 import { routeRuleOutcome } from '../../../shared/config/rules/routeRulePresentation'
 
 import { useSingBoxVersion } from '../../../shared/system/useSingBoxVersion'
@@ -65,6 +65,7 @@ export function useRoutingRules() {
   // nothing. The form itself already states the WHEN/THEN structure the wizard
   // was there to teach.
   function openAddDialog() {
+    if (reorder.locked.value) return
     editingRule.value = null
     formError.value = ''
     ruleForm.value = { action: 'route', outbound: '' }
@@ -81,13 +82,15 @@ export function useRoutingRules() {
   const ruleForm = ref<RouteRule>({ action: 'route', outbound: '' })
 
   // Fetch data
+  async function reloadRules() {
+    const { data } = await routeService.getRouteRules()
+    rules.value = (data.rules || []).map(normalizeRouteRule)
+    snapshot.remember(data.rules || [])
+  }
   const fetchRouteRules = async () => {
     loading.value = true
     try {
-      const { data } = await routeService.getRouteRules()
-      rules.value = (data.rules || []).map(normalizeRouteRule)
-      snapshot.remember(data.rules || [])
-      reorder.syncKeys(rules.value.length)
+      await reloadRules()
     } catch (err: any) {
       toast.add({
         severity: 'error',
@@ -102,7 +105,7 @@ export function useRoutingRules() {
 
   // Handlers
   const handleAddRule = async (rule: RouteRule) => {
-    if (submitting.value) return
+    if (submitting.value || reorder.locked.value) return
     submitting.value = true
     formError.value = ''
     try {
@@ -124,7 +127,7 @@ export function useRoutingRules() {
   }
 
   const handleEditRule = async (index: number, rule: RouteRule) => {
-    if (submitting.value) return
+    if (submitting.value || reorder.locked.value) return
     submitting.value = true
     formError.value = ''
     try {
@@ -334,6 +337,7 @@ export function useRoutingRules() {
 
   // Functions
   function startEditRule(index: number, rule: RouteRule) {
+    if (reorder.locked.value || rules.value[index] !== rule) return
     formError.value = ''
     // Ensure add dialog is closed
     showAddRuleDialog.value = false
@@ -363,14 +367,14 @@ export function useRoutingRules() {
   }
 
   function submitAddRule() {
-    if (submitting.value) return
+    if (submitting.value || reorder.locked.value) return
     formError.value = ''
     if (!guardAction(activeRule.value)) return
     handleAddRule(activeRule.value)
   }
 
   function submitUpdateRule() {
-    if (submitting.value) return
+    if (submitting.value || reorder.locked.value) return
     formError.value = ''
     if (!editingRule.value) return
     if (!guardAction(activeRule.value)) return
@@ -378,27 +382,16 @@ export function useRoutingRules() {
   }
 
   function submitDeleteRule(index: number) {
-    handleDeleteRule(index)
+    if (!reorder.locked.value) handleDeleteRule(index)
   }
 
-  /* ── Reorder ────────────────────────────────────────────────────────────────
-   *
-   * All the drag mechanics live in `useDragReorder` — the same composable drives
-   * the DNS rules table. This file only supplies what is specific to route
-   * rules: how a permutation is sent, and what to say about it.
-   */
-  const reorder = useDragReorder(rules, persistOrder)
+  const reorder = useRuleReorder(rules, persistOrder)
 
-  /**
-   * Sends the permutation. The list already shows the result, so this only has
-   * to handle the failure: refetch, which restores whatever the config actually
-   * says rather than leaving the rows lying about it.
-   */
   async function persistOrder(order: number[]) {
     try {
       const revision = await checkedRevision()
       await routeService.reorderRouteRules(order, revision)
-      snapshot.remember((await routeService.getRouteRules()).data.rules || [])
+      await reloadRules()
       toast.add({
         severity: 'success',
         summary: t('common.success'),
