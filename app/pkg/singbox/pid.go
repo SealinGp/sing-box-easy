@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -33,47 +34,33 @@ const (
 	startPollInterval = 100 * time.Millisecond
 )
 
-// lookupPID returns the PID of the sing-box process as a string, or "" if not
-// running. It prefers pidof (native BusyBox applet on OpenWrt) and falls back
-// to pgrep and a POSIX ps pipeline on other systems.
+// lookupPID uses BusyBox pidof on OpenWrt. Other hosts prefer pgrep.
 func lookupPID(systemType sysinfo.SystemType) (string, error) {
-	switch systemType {
-	case sysinfo.SystemOpenWRT:
-		// Use pidof for OpenWrt (a native BusyBox applet).
-		output, err := exec.Command("pidof", "sing-box").Output()
+	var output []byte
+	var err error
+	if systemType != sysinfo.SystemOpenWRT {
+		output, err = exec.Command("pgrep", "-x", "sing-box").Output()
+	}
+	if err != nil || len(output) == 0 {
+		output, err = exec.Command("pidof", "sing-box").Output()
 		if err != nil {
-			// Process not found
 			return "", nil
 		}
-		// BusyBox can also return a transient init script or a concurrent
-		// sing-box check/version process. Only a live run invocation owns
-		// the service. Never signal an unrelated process from this list.
-		return openWrtPID(string(output), os.ReadFile), nil
-
-	default:
-		// Try pgrep first (most efficient)
-		output, err := exec.Command("pgrep", "-x", "sing-box").Output()
-		if err == nil {
-			pid := strings.TrimSpace(string(output))
-			if pid != "" {
-				return strings.Split(pid, "\n")[0], nil // first PID if multiple
-			}
-		}
-
-		// Fallback to pidof, present on BusyBox and most Linux distros.
-		output, err = exec.Command("pidof", "sing-box").Output()
-		if err == nil {
-			pids := strings.Fields(strings.TrimSpace(string(output)))
-			if len(pids) > 0 {
-				return pids[0], nil
-			}
-		}
-
-		return "", nil
 	}
+	if runtime.GOOS == "linux" {
+		return linuxServicePID(string(output), os.ReadFile), nil
+	}
+	// Hosts without Linux procfs retain their existing name-based lookup.
+	if pids := strings.Fields(string(output)); len(pids) > 0 {
+		return pids[0], nil
+	}
+	return "", nil
 }
 
-func openWrtPID(output string, read func(string) ([]byte, error)) string {
+// Both lookup tools can return check/version processes, in either order.
+// BusyBox can also list a transient init script. Verify each candidate before
+// using its PID for service status, launch correlation or signals.
+func linuxServicePID(output string, read func(string) ([]byte, error)) string {
 	for _, pid := range strings.Fields(output) {
 		if n, err := strconv.Atoi(pid); err != nil || n <= 0 {
 			continue
@@ -83,16 +70,31 @@ func openWrtPID(output string, read func(string) ([]byte, error)) string {
 			continue
 		}
 		args := strings.Split(string(cmdline), "\x00")
-		if filepath.Base(args[0]) != "sing-box" {
-			continue
-		}
-		for _, arg := range args[1:] {
-			if arg == "run" {
-				return pid
-			}
+		if filepath.Base(args[0]) == "sing-box" && isRunCommand(args[1:]) {
+			return pid
 		}
 	}
 	return ""
+}
+
+// Global path flags can precede the subcommand. A path named "run" must
+// never turn a validator (e.g. sing-box -c run check) into the service.
+func isRunCommand(args []string) bool {
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case "-c", "--config", "-C", "--config-directory", "-D", "--directory":
+			i++
+		case "run":
+			return true
+		default:
+			// Boolean flags and inline values such as --config=file consume
+			// no further argument. The first positional argument is the command.
+			if !strings.HasPrefix(args[i], "-") {
+				return false
+			}
+		}
+	}
+	return false
 }
 
 // lookupRunningPID resolves both the running state and the numeric PID in one

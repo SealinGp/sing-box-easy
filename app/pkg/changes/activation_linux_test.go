@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sync/atomic"
 	"testing"
@@ -77,6 +78,7 @@ func TestReleaseActivation(t *testing.T) {
 			if err != nil || running || c.BackendKind() != singbox.BackendProcess {
 				t.Fatal("requires an empty process namespace")
 			}
+			assertServiceDuringCheck(t, c, "stopped")
 			if err = c.Start(); err != nil {
 				t.Fatal(err)
 			}
@@ -84,6 +86,7 @@ func TestReleaseActivation(t *testing.T) {
 			if rev := c.Revisions(0); rev.State != "applied" || rev.Active != digest(raw) {
 				t.Fatalf("initial launch: %+v", rev)
 			}
+			assertServiceDuringCheck(t, c, "applied")
 			s := New(m, c, nil)
 			ctx := context.Background()
 			for _, want := range []string{"rolled_back", "verified"} {
@@ -161,6 +164,40 @@ func TestReleaseActivation(t *testing.T) {
 			}
 
 		})
+	}
+}
+
+// Keep a real validator alive on stdin until both lookups finish. This exercises
+// the same process list as the dashboard without relying on a timing window.
+func assertServiceDuringCheck(t *testing.T, c *singbox.Controller, state string) {
+	t.Helper()
+	before, err := c.Info()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(c.BinaryPath(), "check", "-c", "stdin")
+	input, err := cmd.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		input.Close()
+		if err := cmd.Wait(); err != nil {
+			t.Errorf("validate on stdin: %v", err)
+		}
+	}()
+	if _, err := input.Write([]byte("{}")); err != nil {
+		t.Fatal(err)
+	}
+	during, err := c.Info()
+	if err != nil || during.Running != before.Running || during.PID != before.PID {
+		t.Errorf("check PID %d changed service status from %+v to %+v: %v", cmd.Process.Pid, before, during, err)
+	}
+	if rev := c.Revisions(0); rev.State != state {
+		t.Errorf("check PID %d changed revision state from %s to %s", cmd.Process.Pid, state, rev.State)
 	}
 }
 
