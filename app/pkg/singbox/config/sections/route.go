@@ -36,7 +36,7 @@ func (h *Service) GetRouteRules(ctx context.Context) (any, error) {
 	if err != nil {
 		return nil, fault.New(fault.Internal, err.Error())
 	}
-	return map[string]any{"rules": rawList(route, "rules")}, nil
+	return ruleListSnapshot(route), nil
 }
 
 func (h *Service) AddRouteRule(ctx context.Context, body []byte) (any, error) {
@@ -50,25 +50,25 @@ func (h *Service) AddRouteRule(ctx context.Context, body []byte) (any, error) {
 	return mutationResult(err, "route rule added successfully", nil)
 }
 
-func (h *Service) ReorderRouteRules(ctx context.Context, body []byte) (any, error) {
+func (h *Service) ReorderRouteRules(ctx context.Context, body []byte, expected string) (any, error) {
 	var request ReorderRulesRequest
 	if err := stdjson.Unmarshal(body, &request); err != nil {
 		return nil, fault.New(fault.Input, "invalid request body: "+err.Error())
 	}
 	err := h.updateRouteDocument(ctx, func(route map[string]stdjson.RawMessage) error {
+		if err := checkRuleList(route, expected); err != nil {
+			return err
+		}
 		rules, err := applyOrder(rawList(route, "rules"), request.Order)
 		if err != nil {
-			return err
+			return fault.New(fault.Input, err.Error())
 		}
 		return setRawList(route, "rules", rules)
 	})
-	if err != nil {
-		return nil, fault.New(fault.Input, err.Error())
-	}
-	return map[string]any{"message": "route rules reordered successfully"}, nil
+	return mutationResult(err, "route rules reordered successfully", nil)
 }
 
-func (h *Service) UpdateRouteRule(ctx context.Context, body []byte, pathIndex string) (any, error) {
+func (h *Service) UpdateRouteRule(ctx context.Context, body []byte, pathIndex string, expected string) (any, error) {
 	index, err := strconv.Atoi(pathIndex)
 	if err != nil {
 		return nil, fault.New(fault.Invalid, "invalid index")
@@ -78,6 +78,9 @@ func (h *Service) UpdateRouteRule(ctx context.Context, body []byte, pathIndex st
 		return nil, fault.New(fault.Input, "invalid request body: "+err.Error())
 	}
 	err = h.updateRouteDocument(ctx, func(route map[string]stdjson.RawMessage) error {
+		if err := checkRuleList(route, expected); err != nil {
+			return err
+		}
 		rules := rawList(route, "rules")
 		if index < 0 || index >= len(rules) {
 			return fmt.Errorf("route rule not found at index %d", index)
@@ -88,12 +91,15 @@ func (h *Service) UpdateRouteRule(ctx context.Context, body []byte, pathIndex st
 	return mutationResult(err, "route rule updated successfully", map[string]any{"index": index})
 }
 
-func (h *Service) DeleteRouteRule(ctx context.Context, pathIndex string) (any, error) {
+func (h *Service) DeleteRouteRule(ctx context.Context, pathIndex string, expected string) (any, error) {
 	index, err := strconv.Atoi(pathIndex)
 	if err != nil {
 		return nil, fault.New(fault.Invalid, "invalid index")
 	}
 	err = h.updateRouteDocument(ctx, func(route map[string]stdjson.RawMessage) error {
+		if err := checkRuleList(route, expected); err != nil {
+			return err
+		}
 		rules := rawList(route, "rules")
 		if index < 0 || index >= len(rules) {
 			return fmt.Errorf("route rule not found at index %d", index)

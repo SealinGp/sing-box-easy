@@ -25,8 +25,9 @@ export class RouteService {
     this.api = api
   }
 
-  async getRouteRules(): Promise<BasicResponse<{ rules: RouteRule[] }>> {
-    const response = await this.api.get<BasicResponse<{ rules: RouteRule[] }>>('/route/rules')
+  async getRouteRules(): Promise<BasicResponse<{ rules: RouteRule[]; revision?: string }>> {
+    const response =
+      await this.api.get<BasicResponse<{ rules: RouteRule[]; revision?: string }>>('/route/rules')
     return response.data
   }
 
@@ -38,27 +39,41 @@ export class RouteService {
   // `order` is a permutation of the CURRENT indices, in the order the rules
   // should end up in — the rule bodies never leave the server, so a reorder
   // cannot lose a field the form does not know about.
-  async reorderRouteRules(order: number[]): Promise<BasicResponse<{ message: string }>> {
-    const response = await this.api.put<BasicResponse<{ message: string }>>('/route/rules', {
-      order,
-    })
+  async reorderRouteRules(
+    order: number[],
+    revision?: string,
+  ): Promise<BasicResponse<{ message: string }>> {
+    const response = await this.api.put<BasicResponse<{ message: string }>>(
+      '/route/rules',
+      {
+        order,
+      },
+      revision ? { headers: { 'If-Match': revision } } : undefined,
+    )
     return response.data
   }
 
   async updateRouteRule(
     index: number,
     rule: RouteRule,
+    revision?: string,
   ): Promise<BasicResponse<{ message: string; index: number }>> {
     const response = await this.api.put<BasicResponse<{ message: string; index: number }>>(
       `/route/rules/${index}`,
       rule,
+      revision ? { headers: { 'If-Match': revision } } : undefined,
     )
     return response.data
   }
 
-  async deleteRouteRule(index: number): Promise<BasicResponse<{ message: string; index: number }>> {
+  async deleteRouteRule(
+    index: number,
+    revision?: string,
+  ): Promise<BasicResponse<{ message: string; index: number }>> {
     const response = await this.api.delete<BasicResponse<{ message: string; index: number }>>(
       `/route/rules/${index}`,
+      undefined,
+      revision ? { headers: { 'If-Match': revision } } : undefined,
     )
     return response.data
   }

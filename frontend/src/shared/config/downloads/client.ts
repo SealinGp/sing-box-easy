@@ -10,7 +10,36 @@ export interface Target {
   type: string
   bare: boolean
 }
+export type EntityKind = 'inbound' | 'outbound' | 'dns'
+export interface Impact {
+  revision: string
+  consumers: { target: { kind: string; tag: string }; path: string; implicit?: boolean }[]
+  owners: string[]
+  opaque: boolean
+}
+
+export interface RevisionEvent {
+  at: number
+  kind: string
+  revision?: string
+  previous?: string
+  backup?: number
+  sections?: string[]
+  paths?: string[]
+  more?: boolean
+}
+
+export interface Revisions {
+  saved: string
+  active?: string
+  state: 'pending' | 'applied' | 'stopped' | 'unknown'
+  started?: number
+  change?: RevisionEvent
+  launch?: RevisionEvent
+}
+
 export interface Options {
+  entities?: Partial<Record<EntityKind, string[] | null>>
   revision: string
   clients: Client[]
   targets: Target[]
@@ -18,8 +47,9 @@ export interface Options {
   default: string
   can_write: boolean
 }
-export type Mode = 'create' | 'inline' | 'existing' | 'client'
+export type Mode = 'create' | 'inline' | 'existing' | 'client' | 'rename'
 export interface Draft {
+  kind?: EntityKind
   mode: Mode
   revision: string
   name: string
@@ -42,6 +72,7 @@ export interface Preview {
   edits: { path: string; tags: string[]; consumers?: string[] }[]
 }
 export interface ChangeStatus {
+  mode?: Mode
   id: string
   state: 'pending' | 'verified' | 'failed' | 'rolled_back' | 'stale'
   backup: number
@@ -57,6 +88,8 @@ async function post<T>(path: string, body: unknown) {
     .data.data
 }
 export const changes = {
+  impact: (kind: EntityKind, tag: string) => post<Impact>('impact', { kind, tag }),
+  revisions: () => get<Revisions>('revisions'),
   options: () => get<Options>('options'),
   current: () => get<ChangeStatus>('current'),
   preview: (draft: Draft) => post<Preview>('plan', draft),

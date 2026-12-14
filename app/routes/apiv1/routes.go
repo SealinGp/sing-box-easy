@@ -44,6 +44,8 @@ func RegisterRoutes(h *server.Hertz, handler *Handler) {
 	auth.POST("/config/validate", handler.ValidateConfig)
 	auth.GET("/core", handler.GetCoreInfo)
 	auth.GET("/changes/options", handler.DownloadOptions)
+	auth.POST("/changes/impact", handler.ChangeImpact)
+	auth.GET("/changes/revisions", handler.ChangeRevisions)
 	auth.GET("/changes/current", handler.CurrentChange)
 	auth.POST("/changes/plan", handler.PlanChange)
 	admin.POST("/changes/:id/commit", handler.CommitChange)
@@ -169,6 +171,7 @@ func RegisterRoutes(h *server.Hertz, handler *Handler) {
 	admin.PUT("/runtime/proxies/selection", handler.SelectRuntimeProxy)
 	admin.PUT("/runtime/proxies/auto-selection", handler.SetRuntimeAutoSelection)
 	auth.GET("/runtime/connections/stream", handler.StreamRuntimeConnections)
+	auth.POST("/runtime/connections/trace", handler.TraceConnection)
 	admin.DELETE("/runtime/connections", handler.CloseRuntimeConnections)
 	admin.DELETE("/runtime/connections/:id", handler.CloseRuntimeConnection)
 

@@ -9,6 +9,14 @@ import ConnectionTableSettings from './internal/ConnectionTableSettings.vue'
 import ConnectionPresentation from './internal/ConnectionPresentation.vue'
 import ConnectionsFlow from './ConnectionsFlow.vue'
 import { useConnectionsPage } from './useConnectionsPage'
+import { provide, ref } from 'vue'
+import { traceKey } from './context'
+import ConnectionTrace from './internal/ConnectionTrace.vue'
+
+// Keep a frozen trace visible even after a live row closes or is filtered out.
+const trace = ref<InstanceType<typeof ConnectionTrace>>()
+provide(traceKey, (row, label) => trace.value?.open(row, label))
+
 const {
   active,
   closed,
@@ -293,6 +301,7 @@ const {
       </button>
     </div>
 
+    <ConnectionTrace ref="trace" />
     <ConnectionTableSettings
       flow-only
       v-model:visible="settingsOpen"

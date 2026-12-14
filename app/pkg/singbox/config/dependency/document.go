@@ -1,8 +1,12 @@
-package changes
+// Package dependency indexes configuration references without decoding through
+// the panel's pinned sing-box structs. It never reads files or runs a core.
+package dependency
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
+	"unicode/utf8"
 )
 
 // The standard map decoder silently discards duplicate keys. A migration
@@ -46,4 +50,32 @@ func readValue(d *json.Decoder) (any, error) {
 	default:
 		return token, nil
 	}
+}
+
+type object = map[string]any
+
+func Decode(raw []byte) (object, error) {
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.UseNumber()
+	value, err := readValue(d)
+	root, ok := value.(object)
+	if err != nil || !ok || !utf8.Valid(raw) || len(bytes.TrimSpace(raw[d.InputOffset():])) != 0 {
+		return nil, errors.New("invalid_document")
+	}
+	return root, nil
+}
+
+func obj(v any) object {
+	o, _ := v.(object)
+	return o
+}
+
+func list(v any) []any {
+	a, _ := v.([]any)
+	return a
+}
+
+func str(v any) string {
+	s, _ := v.(string)
+	return s
 }

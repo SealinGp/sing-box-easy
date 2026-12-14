@@ -1,12 +1,16 @@
 package subscription
 
 import (
+	"bytes"
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
+	"strings"
+
 	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config"
 	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config/outbounds/nodetag"
 	"github.com/SealinGp/sing-box-easy/app/pkg/subscription/internal/feed/node"
 	"github.com/SealinGp/sing-box-easy/app/pkg/subscription/model"
-	"strings"
 )
 
 // collectTags returns the Tag of every outbound in the slice.
@@ -196,10 +200,8 @@ func (au *Service) diffNodes(cfg *config.SingBoxConfig, sub *Subscription, newNo
 		toDelete[outbound.Tag] = struct{}{}
 	}
 
-	// Pass 2: migration for outbounds added before tag-suffixing existed (or
-	// added manually). Recognize them by server host and re-tag them into the
-	// namespace so future passes can rely solely on the suffix. Running after
-	// pass 1 guarantees already-suffixed nodes win the match for a feed entry.
+	// Pass 2: migrate legacy unsuffixed tags only on matching name, endpoint
+	// and protocol options. Already-owned nodes win a match in pass 1.
 	for _, outbound := range cfg.Outbounds {
 		// Any namespace denotes ownership; another subscription is never legacy.
 		if strings.Contains(outbound.Tag, subscriptionTagSeparator) {
@@ -223,23 +225,18 @@ func (au *Service) diffNodes(cfg *config.SingBoxConfig, sub *Subscription, newNo
 		if migrated := fingerprintLegacyTag(outbound.Tag+suffix, sub.ID); migrated != "" {
 			candidates = append(candidates, migrated)
 		}
-		matched := false
+
 		for _, candidate := range candidates {
-			if newOutbound, ok := newByTag[candidate]; ok && !consumed[candidate] {
+			if newOutbound, ok := newByTag[candidate]; ok && !consumed[candidate] && outboundsDeepEqual(outbound, newOutbound) {
 				consumed[candidate] = true
 				// Rename in place (legacy tag -> suffixed tag) so selector/urltest
 				// group memberships are preserved via the rename map in applyChanges.
 				toUpdate[outbound.Tag] = newOutbound
-				matched = true
 				break
 			}
 		}
-		if matched {
-			continue
-		}
-
-		// Legacy node from this subscription's host set but absent from the feed → delete.
-		toDelete[outbound.Tag] = struct{}{}
+		// A shared host alone cannot establish ownership of an unsuffixed
+		// node. Leave unmatched records (including manual nodes) untouched.
 	}
 
 	for tag, outbound := range newByTag {
@@ -259,10 +256,74 @@ func outboundsDeepEqual(a, b config.Outbound) bool {
 	if a.Type != b.Type {
 		return false
 	}
-	aJSON, err1 := json.Marshal(a.Options)
-	bJSON, err2 := json.Marshal(b.Options)
-	if err1 != nil || err2 != nil {
-		return false
+	aKey, bKey := nodeIdentity(a), nodeIdentity(b)
+	return aKey != "" && aKey == bKey
+}
+
+// Normalize typed structs and feed maps through the same object ordering.
+func nodeIdentity(n config.Outbound) string {
+	raw, err := json.Marshal(n.Options)
+	if err != nil {
+		return ""
 	}
-	return string(aJSON) == string(bJSON)
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.UseNumber()
+	var value any
+	if d.Decode(&value) != nil {
+		return ""
+	}
+	canonical, err := json.Marshal([]any{n.Type, value})
+	if err != nil {
+		return ""
+	}
+	return fmt.Sprintf("%x", sha256.Sum256(canonical))
+}
+
+// A changed display name is safe to follow only with a unique, unchanged
+// protocol and option set on both sides. Many nodes can share one host:port.
+func reconcileNames(current []config.Outbound, id string, deleted map[string]struct{}, added []config.Outbound, updated map[string]config.Outbound) ([]config.Outbound, error) {
+	if len(deleted) == 0 || len(added) == 0 {
+		return added, nil
+	}
+	existing := map[string][]string{}
+	incoming := map[string]int{}
+	for _, n := range current {
+		if !TagBelongsToSubscription(n.Tag, id) {
+			continue
+		}
+		key := nodeIdentity(n)
+		existing[key] = append(existing[key], n.Tag)
+		if _, removed := deleted[n.Tag]; !removed {
+			if replacement, ok := updated[n.Tag]; ok {
+				n = replacement
+			}
+			incoming[nodeIdentity(n)]++
+		}
+	}
+	for _, n := range added {
+		incoming[nodeIdentity(n)]++
+	}
+	var remaining []config.Outbound
+	for _, n := range added {
+		key := nodeIdentity(n)
+		if key == "" {
+			return nil, fmt.Errorf("cannot establish subscription node identity")
+		}
+		renamed := false
+		for _, tag := range existing[key] {
+			if _, gone := deleted[tag]; !gone {
+				continue
+			}
+			if len(existing[key]) != 1 || incoming[key] != 1 {
+				return nil, fmt.Errorf("ambiguous node rename for %q; review subscription before refreshing", tag)
+			}
+			delete(deleted, tag)
+			updated[tag] = n
+			renamed = true
+		}
+		if !renamed {
+			remaining = append(remaining, n)
+		}
+	}
+	return remaining, nil
 }

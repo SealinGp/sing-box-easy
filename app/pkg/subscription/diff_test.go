@@ -96,7 +96,7 @@ func TestDiffNodesLegacyMigration(t *testing.T) {
 	cfg.Outbounds = []config.Outbound{
 		ob("Legacy relay:443", "relay", 443), // legacy with suffix → renamed into namespace
 		ob("Bare", "relay", 443),             // legacy bare name → renamed into namespace
-		ob("Stale relay:443", "relay", 443),  // legacy, host in feed but no match → deleted
+		ob("Stale relay:443", "relay", 443),  // host in feed but ownership is unproven
 	}
 
 	newNodes := []*node.SubNode{
@@ -116,11 +116,8 @@ func TestDiffNodesLegacyMigration(t *testing.T) {
 		t.Errorf("legacy 'Bare' -> %q, want %q", got.Tag, want)
 	}
 
-	if len(toDelete) != 1 {
-		t.Fatalf("toDelete = %v, want exactly {Stale relay:443}", toDelete)
-	}
-	if _, ok := toDelete["Stale relay:443"]; !ok {
-		t.Errorf("expected 'Stale relay:443' in toDelete, got %v", toDelete)
+	if len(toDelete) != 0 {
+		t.Fatalf("unmatched manual nodes must survive a shared host, got %v", toDelete)
 	}
 
 	if len(toAdd) != 0 {

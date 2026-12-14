@@ -312,6 +312,10 @@ func (au *Service) updateSubscription(ctx context.Context, sub *Subscription) (r
 	// Compute the diff and rewrite references against the same locked document.
 	err = outbounds.NewReconciler(au.configManager, au.nodeRules).Apply(ctx, sub.ID, func(cfg *config.SingBoxConfig) outbounds.Changes {
 		deleted, added, updated := au.diffNodes(cfg, sub, realNodes)
+		added, err := reconcileNames(cfg.Outbounds, sub.ID, deleted, added, updated)
+		if err != nil {
+			return outbounds.Changes{Err: err}
+		}
 		result = &UpdateResult{
 			AddedTags:   collectTags(added),
 			UpdatedTags: collectTagsFromMap(updated),

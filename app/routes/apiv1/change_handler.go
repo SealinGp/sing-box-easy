@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/SealinGp/sing-box-easy/app/pkg/changes"
+	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config/dependency"
 	"github.com/cloudwego/hertz/pkg/app"
 )
 
@@ -18,7 +19,7 @@ func changeResponse(ctx context.Context, c *app.RequestContext, data any, err er
 	}
 	code := err.Error()
 	switch code {
-	case "invalid_document", "duplicate_outbound", "invalid_client", "missing_client", "conflict", "cycle", "missing_outbound", "empty_group", "bare_detour", "invalid_definition", "client_taken", "route_mismatch", "invalid_mode", "unsupported", "too_many_plans", "stale", "runtime_changed", "confirm_default", "journal_failed", "backup_failed", "save_failed", "validation_failed", "unsafe_backup":
+	case "managed", "invalid_rename", "opaque_reference", "invalid_document", "duplicate_outbound", "invalid_client", "missing_client", "conflict", "cycle", "missing_outbound", "empty_group", "bare_detour", "invalid_definition", "client_taken", "route_mismatch", "invalid_mode", "unsupported", "too_many_plans", "stale", "runtime_changed", "confirm_default", "journal_failed", "backup_failed", "save_failed", "validation_failed", "unsafe_backup":
 	default:
 		code = "unavailable"
 	}
@@ -74,4 +75,18 @@ func (h *Handler) CurrentChange(ctx context.Context, c *app.RequestContext) {
 	user, _ := GetCurrentUser(c)
 	result, err := h.changes.Current(ctx, user.ID)
 	changeResponse(ctx, c, result, err)
+}
+
+func (h *Handler) ChangeImpact(ctx context.Context, c *app.RequestContext) {
+	var k dependency.Key
+	if json.Unmarshal(c.Request.Body(), &k) != nil {
+		respErr(ctx, c, CodeBadRequest, "invalid_request")
+		return
+	}
+	impact, err := h.changes.Impact(ctx, k)
+	changeResponse(ctx, c, impact, err)
+}
+
+func (h *Handler) ChangeRevisions(ctx context.Context, c *app.RequestContext) {
+	respOK(ctx, c, h.serviceController.Revisions(0))
 }

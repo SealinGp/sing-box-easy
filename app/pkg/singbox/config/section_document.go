@@ -144,9 +144,13 @@ func (m *Manager) UpdateConfigSections(
 	if err != nil {
 		return fmt.Errorf("failed to marshal config document: %w", err)
 	}
+	return m.saveStructured(ctx, raw, updated)
+}
+
+func (m *Manager) saveStructured(ctx context.Context, raw, updated []byte) error {
 	if m.sectionGuard != nil {
 		if err := m.sectionGuard(raw, updated); err != nil {
-			return err
+			return &ValidationError{Stage: ValidationStagePanelGuard, Err: err}
 		}
 	}
 	return m.saveDocumentLocked(ctx, ConfigDocument{Raw: updated})
@@ -154,3 +158,6 @@ func (m *Manager) UpdateConfigSections(
 
 // SetSectionGuard installs the ownership check used by structured config editors.
 func (m *Manager) SetSectionGuard(fn func([]byte, []byte) error) { m.sectionGuard = fn }
+
+// SetOutboundGuard registers metadata references outside the config document.
+func (m *Manager) SetOutboundGuard(fn func(map[string]bool) error) { m.outboundGuard = fn }

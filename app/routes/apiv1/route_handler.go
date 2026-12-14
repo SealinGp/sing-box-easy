@@ -24,7 +24,7 @@ func (h *Handler) AddRouteRule(ctx context.Context, c *app.RequestContext) {
 }
 
 func (h *Handler) ReorderRouteRules(ctx context.Context, c *app.RequestContext) {
-	result, err := h.configuration().ReorderRouteRules(ctx, c.Request.Body())
+	result, err := h.configuration().ReorderRouteRules(ctx, c.Request.Body(), string(c.GetHeader("If-Match")))
 	if err != nil {
 		respondOperationError(ctx, c, err)
 		return
@@ -33,7 +33,7 @@ func (h *Handler) ReorderRouteRules(ctx context.Context, c *app.RequestContext) 
 }
 
 func (h *Handler) UpdateRouteRule(ctx context.Context, c *app.RequestContext) {
-	result, err := h.configuration().UpdateRouteRule(ctx, c.Request.Body(), c.Param("index"))
+	result, err := h.configuration().UpdateRouteRule(ctx, c.Request.Body(), c.Param("index"), string(c.GetHeader("If-Match")))
 	if err != nil {
 		respondOperationError(ctx, c, err)
 		return
@@ -42,7 +42,7 @@ func (h *Handler) UpdateRouteRule(ctx context.Context, c *app.RequestContext) {
 }
 
 func (h *Handler) DeleteRouteRule(ctx context.Context, c *app.RequestContext) {
-	result, err := h.configuration().DeleteRouteRule(ctx, c.Param("index"))
+	result, err := h.configuration().DeleteRouteRule(ctx, c.Param("index"), string(c.GetHeader("If-Match")))
 	if err != nil {
 		respondOperationError(ctx, c, err)
 		return

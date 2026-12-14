@@ -100,3 +100,5 @@ The isolated network can produce a missing-default-interface log line.
 The tests do not cover systemd, procd, TUN, firewall state or real upstream
 reachability. See the [compatibility audit](../architecture/sing-box-compatibility-audit.md)
 for the original observations and release-specific differences.
+
+See also [configuration dependencies and connection traces](dependency-review-and-tracing.md) for tag renames and launch evidence.

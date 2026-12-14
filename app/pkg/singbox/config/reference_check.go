@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config/dependency"
 )
 
 // The panel checks outbound references before invoking the installed core so
@@ -247,6 +249,11 @@ func (m *Manager) guardNewReferences(next []byte) error {
 	current, _ := os.ReadFile(m.configPath)
 	if introduced := introducedProblems(CheckReferences(current), CheckReferences(next)); len(introduced) > 0 {
 		return &ValidationError{Stage: ValidationStagePanelGuard, Err: &ReferenceError{Problems: introduced}}
+	}
+	if len(current) != 0 {
+		if err := dependency.Review(current, next, m.outboundGuard); err != nil {
+			return &ValidationError{Stage: ValidationStagePanelGuard, Err: err}
+		}
 	}
 	return nil
 }

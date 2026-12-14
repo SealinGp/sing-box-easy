@@ -116,7 +116,7 @@ func (h *Handler) AddDNSRulesBatch(ctx context.Context, c *app.RequestContext) {
 }
 
 func (h *Handler) ReorderDNSRules(ctx context.Context, c *app.RequestContext) {
-	result, err := h.configuration().ReorderDNSRules(ctx, c.Request.Body())
+	result, err := h.configuration().ReorderDNSRules(ctx, c.Request.Body(), string(c.GetHeader("If-Match")))
 	if err != nil {
 		respondOperationError(ctx, c, err)
 		return
@@ -125,7 +125,7 @@ func (h *Handler) ReorderDNSRules(ctx context.Context, c *app.RequestContext) {
 }
 
 func (h *Handler) UpdateDNSRule(ctx context.Context, c *app.RequestContext) {
-	result, err := h.configuration().UpdateDNSRule(ctx, c.Request.Body(), c.Param("index"))
+	result, err := h.configuration().UpdateDNSRule(ctx, c.Request.Body(), c.Param("index"), string(c.GetHeader("If-Match")))
 	if err != nil {
 		respondOperationError(ctx, c, err)
 		return
@@ -134,7 +134,7 @@ func (h *Handler) UpdateDNSRule(ctx context.Context, c *app.RequestContext) {
 }
 
 func (h *Handler) DeleteDNSRule(ctx context.Context, c *app.RequestContext) {
-	result, err := h.configuration().DeleteDNSRule(ctx, c.Param("index"))
+	result, err := h.configuration().DeleteDNSRule(ctx, c.Param("index"), string(c.GetHeader("If-Match")))
 	if err != nil {
 		respondOperationError(ctx, c, err)
 		return

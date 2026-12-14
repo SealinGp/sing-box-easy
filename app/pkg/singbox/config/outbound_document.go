@@ -7,6 +7,8 @@ import (
 	"os"
 	"reflect"
 
+	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config/dependency"
+
 	singjson "github.com/sagernet/sing/common/json"
 )
 
@@ -137,6 +139,12 @@ func (m *Manager) GetOutboundsConfig() (*SingBoxConfig, error) {
 // UpdateOutboundsConfig applies one typed outbound mutation while retaining all
 // unrelated raw sections and every outbound the compiled adapter cannot read.
 func (m *Manager) UpdateOutboundsConfig(ctx context.Context, updateFn func(*SingBoxConfig) error) error {
+	return m.ReconcileOutbounds(ctx, nil, nil, updateFn)
+}
+
+// ReconcileOutbounds lets the mutator report proven renames while holding
+// the same document lock as the diff, group rebuild and candidate validation.
+func (m *Manager) ReconcileOutbounds(ctx context.Context, owns func(string) bool, renames map[string]string, updateFn func(*SingBoxConfig) error) error {
 	m.mutationMu.Lock()
 	defer m.mutationMu.Unlock()
 
@@ -156,40 +164,51 @@ func (m *Manager) UpdateOutboundsConfig(ctx context.Context, updateFn func(*Sing
 	if err != nil {
 		return err
 	}
+	if owns != nil {
+		for _, record := range records {
+			if record.typed != nil {
+				continue
+			}
+			var header struct {
+				Tag string `json:"tag"`
+			}
+			if json.Unmarshal(record.raw, &header) != nil || owns(header.Tag) {
+				return &ValidationError{Stage: ValidationStagePanelGuard, Err: fmt.Errorf("cannot safely reconcile an unrecognized managed outbound")}
+			}
+		}
+	}
 	cfg := &SingBoxConfig{}
 	cfg.Outbounds = typedOutbounds(records)
 	if err := updateFn(cfg); err != nil {
 		return err
 	}
+	for i, record := range records {
+		if record.typed != nil {
+			if next := renames[record.typed.Tag]; next != "" {
+				// Keep the original slot even when the old node was the default.
+				copy := *record.typed
+				copy.Tag = next
+				records[i].typed = &copy
+				var fields map[string]json.RawMessage
+				if err := json.Unmarshal(record.raw, &fields); err != nil {
+					return err
+				}
+				fields["tag"], _ = json.Marshal(next)
+				records[i].raw, _ = json.Marshal(fields)
+			}
+		}
+	}
 	sections["outbounds"], err = encodeUpdatedOutbounds(records, cfg.Outbounds)
 	if err != nil {
 		return err
-	}
-	// Without route.final the first outbound is the default route. Cleaning up
-	// an empty first group must not silently switch traffic to another outbound.
-	var route struct {
-		Final string `json:"final"`
-	}
-	if len(sections["route"]) > 0 {
-		if err := json.Unmarshal(sections["route"], &route); err != nil {
-			return fmt.Errorf("failed to read route final: %w", err)
-		}
-	}
-	if route.Final == "" && len(records) > 0 && records[0].typed != nil &&
-		(records[0].typed.Type == "selector" || records[0].typed.Type == "urltest") {
-		var updated []struct {
-			Tag string `json:"tag"`
-		}
-		if err := json.Unmarshal(sections["outbounds"], &updated); err != nil {
-			return err
-		}
-		if len(updated) == 0 || updated[0].Tag != records[0].typed.Tag {
-			return fmt.Errorf("cannot remove implicit default outbound %q; set route.final to an existing outbound first", records[0].typed.Tag)
-		}
 	}
 	updated, err := json.MarshalIndent(sections, "", "  ")
 	if err != nil {
 		return fmt.Errorf("failed to marshal config document: %w", err)
 	}
-	return m.saveDocumentLocked(ctx, ConfigDocument{Raw: updated})
+	updated, err = dependency.Reconcile(raw, updated, renames)
+	if err != nil {
+		return err
+	}
+	return m.saveStructured(ctx, raw, updated)
 }

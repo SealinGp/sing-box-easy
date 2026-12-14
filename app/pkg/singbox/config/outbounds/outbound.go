@@ -186,6 +186,9 @@ func (h *Service) UpdateOutbound(ctx context.Context, body []byte, pathTag strin
 	outbound.Tag = tag
 
 	err = h.configManager.UpdateOutboundsConfig(ctx, func(cfg *config.SingBoxConfig) error {
+		if err := h.editable(map[string]struct{}{tag: {}}); err != nil {
+			return err
+		}
 		found := false
 		for i, existing := range cfg.Outbounds {
 			if existing.Tag == tag {
@@ -224,13 +227,15 @@ func (h *Service) DeleteOutbound(ctx context.Context, pathTag string) (any, erro
 		deletedTags := make(map[string]struct{})
 		found := false
 
-		for i, outbound := range cfg.Outbounds {
-			if idx > -1 && int(idx) == i {
-				found = true
-				deletedTags[outbound.Tag] = struct{}{}
-				continue
-			}
+		// Numeric tags take precedence over the legacy array-index fallback.
+		for _, outbound := range cfg.Outbounds {
 			if outbound.Tag == tag {
+				idx = -1
+				break
+			}
+		}
+		for i, outbound := range cfg.Outbounds {
+			if outbound.Tag == tag || idx == int64(i) {
 				found = true
 				deletedTags[outbound.Tag] = struct{}{}
 				continue
@@ -243,6 +248,9 @@ func (h *Service) DeleteOutbound(ctx context.Context, pathTag string) (any, erro
 			return fmt.Errorf("outbound not found")
 		}
 
+		if err := h.editable(deletedTags); err != nil {
+			return err
+		}
 		// Strip the deleted tag from selector/urltest group references so the
 		// config doesn't silently keep dangling pointers.
 		newOutbounds = nodegroup.PruneGroupReferences(newOutbounds, deletedTags, nil, nil)
@@ -311,6 +319,9 @@ func (h *Service) DeleteOutboundsBatch(ctx context.Context, body []byte) (any, e
 			newOutbounds = append(newOutbounds, outbound)
 		}
 
+		if err := h.editable(deletedSet); err != nil {
+			return err
+		}
 		// Strip every deleted tag from selector/urltest group references so the
 		// resulting config doesn't silently keep dangling pointers.
 		newOutbounds = nodegroup.PruneGroupReferences(newOutbounds, deletedSet, nil, nil)
@@ -361,6 +372,9 @@ func (h *Service) UpdateOutboundMembers(ctx context.Context, body []byte, pathTa
 	}
 
 	err := h.configManager.UpdateOutboundsConfig(ctx, func(cfg *config.SingBoxConfig) error {
+		if err := h.editable(map[string]struct{}{tag: {}}); err != nil {
+			return err
+		}
 		found := false
 		for i, outbound := range cfg.Outbounds {
 			if outbound.Tag == tag {
@@ -372,15 +386,17 @@ func (h *Service) UpdateOutboundMembers(ctx context.Context, body []byte, pathTa
 				switch outbound.Type {
 				case "selector":
 					if opts, ok := outbound.Options.(*option.SelectorOutboundOptions); ok {
-						opts.Outbounds = req.Outbounds
-						cfg.Outbounds[i].Options = opts
+						newOpts := *opts
+						newOpts.Outbounds = req.Outbounds
+						cfg.Outbounds[i].Options = &newOpts
 					} else {
 						return fmt.Errorf("invalid selector outbound options")
 					}
 				case "urltest":
 					if opts, ok := outbound.Options.(*option.URLTestOutboundOptions); ok {
-						opts.Outbounds = req.Outbounds
-						cfg.Outbounds[i].Options = opts
+						newOpts := *opts
+						newOpts.Outbounds = req.Outbounds
+						cfg.Outbounds[i].Options = &newOpts
 					} else {
 						return fmt.Errorf("invalid urltest outbound options")
 					}

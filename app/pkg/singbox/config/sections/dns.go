@@ -223,7 +223,7 @@ func (h *Service) GetDNSRules(ctx context.Context) (any, error) {
 		return nil, fault.New(fault.Internal, err.Error())
 	}
 
-	return map[string]any{"rules": rawList(dns, "rules")}, nil
+	return ruleListSnapshot(dns), nil
 }
 
 // AddDNSRulesBatch appends several rules in ONE config write.
@@ -291,29 +291,28 @@ func (h *Service) AddDNSRule(ctx context.Context, body []byte) (any, error) {
 	return map[string]any{"message": "DNS rule added successfully"}, nil
 }
 
-func (h *Service) ReorderDNSRules(ctx context.Context, body []byte) (any, error) {
+func (h *Service) ReorderDNSRules(ctx context.Context, body []byte, expected string) (any, error) {
 	var request ReorderRulesRequest
 	if err := wirejson.Unmarshal(body, &request); err != nil {
 		return nil, fault.New(fault.Input, "invalid request body: "+err.Error())
 	}
 
 	err := h.updateDNSDocument(ctx, func(dns map[string]stdjson.RawMessage) error {
+		if err := checkRuleList(dns, expected); err != nil {
+			return err
+		}
 		rules := rawList(dns, "rules")
 		reordered, err := applyOrder(rules, request.Order)
 		if err != nil {
-			return err
+			return fault.New(fault.Input, err.Error())
 		}
 		return setRawList(dns, "rules", reordered)
 	})
 
-	if err != nil {
-		return nil, fault.New(fault.Input, err.Error())
-	}
-
-	return map[string]any{"message": "DNS rules reordered successfully"}, nil
+	return mutationResult(err, "DNS rules reordered successfully", nil)
 }
 
-func (h *Service) UpdateDNSRule(ctx context.Context, body []byte, pathIndex string) (any, error) {
+func (h *Service) UpdateDNSRule(ctx context.Context, body []byte, pathIndex string, expected string) (any, error) {
 	indexStr := pathIndex
 	index, err := strconv.Atoi(indexStr)
 	if err != nil {
@@ -324,6 +323,9 @@ func (h *Service) UpdateDNSRule(ctx context.Context, body []byte, pathIndex stri
 		return nil, fault.New(fault.Input, "invalid DNS rule: "+err.Error())
 	}
 	err = h.updateDNSDocument(ctx, func(dns map[string]stdjson.RawMessage) error {
+		if err := checkRuleList(dns, expected); err != nil {
+			return err
+		}
 		rules := rawList(dns, "rules")
 		if index < 0 || index >= len(rules) {
 			return fmt.Errorf("DNS rule not found at index %d", index)
@@ -332,17 +334,10 @@ func (h *Service) UpdateDNSRule(ctx context.Context, body []byte, pathIndex stri
 		return setRawList(dns, "rules", rules)
 	})
 
-	if err != nil {
-		return nil, fault.New(fault.Internal, err.Error())
-	}
-
-	return map[string]any{
-		"message": "DNS rule updated successfully",
-		"index":   index,
-	}, nil
+	return mutationResult(err, "DNS rule updated successfully", map[string]any{"index": index})
 }
 
-func (h *Service) DeleteDNSRule(ctx context.Context, pathIndex string) (any, error) {
+func (h *Service) DeleteDNSRule(ctx context.Context, pathIndex string, expected string) (any, error) {
 	indexStr := pathIndex
 	index, err := strconv.Atoi(indexStr)
 	if err != nil {
@@ -350,6 +345,9 @@ func (h *Service) DeleteDNSRule(ctx context.Context, pathIndex string) (any, err
 	}
 
 	err = h.updateDNSDocument(ctx, func(dns map[string]stdjson.RawMessage) error {
+		if err := checkRuleList(dns, expected); err != nil {
+			return err
+		}
 		rules := rawList(dns, "rules")
 		if index < 0 || index >= len(rules) {
 			return fmt.Errorf("DNS rule not found at index %d", index)
@@ -357,14 +355,7 @@ func (h *Service) DeleteDNSRule(ctx context.Context, pathIndex string) (any, err
 		return setRawList(dns, "rules", append(rules[:index], rules[index+1:]...))
 	})
 
-	if err != nil {
-		return nil, fault.New(fault.Internal, err.Error())
-	}
-
-	return map[string]any{
-		"message": "DNS rule deleted successfully",
-		"index":   index,
-	}, nil
+	return mutationResult(err, "DNS rule deleted successfully", map[string]any{"index": index})
 }
 
 func readDNSDocument(manager *config.Manager) (map[string]stdjson.RawMessage, bool, error) {

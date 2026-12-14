@@ -8,13 +8,14 @@ import ProxyLink from '../../../shared/ui/ProxyLink.vue'
  * middle of the screen, read the answer at the far side. The detail belongs to
  * the row, so it opens at the row.
  */
+import Button from '../../../shared/ui/Button.vue'
 import { displayName } from '../../../shared/outboundName'
 import { formatBytes } from '../../../shared/formatBytes'
 import { formatRate } from '../../../shared/flowOverlay'
 import { durationOf, formatDuration, type TrackedConnection } from '../connectionsTable'
 import { FOCUS_PAGES, focusLink, splitRuleByRuleSets } from '../../../shared/focusTarget'
 import { inject } from 'vue'
-import { connectionContextKey } from '../context'
+import { connectionContextKey, traceKey } from '../context'
 
 defineProps<{
   canClose?: boolean
@@ -28,6 +29,7 @@ defineProps<{
 const emit = defineEmits<{ (e: 'dismiss'): void; (e: 'close'): void }>()
 
 // The read-only lab supplies its own chain slot and has no live catalogs.
+const showTrace = inject(traceKey, null)
 const context = inject(connectionContextKey, null)
 const emptyRuleSets = new Set<string>()
 </script>
@@ -139,6 +141,14 @@ const emptyRuleSets = new Set<string>()
       </div>
     </dl>
     <div class="flex flex-wrap gap-2">
+      <Button
+        v-if="!readOnly && showTrace"
+        size="sm"
+        variant="secondary"
+        @click="showTrace(connection, label)"
+      >
+        {{ $t('lifecycle.trace') }}
+      </Button>
       <button
         v-if="!connection.closed && (!readOnly || canClose)"
         type="button"

@@ -9,7 +9,7 @@ export function installAppTransport() {
     onUnauthorized: session.onUnauthorized,
     onMutation(url) {
       if (/^\/(users?|auth|runtime|diagnostics|login|logout)(\/|$)/.test(url)) return
-      if (/\/(probe|validate|plan|test|preview)(\/|$)/.test(url)) return
+      if (/\/(probe|validate|plan|test|preview|impact)(\/|$)/.test(url)) return
       coreProfile.schedule()
     },
     onConfigProblem: reportConfigProblem,

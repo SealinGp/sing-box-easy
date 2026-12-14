@@ -30,6 +30,12 @@ export function useDNSRules() {
   const toast = useToast()
   const { t } = useI18n()
   const snapshot = configSnapshot(() => t('nav.stalePage'))
+  async function checkedRevision() {
+    const { data } = await dnsService.getDNSRules()
+    snapshot.assertCurrent(data.rules || [])
+    return data.revision
+  }
+
   const dnsStore = useDNSStore()
   const catalog = useConfigCatalog()
   // The server list is no longer read here — the `dns-server` control in
@@ -251,8 +257,8 @@ export function useDNSRules() {
     loading.value = true
     try {
       if (isEditMode.value) {
-        snapshot.assertCurrent((await dnsService.getDNSRules()).data.rules || [])
-        await dnsService.updateDNSRule(editingIndex.value, processedRule)
+        const revision = await checkedRevision()
+        await dnsService.updateDNSRule(editingIndex.value, processedRule, revision)
         toast.add({
           severity: 'success',
           summary: t('common.success'),
@@ -296,8 +302,8 @@ export function useDNSRules() {
     if (deletingIndex.value === -1) return
     loading.value = true
     try {
-      snapshot.assertCurrent((await dnsService.getDNSRules()).data.rules || [])
-      await dnsService.deleteDNSRule(deletingIndex.value)
+      const revision = await checkedRevision()
+      await dnsService.deleteDNSRule(deletingIndex.value, revision)
       toast.add({
         severity: 'success',
         summary: t('common.success'),
@@ -395,8 +401,8 @@ export function useDNSRules() {
    */
   async function persistOrder(order: number[]) {
     try {
-      snapshot.assertCurrent((await dnsService.getDNSRules()).data.rules || [])
-      await dnsService.reorderDNSRules(order)
+      const revision = await checkedRevision()
+      await dnsService.reorderDNSRules(order, revision)
       await fetchDNSRules()
       toast.add({
         severity: 'success',

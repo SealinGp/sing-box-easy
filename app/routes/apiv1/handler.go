@@ -56,8 +56,12 @@ type Handler struct {
 }
 
 func NewHandler(m *bootstrap.Modules) *Handler {
+	planner := changes.New(m.ConfigManager, m.ServiceController, m.TrafficPolicies)
+	if m.NodeRulesManager != nil {
+		planner.SetRules(m.NodeRulesManager)
+	}
 	return &Handler{
-		changes:               changes.New(m.ConfigManager, m.ServiceController, m.TrafficPolicies),
+		changes:               planner,
 		trafficPolicies:       m.TrafficPolicies,
 		system:                m.System,
 		installationModule:    m.Installation,

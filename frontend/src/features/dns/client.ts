@@ -86,8 +86,9 @@ export class DNSService {
     return response.data
   }
 
-  async getDNSRules(): Promise<BasicResponse<{ rules: DNSRule[] }>> {
-    const response = await this.api.get<BasicResponse<{ rules: DNSRule[] }>>('/dns/rules')
+  async getDNSRules(): Promise<BasicResponse<{ rules: DNSRule[]; revision?: string }>> {
+    const response =
+      await this.api.get<BasicResponse<{ rules: DNSRule[]; revision?: string }>>('/dns/rules')
     return response.data
   }
 
@@ -119,25 +120,39 @@ export class DNSService {
   // should end up in. The rule bodies never leave the server — which matters
   // here because a DNS rule is polymorphic, and re-uploading one would mean
   // reproducing sing-box's own decode.
-  async reorderDNSRules(order: number[]): Promise<BasicResponse<{ message: string }>> {
-    const response = await this.api.put<BasicResponse<{ message: string }>>('/dns/rules', { order })
+  async reorderDNSRules(
+    order: number[],
+    revision?: string,
+  ): Promise<BasicResponse<{ message: string }>> {
+    const response = await this.api.put<BasicResponse<{ message: string }>>(
+      '/dns/rules',
+      { order },
+      revision ? { headers: { 'If-Match': revision } } : undefined,
+    )
     return response.data
   }
 
   async updateDNSRule(
     index: number,
     rule: DNSRule,
+    revision?: string,
   ): Promise<BasicResponse<{ message: string; index: number }>> {
     const response = await this.api.put<BasicResponse<{ message: string; index: number }>>(
       `/dns/rules/${index}`,
       rule,
+      revision ? { headers: { 'If-Match': revision } } : undefined,
     )
     return response.data
   }
 
-  async deleteDNSRule(index: number): Promise<BasicResponse<{ message: string; index: number }>> {
+  async deleteDNSRule(
+    index: number,
+    revision?: string,
+  ): Promise<BasicResponse<{ message: string; index: number }>> {
     const response = await this.api.delete<BasicResponse<{ message: string; index: number }>>(
       `/dns/rules/${index}`,
+      undefined,
+      revision ? { headers: { 'If-Match': revision } } : undefined,
     )
     return response.data
   }

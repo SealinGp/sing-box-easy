@@ -81,6 +81,9 @@ func TestReleaseActivation(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer c.Stop()
+			if rev := c.Revisions(0); rev.State != "applied" || rev.Active != digest(raw) {
+				t.Fatalf("initial launch: %+v", rev)
+			}
 			s := New(m, c, nil)
 			ctx := context.Background()
 			for _, want := range []string{"rolled_back", "verified"} {
@@ -91,6 +94,9 @@ func TestReleaseActivation(t *testing.T) {
 				pending, err := s.Commit(ctx, 1, p.ID, true)
 				if err != nil || pending.State != "pending" {
 					t.Fatal("commit", pending, err)
+				}
+				if rev := c.Revisions(0); rev.State != "pending" || rev.Active != p.Revision || rev.Saved != p.Candidate {
+					t.Fatalf("saved before restart: %+v", rev)
 				}
 				fail.Store(want == "rolled_back")
 				st, err := s.Activate(ctx, 1, p.ID)
@@ -103,6 +109,11 @@ func TestReleaseActivation(t *testing.T) {
 				doc, err := m.GetConfigDocument()
 				if err != nil || want == "rolled_back" && digest(doc.Raw) != digest(raw) || want == "verified" && digest(doc.Raw) != p.Candidate {
 					t.Fatal("wrong file after activation")
+				}
+				// Recreate the panel objects and read the persisted launch evidence.
+				fresh := singbox.NewController(config.NewManager(path, binary, ""), binary)
+				if rev := fresh.Revisions(0); rev.State != "applied" || rev.Active != digest(doc.Raw) || rev.LastChange == nil || (want == "rolled_back" && rev.LastChange.Kind != "rollback") {
+					t.Fatalf("after %s: %+v", want, rev)
 				}
 			}
 			// Observe a live selector change after preview. Even with identical
@@ -128,6 +139,65 @@ func TestReleaseActivation(t *testing.T) {
 			after, err := m.GetConfigDocument()
 			if err != nil || digest(after.Raw) != p.Revision {
 				t.Fatal("unexpected file change")
+			}
+			if err = client.SelectProxy(ctx, "download", "direct"); err != nil {
+				t.Fatal(err)
+			}
+			rename, err := s.Preview(ctx, 1, Request{Mode: "rename", Kind: "outbound", Revision: digest(after.Raw), Source: "direct", Name: "relay"})
+			if err != nil || rename.Selected["download"] != "direct" {
+				t.Fatal("rename preview", rename, err)
+			}
+			if _, err = s.Commit(ctx, 1, rename.ID, false); err != nil {
+				t.Fatal(err)
+			}
+			if rev := c.Revisions(0); rev.State != "pending" || rev.Active != rename.Revision {
+				t.Fatal(rev)
+			}
+			if status, err := s.Activate(ctx, 1, rename.ID); err != nil || status.State != "verified" {
+				t.Fatal(status, err)
+			}
+			if rev := c.Revisions(0); rev.State != "applied" || rev.Active != rename.Candidate {
+				t.Fatal(rev)
+			}
+
+		})
+	}
+}
+
+// Validate all three tag namespaces against a real parser with no service
+// launch. Sharing the same spelling must never cross a namespace.
+func TestReleaseRenames(t *testing.T) {
+	dir := os.Getenv("SBE_TEST_CORE_DIR")
+	if dir == "" || os.Getenv("SBE_ISOLATED_PROCESS_TEST") != "1" {
+		t.Skip("isolated release test only")
+	}
+	if _, err := os.Stat("/run/.containerenv"); err != nil {
+		t.Skip("requires a disposable Podman container")
+	}
+	for _, version := range []string{"1.14.0", "1.14.4", "1.14.5", "1.14.6", "1.14.7", "1.14.9"} {
+		t.Run(version, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "config.json")
+			raw := []byte(`{
+ "inbounds":[{"type":"mixed","tag":"same","listen":"127.0.0.1","listen_port":12457}],
+ "outbounds":[{"type":"direct","tag":"same"}],
+ "dns":{"servers":[{"type":"local","tag":"same"}],"rules":[{"inbound":["same"],"server":"same"}]},
+ "route":{"rules":[{"inbound":"same","outbound":"same"}],"default_domain_resolver":{"server":"same"}}
+}`)
+			if err := os.WriteFile(path, raw, 0600); err != nil {
+				t.Fatal(err)
+			}
+			m := config.NewManager(path, filepath.Join(dir, "sing-box-"+version), "")
+			m.SetVersionStore(&history{})
+			s := New(m, &fakeRuntime{}, nil)
+			for _, kind := range []string{"dns", "inbound", "outbound"} {
+				p, err := s.Preview(context.Background(), 1, Request{Kind: kind, Source: "same", Name: "updated-" + kind, Revision: digest(raw), Mode: "rename"})
+				if err != nil || p.ID == "" || len(p.Edits) < 3 {
+					t.Fatal(kind, p, err)
+				}
+			}
+			doc, err := m.GetConfigDocument()
+			if err != nil || digest(doc.Raw) != digest(raw) {
+				t.Fatal("preview changed source")
 			}
 		})
 	}

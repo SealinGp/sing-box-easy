@@ -29,6 +29,11 @@ export function useRoutingRules() {
   const toast = useToast()
   const { t } = useI18n()
   const snapshot = configSnapshot(() => t('nav.stalePage'))
+  async function checkedRevision() {
+    const { data } = await routeService.getRouteRules()
+    snapshot.assertCurrent(data.rules || [])
+    return data.revision
+  }
 
   // Local state
   const loading = ref(false)
@@ -120,8 +125,8 @@ export function useRoutingRules() {
     submitting.value = true
     formError.value = ''
     try {
-      snapshot.assertCurrent((await routeService.getRouteRules()).data.rules || [])
-      await routeService.updateRouteRule(index, rule)
+      const revision = await checkedRevision()
+      await routeService.updateRouteRule(index, rule, revision)
       toast.add({
         severity: 'success',
         summary: t('common.success'),
@@ -143,8 +148,8 @@ export function useRoutingRules() {
   const handleDeleteRule = async (index: number) => {
     loading.value = true
     try {
-      snapshot.assertCurrent((await routeService.getRouteRules()).data.rules || [])
-      await routeService.deleteRouteRule(index)
+      const revision = await checkedRevision()
+      await routeService.deleteRouteRule(index, revision)
       toast.add({
         severity: 'success',
         summary: t('common.success'),
@@ -387,8 +392,8 @@ export function useRoutingRules() {
    */
   async function persistOrder(order: number[]) {
     try {
-      snapshot.assertCurrent((await routeService.getRouteRules()).data.rules || [])
-      await routeService.reorderRouteRules(order)
+      const revision = await checkedRevision()
+      await routeService.reorderRouteRules(order, revision)
       snapshot.remember((await routeService.getRouteRules()).data.rules || [])
       toast.add({
         severity: 'success',

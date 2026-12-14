@@ -58,6 +58,9 @@ func (s *Service) SaveRaw(ctx context.Context, raw []byte, expected string) erro
 				return fmt.Errorf("raw edit affects managed traffic policies; review its impact before saving")
 			}
 		}
+		if err := guardMetadata(state, doc.Raw, raw); err != nil {
+			return err
+		}
 		return save(config.ConfigDocument{Raw: raw})
 	})
 }

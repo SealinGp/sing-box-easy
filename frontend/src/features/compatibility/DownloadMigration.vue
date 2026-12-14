@@ -7,19 +7,26 @@ import Card from '../../shared/ui/Card.vue'
 import Button from '../../shared/ui/Button.vue'
 import Alert from '../../shared/ui/Alert.vue'
 import { coreProfile } from '../../shared/config/coreProfile'
-import { changes, type ChangeStatus, type Options } from '../../shared/config/downloads/client'
+import {
+  changes,
+  type ChangeStatus,
+  type Options,
+  type Revisions,
+} from '../../shared/config/downloads/client'
+import RevisionSummary from '../../shared/config/downloads/RevisionSummary.vue'
+import DependencyReview from './DependencyReview.vue'
 import ChangeForm from '../../shared/config/downloads/ChangeForm.vue'
 
 const { t, te } = useI18n()
 const { confirm } = useConfirm()
 const active = useWorkspaceActive()
 const options = ref<Options>()
+const evidence = ref<Revisions>()
 const status = ref<ChangeStatus>()
 const opened = ref(false)
 const busy = ref(false)
 const starting = ref(false)
 const error = ref('')
-const revision = computed(() => coreProfile.info.value?.compatibility?.revision)
 const supported = computed(() => !!coreProfile.info.value?.compatibility?.download_clients)
 const legacy = computed(
   () =>
@@ -31,8 +38,13 @@ async function load() {
   const request = ++generation
   error.value = ''
   try {
-    const [result, current] = await Promise.all([changes.options(), changes.current()])
+    const [result, current, history] = await Promise.all([
+      changes.options(),
+      changes.current(),
+      changes.revisions(),
+    ])
     if (request !== generation) return
+    evidence.value = history
     status.value = current.id ? current : undefined
     options.value = result
   } catch (e) {
@@ -44,9 +56,9 @@ function fail(e: unknown) {
   error.value = t(te(key) ? key : 'downloads.errors.unavailable')
 }
 watch(
-  [active, revision],
+  [active, coreProfile.info],
   ([visible, value]) => {
-    if (visible && value && !busy.value && !starting.value) void load()
+    if (visible && value?.compatibility?.revision && !busy.value && !starting.value) void load()
   },
   { immediate: true },
 )
@@ -70,6 +82,7 @@ async function activate() {
       return
     error.value = ''
     status.value = await changes.activate(id)
+    await load()
     void coreProfile.refresh()
   } catch (e) {
     fail(e)
@@ -79,12 +92,17 @@ async function activate() {
 }
 </script>
 <template>
+  <Card v-if="evidence">
+    <RevisionSummary :value="evidence" />
+  </Card>
   <Card
     v-if="legacy || status || error"
     class="space-y-3"
   >
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h3 class="font-semibold">{{ t('downloads.migration') }}</h3>
+      <h3 class="font-semibold">
+        {{ t(status?.mode === 'rename' && !opened ? 'lifecycle.rename' : 'downloads.migration') }}
+      </h3>
       <Button
         v-if="
           legacy && supported && !opened && options?.groups.length && status?.state !== 'pending'
@@ -179,4 +197,12 @@ async function activate() {
       @saved="saved"
     />
   </Card>
+  <DependencyReview
+    v-if="options?.entities && !opened"
+    :key="options.revision"
+    :options="options"
+    :allow-save="supported && status?.state !== 'pending' && !starting"
+    @saved="saved"
+    @reload="load"
+  />
 </template>

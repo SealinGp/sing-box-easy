@@ -10,6 +10,7 @@ import (
 
 	"github.com/SealinGp/sing-box-easy/app/pkg/compatibility"
 	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config"
+	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config/outbounds"
 )
 
 var (
@@ -22,6 +23,7 @@ var (
 
 type metadata interface{ MetadataRevision() (string, error) }
 type Service struct {
+	rules    outbounds.RulesProvider
 	manager  *config.Manager
 	runtime  Runtime
 	policies metadata
@@ -53,15 +55,24 @@ func (s *Service) Options() (Options, error) {
 	return g.options, nil
 }
 
-func (s *Service) metadata() (string, error) {
+func (s *Service) metadata(mode string) (string, error) {
+	// Existing download migration journals contain the policy revision alone.
+	var rules string
+	if mode == "rename" {
+		var err error
+		rules, err = s.rulesRevision()
+		if err != nil {
+			return "", err
+		}
+	}
 	if s.policies == nil {
-		return "", nil
+		return rules, nil
 	}
 	revision, err := s.policies.MetadataRevision()
 	if err != nil {
 		return "", errStale
 	}
-	return revision, nil
+	return revision + rules, nil
 }
 
 func (s *Service) Preview(ctx context.Context, owner int64, req Request) (Preview, error) {
@@ -71,7 +82,7 @@ func (s *Service) Preview(ctx context.Context, owner int64, req Request) (Previe
 		if !compatibility.CanEditDownloads(b) {
 			return errors.New("unsupported")
 		}
-		draft, candidate, err := build(tx.Document.Raw, req)
+		draft, candidate, err := s.candidate(tx.Document.Raw, req)
 		if err != nil {
 			return err
 		}
@@ -80,7 +91,7 @@ func (s *Service) Preview(ctx context.Context, owner int64, req Request) (Previe
 		if p.Candidate == p.Revision {
 			return nil
 		}
-		meta, err := s.metadata()
+		meta, err := s.metadata(p.Mode)
 		if err != nil {
 			return err
 		}
@@ -94,6 +105,10 @@ func (s *Service) Preview(ctx context.Context, owner int64, req Request) (Previe
 		}
 		if before.Version != "" && before.Version != b.Version {
 			return errRuntime
+		}
+		if p.Mode == "rename" && before.PID == 0 {
+			// There is no live selection to carry across from a stopped core.
+			p.Groups = nil
 		}
 		p.Selected = before.Selected
 		now := s.now()
@@ -118,7 +133,7 @@ func (s *Service) Preview(ctx context.Context, owner int64, req Request) (Previe
 }
 
 func (s *Service) check(ctx context.Context, tx *config.ChangeTx, j journal, revision string) error {
-	meta, err := s.metadata()
+	meta, err := s.metadata(j.Mode)
 	if err != nil || meta != j.Metadata || digest(tx.Document.Raw) != revision || !tx.Unchanged(ctx, j.Binary) {
 		return errStale
 	}
@@ -143,12 +158,15 @@ func (s *Service) Commit(ctx context.Context, owner int64, id string, acceptDefa
 		if _, err := s.read(tx.Document.Raw); err != nil {
 			return err
 		}
-		j = journal{Status: Status{ID: id, State: "preparing", Revision: p.Revision, Candidate: p.Candidate},
+		j = journal{Status: Status{Mode: p.Mode, ID: id, State: "preparing", Revision: p.Revision, Candidate: p.Candidate},
 			Version: p.Version, Owner: owner, Binary: saved.binary, Metadata: saved.metadata, Before: saved.before, Groups: p.Groups}
+		if p.Mode == "rename" && len(p.Groups) > 0 {
+			j.From, j.To = p.Source, p.Name
+		}
 		if err := s.check(ctx, tx, j, j.Revision); err != nil {
 			return err
 		}
-		rebuilt, raw, err := build(tx.Document.Raw, saved.request)
+		rebuilt, raw, err := s.candidate(tx.Document.Raw, saved.request)
 		if err != nil || rebuilt.Candidate != p.Candidate {
 			return errStale
 		}

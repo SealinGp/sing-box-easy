@@ -162,9 +162,11 @@ func TestReconcilerApplyCarriesRenamesAndDeletesIntoGroups(t *testing.T) {
 			t.Errorf("%s members = %v, want [hk-new]", group, got)
 		}
 	}
-	// Membership, not position: the raw-preserving writer keeps records by
-	// tag, so a renamed node is re-emitted after the records it did not touch.
+	// A rename keeps the original slot as well as an explicit route.final.
 	got := outboundTags(t, m)
+	if got[0] != "hk-new" {
+		t.Fatal(got)
+	}
 	slices.Sort(got)
 	if !slices.Equal(got, []string{"auto", "hk-new", "proxy"}) {
 		t.Errorf("outbounds = %v, want {auto hk-new proxy}", got)
@@ -181,5 +183,31 @@ func TestReconcilerApplyWithNoChangesDoesNotWrite(t *testing.T) {
 	}
 	if checks.validations != 0 {
 		t.Errorf("sing-box check ran %d times for an empty change set", checks.validations)
+	}
+}
+
+func TestUpdateMembersWritesAndPreservesDefault(t *testing.T) {
+	m, _, _ := newManager(t, `{"outbounds":[{"type":"direct","tag":"one"},{"type":"direct","tag":"two"},{"type":"selector","tag":"choice","default":"one","outbounds":["one"]}]}`)
+	service := New(m, nil)
+	if _, err := service.UpdateOutboundMembers(context.Background(), []byte(`{"outbounds":["one","two"]}`), "choice"); err != nil {
+		t.Fatal(err)
+	}
+	if got := members(t, m, "choice"); !slices.Equal(got, []string{"one", "two"}) {
+		t.Fatal(got)
+	}
+	if _, err := service.UpdateOutboundMembers(context.Background(), []byte(`{"outbounds":["two"]}`), "choice"); err == nil {
+		t.Fatal("removed selected default")
+	}
+}
+
+func TestReconciliationCannotMergeTwoOutbounds(t *testing.T) {
+	m, checks, path := newManager(t, `{"outbounds":[{"type":"direct","tag":"one"},{"type":"direct","tag":"two"}]}`)
+	raw, _ := os.ReadFile(path)
+	err := NewReconciler(m, nil).Apply(context.Background(), "sub", func(c *config.SingBoxConfig) Changes {
+		return Changes{Update: map[string]config.Outbound{"one": c.Outbounds[1]}}
+	})
+	after, _ := os.ReadFile(path)
+	if err == nil || checks.validations > 0 || !bytes.Equal(raw, after) {
+		t.Fatal("conflicting rename reached commit")
 	}
 }

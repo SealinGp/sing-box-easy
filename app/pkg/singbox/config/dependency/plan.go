@@ -1,0 +1,244 @@
+package dependency
+
+import (
+	"encoding/json"
+	"fmt"
+	"regexp"
+	"sort"
+	"strings"
+)
+
+var indexSuffix = regexp.MustCompile(`\[[0-9]+\]`)
+
+func (g *Graph) validate() {
+	// A rule moving down the list does not introduce a second missing
+	// reference. Count occurrences independently of their current indices.
+	occurrences := map[string]int{}
+	for _, r := range g.refs {
+		if _, ok := g.nodes[r.Target]; !ok {
+			key := "missing:" + indexSuffix.ReplaceAllString(r.Path, "[]") + ":" + r.Target.Kind + ":" + r.Target.Tag
+			occurrences[key]++
+			g.issues[fmt.Sprintf("%s:%d", key, occurrences[key])] = fmt.Sprintf("%s: missing %s %q", r.Path, r.Target.Kind, r.Target.Tag)
+		}
+	}
+	state := map[Key]int{}
+	var stack []Key
+	var visit func(Key)
+	visit = func(k Key) {
+		if state[k] == 2 {
+			return
+		}
+		if state[k] == 1 {
+			for i := len(stack) - 1; i >= 0; i-- {
+				x := stack[i]
+				g.issues["cycle:"+x.Kind+":"+x.Tag] = g.nodes[x].path + ": dependency cycle involving " + x.Tag
+				if x == k {
+					break
+				}
+			}
+			return
+		}
+		state[k] = 1
+		stack = append(stack, k)
+		for _, target := range g.edges[k] {
+			visit(target)
+		}
+		stack = stack[:len(stack)-1]
+		state[k] = 2
+	}
+	for k := range g.nodes {
+		visit(k)
+	}
+}
+
+func (g *Graph) Keys(kind string) []string {
+	var result []string
+	for k := range g.nodes {
+		if k.Kind == kind {
+			result = append(result, k.Tag)
+		}
+	}
+	sort.Strings(result)
+	return result
+}
+
+// Unrecognized fields are never rewritten by name or by substring. Do not
+// include arbitrary extension keys (which can contain secrets) in an error.
+func (g *Graph) opaque(removed map[string]bool) bool {
+	if len(removed) == 0 {
+		return false
+	}
+	var scan func(any, string) bool
+	scan = func(v any, path string) bool {
+		switch value := v.(type) {
+		case object:
+			for key, child := range value {
+				p := key
+				if path != "" {
+					p = path + "." + key
+				}
+				if scan(child, p) {
+					return true
+				}
+			}
+		case []any:
+			for i, child := range value {
+				if scan(child, fmt.Sprintf("%s[%d]", path, i)) {
+					return true
+				}
+			}
+		case string:
+			return removed[value] && !g.known[path]
+		}
+		return false
+	}
+	return scan(g.root, "")
+}
+
+// Check compares the complete candidate with its base. Pre-existing issues
+// remain repairable. Never infer a replacement for a removed implicit final.
+func Check(before, after []byte) error {
+	return Review(before, after, nil)
+}
+
+// Review includes external owners whose dependencies do not appear in JSON.
+func Review(before, after []byte, checkRemoved func(map[string]bool) error) error {
+	a, err := Decode(before)
+	if err != nil {
+		return err
+	}
+	b, err := Decode(after)
+	if err != nil {
+		return err
+	}
+	old, next := Index(a), Index(b)
+	if err := Compare(old, next, nil); err != nil {
+		return err
+	}
+	if checkRemoved != nil {
+		removed := map[string]bool{}
+		for k := range old.nodes {
+			if k.Kind == Outbound && !next.Has(k) {
+				removed[k.Tag] = true
+			}
+		}
+		if len(removed) > 0 {
+			return checkRemoved(removed)
+		}
+	}
+	return nil
+}
+
+func Compare(a, b *Graph, renamed map[Key]string) error {
+	var problems []string
+	for issue, message := range b.issues {
+		if _, known := a.issues[issue]; !known {
+			problems = append(problems, message)
+		}
+	}
+	removed := map[string]bool{}
+	for k := range a.nodes {
+		if _, kept := b.nodes[k]; !kept {
+			removed[k.Tag] = true
+		}
+	}
+	for _, ref := range a.refs {
+		if !ref.Implicit || ref.Owner.Kind != "" {
+			continue
+		}
+		if b.first[ref.Target.Kind] == ref.Target {
+			continue
+		}
+		scope, field, _ := strings.Cut(ref.Path, ".")
+		if str(obj(b.root[scope])[field]) != "" || obj(obj(b.root[scope])[field]) != nil {
+			continue
+		}
+		next := b.first[ref.Target.Kind]
+		if renamed[ref.Target] != "" && renamed[ref.Target] == next.Tag {
+			continue
+		}
+		if next.Tag != "" || ref.Target.Kind == Outbound || ref.Target.Kind == DNS && len(list(obj(b.root["dns"])["servers"])) > 0 {
+			problems = append(problems, fmt.Sprintf("%s: cannot remove implicit default %s %q without an explicit replacement", ref.Path, ref.Target.Kind, ref.Target.Tag))
+		}
+	}
+	if b.opaque(removed) {
+		problems = append(problems, "an unrecognized field may reference a removed tag")
+	}
+	if len(problems) == 0 {
+		return nil
+	}
+	sort.Strings(problems)
+	if len(problems) > 8 {
+		problems = append(problems[:8], "additional references require review")
+	}
+	return fmt.Errorf("dependency review required: %s", strings.Join(problems, "; "))
+}
+
+// Reconcile rewrites only the references to proven renames. The outbound
+// reconciler has already installed the new definitions in their original slots.
+func Reconcile(before, after []byte, renamed map[string]string) ([]byte, error) {
+	if len(renamed) == 0 {
+		return after, nil
+	}
+	a, err := Decode(before)
+	if err != nil {
+		return nil, err
+	}
+	b, err := Decode(after)
+	if err != nil {
+		return nil, err
+	}
+	old, next := Index(a), Index(b)
+	keys := map[Key]string{}
+	for from, to := range renamed {
+		k := Key{Outbound, from}
+		if _, ok := old.nodes[k]; !ok || old.nodes[Key{Outbound, to}].record != nil || next.nodes[Key{Outbound, to}].record == nil {
+			return nil, fmt.Errorf("ambiguous subscription rename for %q", from)
+		}
+		keys[k] = to
+	}
+	for _, r := range next.refs {
+		if tag := keys[r.Target]; tag != "" && !r.Implicit {
+			r.replace(tag)
+		}
+	}
+	// Pin a renamed implicit final to preserve the former route intent.
+	if tag := keys[old.first[Outbound]]; tag != "" && str(obj(b["route"])["final"]) == "" {
+		if obj(b["route"]) == nil {
+			b["route"] = object{}
+		}
+		obj(b["route"])["final"] = tag
+	}
+	if err = Compare(old, Index(b), keys); err != nil {
+		return nil, err
+	}
+	return json.MarshalIndent(b, "", "  ")
+}
+
+// Rename is a reviewed single-entity operation. Templates and generated
+// objects must be edited through their owner, never split implicitly.
+func (g *Graph) Rename(k Key, to string) ([]byte, error) {
+	def, ok := g.nodes[k]
+	if !ok || g.issues["duplicate:"+k.Kind+":"+k.Tag] != "" || str(def.record["tag"]) != k.Tag || to == "" || strings.TrimSpace(to) != to || strings.ContainsAny(to, "\r\n\t") || len(to) > 200 || g.nodes[Key{k.Kind, to}].record != nil {
+		return nil, fmt.Errorf("invalid_rename")
+	}
+	if g.opaque(map[string]bool{k.Tag: true}) {
+		return nil, fmt.Errorf("opaque_reference")
+	}
+	def.record["tag"] = to
+	for _, r := range g.References(k) {
+		if r.Implicit {
+			scope, field, _ := strings.Cut(r.Path, ".")
+			if obj(g.root[scope]) == nil {
+				g.root[scope] = object{}
+			}
+			obj(g.root[scope])[field] = to
+		} else {
+			r.replace(to)
+		}
+	}
+	if err := Compare(g, Index(g.root), map[Key]string{k: to}); err != nil {
+		return nil, err
+	}
+	return json.MarshalIndent(g.root, "", "  ")
+}

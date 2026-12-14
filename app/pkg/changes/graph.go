@@ -1,15 +1,14 @@
-// Package changes plans changes to remote downloads against raw, revisioned JSON.
+// Package changes plans configuration changes against raw, revisioned JSON.
 // Only reviewed fields and references may appear in the public preview.
 package changes
 
 import (
-	"bytes"
 	"crypto/sha256"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"sort"
-	"unicode/utf8"
+
+	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config/dependency"
 )
 
 type object = map[string]any
@@ -57,11 +56,12 @@ type Group struct {
 	Count  int    `json:"count"`
 }
 type Options struct {
-	Revision string   `json:"revision"`
-	Clients  []Client `json:"clients"`
-	Default  string   `json:"default"`
-	Targets  []Target `json:"targets"`
-	Groups   []Group  `json:"groups"`
+	Entities map[string][]string `json:"entities"`
+	Revision string              `json:"revision"`
+	Clients  []Client            `json:"clients"`
+	Default  string              `json:"default"`
+	Targets  []Target            `json:"targets"`
+	Groups   []Group             `json:"groups"`
 }
 type graph struct {
 	root       object
@@ -73,12 +73,9 @@ type graph struct {
 }
 
 func index(raw []byte) (*graph, error) {
-	d := json.NewDecoder(bytes.NewReader(raw))
-	d.UseNumber()
-	value, err := readValue(d)
-	root := obj(value)
-	if err != nil || root == nil || !utf8.Valid(raw) || len(bytes.TrimSpace(raw[d.InputOffset():])) != 0 {
-		return nil, errors.New("invalid_document")
+	root, err := dependency.Decode(raw)
+	if err != nil {
+		return nil, err
 	}
 	route := obj(root["route"])
 	g := &graph{root: root, sets: items(route["rule_set"]), targets: map[string]object{}, clients: map[string]object{}, references: map[string][]string{},
@@ -126,35 +123,20 @@ func index(raw []byte) (*graph, error) {
 		g.options.Groups = append(g.options.Groups, Group{tag, count})
 	}
 	sort.Slice(g.options.Groups, func(i, j int) bool { return g.options.Groups[i].Source < g.options.Groups[j].Source })
-	for _, section := range []string{"route", "dns"} {
-		g.rules(items(obj(root[section])["rules"]), section+".rules")
+	refs := dependency.Index(root)
+	g.options.Entities = map[string][]string{}
+	for _, kind := range []string{dependency.Outbound, dependency.Inbound, dependency.DNS} {
+		g.options.Entities[kind] = refs.Keys(kind)
 	}
-	for i, entry := range items(root["inbounds"]) {
-		if obj(entry)["type"] != "tun" {
-			continue
-		}
-		for _, key := range []string{"route_address_set", "route_exclude_address_set"} {
-			g.addRefs(obj(entry)[key], fmt.Sprintf("inbounds[%d].%s", i, key))
+	for _, tag := range refs.Keys(dependency.Set) {
+		for _, ref := range refs.References(dependency.Key{Kind: dependency.Set, Tag: tag}) {
+			g.references[tag] = append(g.references[tag], ref.Path)
 		}
 	}
 	return g, nil
 }
 
 func bare(o object) bool { return o["type"] == "direct" && len(o) == 2 && str(o["tag"]) != "" }
-
-func (g *graph) addRefs(value any, path string) {
-	for _, tag := range tags(value) {
-		g.references[tag] = append(g.references[tag], path)
-	}
-}
-func (g *graph) rules(rules []any, prefix string) {
-	for i, entry := range rules {
-		r := obj(entry)
-		path := fmt.Sprintf("%s[%d]", prefix, i)
-		g.addRefs(r["rule_set"], path+".rule_set")
-		g.rules(items(r["rules"]), path+".rules")
-	}
-}
 
 // Follow every possible member as well as the configured selection. A selector
 // can change after a preview and a URL test can choose another node on its own.

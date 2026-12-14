@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/SealinGp/sing-box-easy/app/pkg/logger"
+	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config/dependency"
 	"go.uber.org/zap"
 )
 
@@ -61,24 +62,26 @@ func (m *Manager) SetKeepVersions(n int) {
 // snapshotCurrent stores the current on-disk config into history, then prunes.
 // Best-effort: a history failure is logged but never blocks the caller (a user
 // must always be able to save/rollback their config even if bookkeeping fails).
-func (m *Manager) snapshotCurrent() {
+func (m *Manager) snapshotCurrent() int64 {
 	if m.store == nil {
-		return
+		return 0
 	}
 	data, err := os.ReadFile(m.configPath)
 	if err != nil {
 		if !os.IsNotExist(err) {
 			logger.Warn("version snapshot skipped: cannot read current config", zap.Error(err))
 		}
-		return
+		return 0
 	}
-	if _, err := m.store.Save(data); err != nil {
+	id, err := m.store.Save(data)
+	if err != nil {
 		logger.Warn("version snapshot failed", zap.Error(err))
-		return
+		return 0
 	}
 	if err := m.store.Prune(int(m.keepVersions.Load())); err != nil {
 		logger.Warn("version prune failed", zap.Error(err))
 	}
+	return id
 }
 
 // ListVersions returns historical config metadata, newest first.
@@ -167,7 +170,20 @@ func (m *Manager) RollbackToVersion(id int64) error {
 		}
 	}
 	// Snapshot current so the user can undo the rollback.
-	m.snapshotCurrent()
+	before, _ := os.ReadFile(m.configPath)
+	// Recover an unreadable document even if the current core cannot decode
+	// it. With managed owners, do not orphan their targets during a restore.
+	if _, parseErr := NewConfigDocument(before); parseErr == nil && (m.sectionGuard != nil || m.outboundGuard != nil) {
+		if err := dependency.Review(before, content, m.outboundGuard); err != nil {
+			return err
+		}
+		if m.sectionGuard != nil {
+			if err := m.sectionGuard(before, content); err != nil {
+				return err
+			}
+		}
+	}
+	backup := m.snapshotCurrent()
 
 	// Write atomically (stage to the temp file, then rename) so a crash
 	// mid-write can never leave a truncated live config — same guarantee as
@@ -179,6 +195,7 @@ func (m *Manager) RollbackToVersion(id int64) error {
 		os.Remove(m.newConfigPath)
 		return fmt.Errorf("failed to restore version %d: %w", id, err)
 	}
+	m.recordSave(before, content, backup, "rollback")
 	return nil
 }
 

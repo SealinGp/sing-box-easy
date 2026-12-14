@@ -1,5 +1,9 @@
 import { inject, type Component, type InjectionKey, type Ref } from 'vue'
 
+import type { ConnectionRow } from './model'
+
+export const traceKey: InjectionKey<(row: ConnectionRow, label: string) => void> = Symbol('trace')
+
 export interface ConnectionContext {
   running: Readonly<Ref<boolean>>
   labels: Readonly<Ref<Record<string, string>>>

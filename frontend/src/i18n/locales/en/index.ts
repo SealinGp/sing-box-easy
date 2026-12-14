@@ -1,3 +1,4 @@
+import lifecycle from './lifecycle'
 import downloads from './downloads'
 import compatibility from './compatibility'
 import clientExport from './clientExport'
@@ -60,6 +61,7 @@ export default {
   config,
   compatibility,
   downloads,
+  lifecycle,
   settings,
   subscriptions,
   subProbe,

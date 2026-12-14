@@ -8,8 +8,9 @@ import (
 )
 
 type Request struct {
+	Kind     string `json:"kind"`
 	Revision string `json:"revision"`
-	Mode     string `json:"mode"` // inline, create, existing, or client (create only)
+	Mode     string `json:"mode"` // inline, create, existing, client (create only), or rename
 	Source   string `json:"source"`
 	Name     string `json:"name"`
 	Detour   string `json:"detour"`
@@ -20,6 +21,8 @@ type Edit struct {
 	Consumers []string `json:"consumers,omitempty"`
 }
 type Preview struct {
+	Kind       string            `json:"kind,omitempty"`
+	Name       string            `json:"name,omitempty"`
 	ID         string            `json:"id,omitempty"`
 	Revision   string            `json:"revision"`
 	Candidate  string            `json:"candidate"`

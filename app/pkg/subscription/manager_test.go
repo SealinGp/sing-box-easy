@@ -29,7 +29,8 @@ func deletionManager(t *testing.T) (*Service, string, *fakeServiceRestarter) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(dir, "config.json")
-	raw := `{"dns":{"rules":[{"action":"evaluate","future":true}]},"outbounds":[
+	// Pin a surviving default so this fixture exercises successful cleanup.
+	raw := `{"route":{"final":"manual"},"dns":{"rules":[{"action":"evaluate","future":true}]},"outbounds":[
  {"type":"socks","tag":"node | sub_1","server":"shared.example","server_port":1080},
  {"type":"socks","tag":"node | sub_10","server":"shared.example","server_port":1080},
  {"type":"direct","tag":"manual"},

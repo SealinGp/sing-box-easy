@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/SealinGp/sing-box-easy/app/pkg/logger"
 	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config"
@@ -23,6 +24,7 @@ type Reconciler struct {
 }
 
 type Changes struct {
+	Err    error
 	Delete map[string]struct{}
 	Add    []config.Outbound
 	Update map[string]config.Outbound
@@ -51,8 +53,13 @@ func collectTags(nodes []config.Outbound) []string {
 // Without this pass, `sing-box check` would still pass but selector groups
 // would silently keep dangling tags pointing at gone nodes.
 func (au *Reconciler) Apply(ctx context.Context, subID string, build func(*config.SingBoxConfig) Changes) error {
-	err := au.configManager.UpdateOutboundsConfig(ctx, func(c *config.SingBoxConfig) error {
+	renameMap := map[string]string{}
+	owns := func(tag string) bool { return subID != "" && strings.HasSuffix(tag, " | "+subID) }
+	err := au.configManager.ReconcileOutbounds(ctx, owns, renameMap, func(c *config.SingBoxConfig) error {
 		changes := build(c)
+		if changes.Err != nil {
+			return &config.ValidationError{Stage: config.ValidationStagePanelGuard, Err: changes.Err}
+		}
 		toDelete, toAdd, toUpdate := changes.Delete, changes.Add, changes.Update
 		if len(toDelete)+len(toAdd)+len(toUpdate) == 0 {
 			return errUnchanged
@@ -64,57 +71,52 @@ func (au *Reconciler) Apply(ctx context.Context, subID string, build func(*confi
 		// Tags collected while filtering — needed to scrub stale references
 		// from selector/urltest groups after the rebuild.
 		deletedTags := make(map[string]struct{})
-		renameMap := make(map[string]string)
 
-		// emitted guards against duplicate tags ever reaching the config (which
-		// would fail `sing-box check`): the final outbound list has at most one
-		// entry per tag. Keyed by the tag actually written to newOutbounds.
-		emitted := make(map[string]bool)
-
-		// First pass: keep non-deleted outbounds and apply updates. Identity is
-		// the outbound tag (matching diffNodes), not server:port.
+		// A collision must never silently merge two definitions. Multiple
+		// untagged manual outbounds, on the other hand, keep their own slots.
+		emitted := map[string]bool{}
+		keep := func(node config.Outbound) error {
+			if node.Tag != "" && emitted[node.Tag] {
+				return &config.ValidationError{Stage: config.ValidationStagePanelGuard, Err: fmt.Errorf("duplicate outbound %q requires review", node.Tag)}
+			}
+			emitted[node.Tag] = true
+			newOutbounds = append(newOutbounds, node)
+			return nil
+		}
 		for _, outbound := range c.Outbounds {
 			if _, ok := toDelete[outbound.Tag]; ok {
 				deletedTags[outbound.Tag] = struct{}{}
-				continue // Skip deleted
-			}
-
-			if updatedOutbound, ok := toUpdate[outbound.Tag]; ok {
-				if outbound.Tag != updatedOutbound.Tag {
-					renameMap[outbound.Tag] = updatedOutbound.Tag
-				}
-				// Multiple existing outbounds can resolve to the same updated
-				// node (e.g. pre-existing duplicates or legacy renames); emit it
-				// only once so we never write a duplicate tag.
-				if emitted[updatedOutbound.Tag] {
-					continue
-				}
-				emitted[updatedOutbound.Tag] = true
-				newOutbounds = append(newOutbounds, updatedOutbound)
 				continue
 			}
-
-			// Keep existing outbound, dropping any stray duplicate-tag copy.
-			if emitted[outbound.Tag] {
-				logger.Warn("dropping duplicate outbound tag during subscription update",
-					zap.String("subscription", subID), zap.String("tag", outbound.Tag))
-				continue
+			if updated, ok := toUpdate[outbound.Tag]; ok {
+				if updated.Tag != outbound.Tag {
+					renameMap[outbound.Tag] = updated.Tag
+				}
+				outbound = updated
 			}
-			emitted[outbound.Tag] = true
-			newOutbounds = append(newOutbounds, outbound)
+			if err := keep(outbound); err != nil {
+				return err
+			}
 		}
-
-		// Add new outbounds (same duplicate guard).
 		for _, outbound := range toAdd {
-			if emitted[outbound.Tag] {
-				logger.Warn("dropping duplicate outbound tag during subscription update",
-					zap.String("subscription", subID), zap.String("tag", outbound.Tag))
-				continue
+			if err := keep(outbound); err != nil {
+				return err
 			}
-			emitted[outbound.Tag] = true
-			newOutbounds = append(newOutbounds, outbound)
 		}
 
+		if au.nodeRules != nil && len(deletedTags)+len(renameMap) > 0 {
+			groups, err := au.nodeRules.ListGroups()
+			if err != nil {
+				return &config.ValidationError{Stage: config.ValidationStagePanelGuard, Err: err}
+			}
+			for _, group := range groups {
+				for _, tag := range group.ExtraTags {
+					if _, removed := deletedTags[tag]; removed || renameMap[tag] != "" {
+						return &config.ValidationError{Stage: config.ValidationStagePanelGuard, Err: fmt.Errorf("node rule group %q explicitly uses %q; review this group first", group.Name, tag)}
+					}
+				}
+			}
+		}
 		// Strip references to deleted tags and rewrite renamed tags inside
 		// selector/urltest outbounds. When the Outbound Node Rules engine is
 		// active it owns node placement, so we do NOT append new nodes here
@@ -132,13 +134,9 @@ func (au *Reconciler) Apply(ctx context.Context, subID string, build func(*confi
 		// handles adds/deletes/renames and multiple subscriptions uniformly.
 		rebuilt, rerr := au.Rebuild(newOutbounds, subID)
 		if rerr != nil {
-			// A rules failure must not abandon the subscription update; log and
-			// keep the pruned outbounds, removing any now-empty groups.
-			logger.Warn("node-rules rebuild skipped", zap.String("subscription", subID), zap.Error(rerr))
-			newOutbounds = nodegroup.PruneEmptyGroups(nil, newOutbounds)
-		} else {
-			newOutbounds = rebuilt
+			return &config.ValidationError{Stage: config.ValidationStagePanelGuard, Err: fmt.Errorf("cannot verify node rule ownership: %w", rerr)}
 		}
+		newOutbounds = rebuilt
 
 		// Update the configuration
 		c.Outbounds = newOutbounds

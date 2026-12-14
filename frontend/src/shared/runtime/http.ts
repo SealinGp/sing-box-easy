@@ -55,7 +55,7 @@ export class ApiService {
   post<T>(
     url: string,
     data?: unknown,
-    config?: { headers?: Record<string, string>; timeout?: number },
+    config?: { headers?: Record<string, string>; timeout?: number; signal?: AbortSignal },
   ): Promise<{ data: T }> {
     return this.client.post<T>(url, data, config)
   }
@@ -68,8 +68,12 @@ export class ApiService {
     return this.client.put<T>(url, data, config)
   }
 
-  delete<T>(url: string, data?: unknown): Promise<{ data: T }> {
-    return this.client.delete<T>(url, data ? { data } : undefined)
+  delete<T>(
+    url: string,
+    data?: unknown,
+    config?: { headers?: Record<string, string> },
+  ): Promise<{ data: T }> {
+    return this.client.delete<T>(url, { ...config, data })
   }
 }
 

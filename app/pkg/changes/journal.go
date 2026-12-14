@@ -10,6 +10,7 @@ import (
 // One pending activation per configuration. Keep only hashes, service
 // observations and the verified history ID on disk, never the candidate.
 type Status struct {
+	Mode              string `json:"mode,omitempty"`
 	ID                string `json:"id"`
 	State             string `json:"state"`
 	Backup            int64  `json:"backup"`
@@ -28,6 +29,7 @@ type journal struct {
 	Metadata string
 	Before   observation
 	Groups   []string
+	From, To string
 }
 
 func (s *Service) persist(j journal) error {
@@ -94,4 +96,28 @@ func (s *Service) read(raw []byte) (journal, error) {
 		return journal{}, errJournal
 	}
 	return j, nil
+}
+
+// Candidate names apply only to the attempted launch. A recovery must
+// compare the original names and selections from the reviewed snapshot.
+func (j journal) forCandidate() journal {
+	if j.Mode != "rename" || j.From == "" {
+		return j
+	}
+	rename := func(tag string) string {
+		if tag == j.From {
+			return j.To
+		}
+		return tag
+	}
+	j.Groups = append([]string(nil), j.Groups...)
+	for i, name := range j.Groups {
+		j.Groups[i] = rename(name)
+	}
+	selected := map[string]string{}
+	for group, member := range j.Before.Selected {
+		selected[rename(group)] = rename(member)
+	}
+	j.Before.Selected = selected
+	return j
 }

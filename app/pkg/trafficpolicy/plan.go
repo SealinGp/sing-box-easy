@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config/dependency"
 )
 
 func groupByID(state State, id string) (Group, error) {
@@ -85,6 +87,12 @@ func build(raw []byte, state State, c Command) (Plan, error) {
 	p.After = ruleView(d)
 	p.state = draft.state
 	p.document = encoded(d)
+	if err := dependency.Check(raw, p.document); err != nil {
+		return p, err
+	}
+	if err := guardMetadata(draft.state, raw, p.document); err != nil {
+		return p, err
+	}
 	p.Command.CandidateHash = hash([]any{d, p.state})
 	return p, nil
 }

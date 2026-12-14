@@ -158,9 +158,10 @@ func (s *Service) Activate(ctx context.Context, owner int64, id string) (Status,
 			var attempted observation
 			if restart() == nil {
 				j.Failure = "health_failed"
-				live, ok := s.healthy(recovery, j)
+				live, ok := s.healthy(recovery, j.forCandidate())
 				attempted = live
 				if ok && tx.Unchanged(recovery, j.Binary) {
+					s.recordLaunch(live, j.Candidate)
 					j.State = "verified"
 					j.Failure = ""
 					j.PID = live.PID
@@ -184,7 +185,7 @@ func (s *Service) Activate(ctx context.Context, owner int64, id string) (Status,
 			if live.Running && attempted.PID != 0 && (live.PID != attempted.PID || live.StartedAtUnix != attempted.Started) {
 				safe = false
 			}
-			meta, err := s.metadata()
+			meta, err := s.metadata(j.Mode)
 			if safe && err == nil && meta == j.Metadata && tx.Unchanged(recovery, j.Binary) && tx.Replace(recovery, backup.Raw, j.Binary) == nil {
 				if j.Before.PID == 0 {
 					info, stopErr := singbox.ServiceInfo{}, stop()
@@ -196,6 +197,7 @@ func (s *Service) Activate(ctx context.Context, owner int64, id string) (Status,
 					}
 				} else if restart() == nil {
 					if live, ok := s.healthy(recovery, j); ok && tx.Unchanged(recovery, j.Binary) {
+						s.recordLaunch(live, j.Revision)
 						j.State = "rolled_back"
 						j.PID = live.PID
 						j.Started = live.Started
@@ -209,4 +211,17 @@ func (s *Service) Activate(ctx context.Context, owner int64, id string) (Status,
 		})
 	})
 	return j.Status, err
+}
+
+// Some service managers acknowledge a restart before a PID is available.
+// Complete the launch evidence only after both health observations agree.
+func (s *Service) recordLaunch(live observation, revision string) {
+	if live.PID <= 0 || live.Started <= 0 {
+		return
+	}
+	previous := s.manager.RevisionHistory().Launch
+	if previous != nil && previous.PID == live.PID && previous.Started == live.Started && previous.Revision == revision {
+		return
+	}
+	s.manager.RecordRevision(config.RevisionEvent{Kind: "restart", PID: live.PID, Started: live.Started, Revision: revision})
 }

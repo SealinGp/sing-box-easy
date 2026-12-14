@@ -14,6 +14,7 @@ import (
 type ChangeTx struct {
 	manager  *Manager
 	Document ConfigDocument
+	backup   int64
 }
 
 func (m *Manager) WithChange(ctx context.Context, run func(*ChangeTx) error) error {
@@ -60,6 +61,7 @@ func (tx *ChangeTx) Backup() (int64, error) {
 	if err != nil || id <= 0 || !bytes.Equal(tx.Document.Raw, saved) {
 		return 0, errors.New("history verification failed")
 	}
+	tx.backup = id
 	return id, nil
 }
 
@@ -77,12 +79,16 @@ func (tx *ChangeTx) Replace(ctx context.Context, raw []byte, binary string) erro
 		}
 	}
 	doc := ConfigDocument{Raw: raw}
+	kind := "save"
+	if tx.backup == 0 {
+		kind = "rollback"
+	}
 	err := tx.manager.saveWithGuard(ctx, doc, func() error {
 		if !tx.Unchanged(ctx, binary) {
 			return errors.New("changed during validation")
 		}
 		return ctx.Err()
-	})
+	}, tx.backup, kind)
 	if err == nil {
 		tx.Document = doc
 	}

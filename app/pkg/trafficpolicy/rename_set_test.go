@@ -30,7 +30,7 @@ func TestRenameRuleSetPreservesOwnershipAndOtherNamespaces(t *testing.T) {
 
 func TestEditAndRenameRuleSetCommitsDefinitionAndReferencesTogether(t *testing.T) {
 	s, manager, core := setup(t)
-	initial := []byte(`{"outbounds":[{"type":"direct","tag":"direct"}],"route":{"rule_set":[{"tag":"a","type":"remote","url":"https://old.test/set","format":"binary"}],"rules":[{"rule_set":"a","outbound":"direct"}]},"dns":{"servers":[{"type":"local","tag":"local"}],"rules":[{"rule_set":"a","server":"local"}]}}`)
+	initial := []byte(`{"outbounds":[{"type":"direct","tag":"direct"}],"route":{"rule_set":[{"tag":"a","type":"remote","url":"https://old.test/set","format":"binary"}],"rules":[{"rule_set":"a","outbound":"direct"}]},"dns":{"final":"local","servers":[{"type":"local","tag":"local"}],"rules":[{"rule_set":"a","server":"local"}]}}`)
 	if err := s.SaveRaw(ctx, initial, ""); err != nil {
 		t.Fatal(err)
 	}

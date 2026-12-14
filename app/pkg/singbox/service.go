@@ -147,7 +147,7 @@ func (c *Controller) Start() error {
 	// TCP reset. Applying afterwards would leave a window — potentially
 	// permanent, if the apply then failed — where the proxy is running and
 	// every connection through it dies instantly.
-	return c.applyAndRun(c.backend.Start)
+	return c.trackLaunch("start", func() error { return c.applyAndRun(c.backend.Start) })
 }
 
 // If a failed lifecycle operation leaves the core down, restore LAN DNS before returning.
@@ -215,7 +215,7 @@ func (c *Controller) restartLocked() error {
 	}
 	// Re-apply first: a restart usually follows a config edit, which may have
 	// renamed the tun device or moved the DNS port.
-	return c.applyAndRun(c.backend.Restart)
+	return c.trackLaunch("restart", func() error { return c.applyAndRun(c.backend.Restart) })
 }
 
 // Reload validates the config and applies it without a full restart when the
@@ -227,10 +227,12 @@ func (c *Controller) Reload() error {
 	if err := c.validateConfig(); err != nil {
 		return err
 	}
-	if c.systemType == sysinfo.SystemOpenWRT {
-		return c.applyAndRun(c.backend.Reload)
-	}
-	return c.backend.Reload()
+	return c.trackLaunch("reload", func() error {
+		if c.systemType == sysinfo.SystemOpenWRT {
+			return c.applyAndRun(c.backend.Reload)
+		}
+		return c.backend.Reload()
+	})
 }
 
 // ForceStop force stops the sing-box service using SIGKILL.
