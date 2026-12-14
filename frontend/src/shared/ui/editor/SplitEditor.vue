@@ -39,7 +39,7 @@ const props = defineProps<{
   invalid?: boolean
   preview?: unknown
   project?: (value: T) => object
-  nestedDirty?: boolean
+  track?: (value: T) => object
   error?: string
 }>()
 const emit = defineEmits<{ 'update:visible': [boolean]; reset: [] }>()
@@ -53,8 +53,19 @@ const findTrigger = useOverlayAnchor()
 const issues = reactive(new Set<symbol>())
 provide(editorIssuesKey, issues)
 const invalid = computed(() => !!props.invalid || issues.size > 0)
-const { current, generation, dirty, changes, pending, marked, remember, reset, stale, preview } =
-  useEditorSessions(props, draft)
+const {
+  current,
+  navigation,
+  generation,
+  dirty,
+  changes,
+  pending,
+  marked,
+  remember,
+  reset,
+  stale,
+  preview,
+} = useEditorSessions(props, draft)
 useWorkspaceDirty(() => pending.value || (props.visible && invalid.value))
 const { panel, shade, present, compact } = useEditorMotion(computed(() => props.visible))
 const root = ref<HTMLElement>()
@@ -164,11 +175,11 @@ async function copy() {
     >
       <div
         ref="shade"
-        v-if="items?.length"
+        v-if="navigation?.length"
         class="flex min-h-0 shrink-0 flex-col bg-bg-secondary"
       >
         <EditorNavigator
-          :items="items"
+          :items="navigation"
           :active-id="activeId"
           :has-create="!!create"
           :disabled="locked"

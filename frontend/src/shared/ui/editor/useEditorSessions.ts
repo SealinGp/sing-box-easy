@@ -16,12 +16,13 @@ interface EditorSessionProps<T> {
   activeId?: string
   items?: EditorRecord[]
   project?: (value: T) => object
-  nestedDirty?: boolean
+  track?: (value: T) => object
 }
 
 export function useEditorSessions<T extends object>(props: EditorSessionProps<T>, draft: Ref<T>) {
   const held = reactive(new Map<string, Snapshot>())
   const items = computed(() => props.items && new Map(props.items.map((item) => [item.id, item])))
+  const navigation = computed(() => props.items?.filter((item) => !item.hiddenFromNavigator))
   const current = computed(() =>
     props.activeId === undefined ? undefined : items.value?.get(props.activeId),
   )
@@ -31,12 +32,20 @@ export function useEditorSessions<T extends object>(props: EditorSessionProps<T>
   const baseline = shallowRef(JSON.stringify(draft.value))
   const project = (value: T) => props.project?.(value) ?? value
   const preview = computed(() => project(draft.value))
-  const changes = computed(() => changedFields(project(JSON.parse(baseline.value)), preview.value))
-  const dirty = computed(() => props.visible && (!!props.nestedDirty || changes.value.length > 0))
+  const original = computed<T>(() => JSON.parse(baseline.value))
+  const changes = computed(() => changedFields(project(original.value), preview.value))
+  const dirty = computed(() => {
+    if (!props.visible) return false
+    // A form can retain inactive fields or a nested draft that should never
+    // appear in the API payload, change preview, or clipboard.
+    if (props.track)
+      return changedFields(props.track(original.value), props.track(draft.value)).length > 0
+    return changes.value.length > 0
+  })
   const stale = computed(() => props.visible && initialSource.value !== source.value)
   const generation = ref(0)
 
-  // The navigator receives the full editable collection before search. An
+  // Sessions receive all editable records, including those outside the sidebar. An
   // undefined collection means the page is still determining ownership.
   watch(items, (records) => {
     if (!records || !held.size) return
@@ -89,5 +98,17 @@ export function useEditorSessions<T extends object>(props: EditorSessionProps<T>
     return item ? held.has(recordKey(item)) : false
   }
   const pending = computed(() => held.size > 0 || dirty.value)
-  return { generation, current, dirty, pending, marked, changes, preview, stale, remember, reset }
+  return {
+    generation,
+    current,
+    navigation,
+    dirty,
+    pending,
+    marked,
+    changes,
+    preview,
+    stale,
+    remember,
+    reset,
+  }
 }

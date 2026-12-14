@@ -3,7 +3,13 @@ import { effectScope, nextTick, reactive, ref } from 'vue'
 import { useEditorSessions } from '../../../shared/ui/editor/useEditorSessions'
 import { taggedRecords } from '../../../shared/ui/editor/records'
 import { applyClient, ruleSetPayload } from '../../../shared/config/downloads/model'
-import { clientMode, initializeClient, projectRuleSet, type RuleSetSession } from './ruleSetSession'
+import {
+  clientMode,
+  initializeClient,
+  projectRuleSet,
+  trackRuleSet,
+  type RuleSetSession,
+} from './ruleSetSession'
 
 function editor() {
   const scope = effectScope()
@@ -14,9 +20,7 @@ function editor() {
     visible: true,
     activeId: undefined as string | undefined,
     items: taggedRecords([existing], () => {}),
-    get nestedDirty() {
-      return !!draft.value.client.creating
-    },
+    track: (value: RuleSetSession) => trackRuleSet(value, draft.value.client.initial),
     project: (value: RuleSetSession) =>
       projectRuleSet(value, props.activeId ? existing : undefined, draft.value.client.initial),
   })
@@ -113,5 +117,26 @@ test('a nested client draft belongs to its parent, never to the rule-set preview
   expect(state.pending.value).toBe(false)
   expect(draft.value.client.creating).toBeUndefined()
   expect(draft.value.rule).toEqual(existing)
+  stop()
+})
+
+test('hidden local fields survive a remote draft collapse and stay out of the request and diff', async () => {
+  const { state, draft, open, collapse, existing, stop } = editor()
+  await open('A')
+  draft.value.rule.type = 'local'
+  draft.value.rule.path = '/tmp/custom.srs'
+  draft.value.rule.type = 'remote'
+  expect(state.dirty.value).toBe(true)
+  expect(state.preview.value).toEqual(existing)
+  expect(state.changes.value).toEqual([])
+  await collapse()
+  await open('A')
+  expect(ruleSetPayload(draft.value.rule, existing)).toEqual(existing)
+  draft.value.rule.type = 'local'
+  expect(draft.value.rule.path).toBe('/tmp/custom.srs')
+  expect(state.preview.value).not.toHaveProperty('http_client')
+  state.reset()
+  expect(state.pending.value).toBe(false)
+  expect(draft.value.rule.path).toBeUndefined()
   stop()
 })

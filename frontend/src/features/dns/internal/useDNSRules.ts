@@ -1,3 +1,4 @@
+import { useRuleDraftKeys } from '../../../shared/ui/editor/useRuleDraftKeys'
 import { useConfigCatalog } from '../../../shared/config/catalog'
 import { configSnapshot } from '../../../shared/config/configSnapshot'
 import { ref, computed, onMounted } from 'vue'
@@ -46,6 +47,7 @@ export function useDNSRules() {
   // Local state for DNS rules
   const loading = ref(false)
   const dnsRules = ref<DNSRule[]>([])
+  const drafts = useRuleDraftKeys(dnsRules)
   const coreCapabilities = computed(
     () => coreProfile.info.value?.capabilities ?? { dns_evaluate: false, dns_respond: false },
   )
@@ -261,6 +263,7 @@ export function useDNSRules() {
       if (isEditMode.value) {
         const revision = await checkedRevision()
         await dnsService.updateDNSRule(editingIndex.value, processedRule, revision)
+        drafts.written(editingIndex.value)
         toast.add({
           severity: 'success',
           summary: t('common.success'),
@@ -269,6 +272,7 @@ export function useDNSRules() {
         })
       } else {
         await dnsService.addDNSRule(processedRule)
+        drafts.written()
         toast.add({
           severity: 'success',
           summary: t('common.success'),
@@ -296,11 +300,13 @@ export function useDNSRules() {
   }
 
   const handleDeleteRule = async () => {
-    if (deletingIndex.value === -1) return
+    const index = deletingIndex.value
+    if (index === -1) return
     loading.value = true
     try {
       const revision = await checkedRevision()
-      await dnsService.deleteDNSRule(deletingIndex.value, revision)
+      await dnsService.deleteDNSRule(index, revision)
+      drafts.removed(index)
       toast.add({
         severity: 'success',
         summary: t('common.success'),
@@ -352,6 +358,7 @@ export function useDNSRules() {
     loading.value = true
     try {
       const { data } = await dnsService.addDNSRulesBatch(rules)
+      drafts.written(dnsRules.value.length, rules.length)
       toast.add({
         severity: 'success',
         summary: t('common.success'),
@@ -397,6 +404,7 @@ export function useDNSRules() {
     try {
       const revision = await checkedRevision()
       await dnsService.reorderDNSRules(order, revision)
+      drafts.reordered(order)
       await reloadRules()
       toast.add({
         severity: 'success',
@@ -426,6 +434,7 @@ export function useDNSRules() {
   return {
     loading,
     dnsRules,
+    ruleKeys: drafts.keys,
     showRuleModal,
     saveError,
     conditionsKey,

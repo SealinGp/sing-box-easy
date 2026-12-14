@@ -1,3 +1,4 @@
+import { useRuleDraftKeys } from '../../../shared/ui/editor/useRuleDraftKeys'
 import { useConfigCatalog } from '../../../shared/config/catalog'
 import { configSnapshot } from '../../../shared/config/configSnapshot'
 import { ref, computed, onMounted, watch } from 'vue'
@@ -40,6 +41,7 @@ export function useRoutingRules() {
   const submitting = ref(false)
   const formError = ref('')
   const rules = ref<RouteRule[]>([])
+  const drafts = useRuleDraftKeys(rules)
   const catalog = useConfigCatalog()
   const { outbounds, endpoints, outboundsLoading } = catalog
 
@@ -110,6 +112,7 @@ export function useRoutingRules() {
     formError.value = ''
     try {
       await routeService.addRouteRule(rule)
+      drafts.written()
       toast.add({
         severity: 'success',
         summary: t('common.success'),
@@ -133,6 +136,7 @@ export function useRoutingRules() {
     try {
       const revision = await checkedRevision()
       await routeService.updateRouteRule(index, rule, revision)
+      drafts.written(index)
       toast.add({
         severity: 'success',
         summary: t('common.success'),
@@ -156,6 +160,7 @@ export function useRoutingRules() {
     try {
       const revision = await checkedRevision()
       await routeService.deleteRouteRule(index, revision)
+      drafts.removed(index)
       toast.add({
         severity: 'success',
         summary: t('common.success'),
@@ -391,6 +396,7 @@ export function useRoutingRules() {
     try {
       const revision = await checkedRevision()
       await routeService.reorderRouteRules(order, revision)
+      drafts.reordered(order)
       await reloadRules()
       toast.add({
         severity: 'success',
@@ -445,6 +451,7 @@ export function useRoutingRules() {
     formError,
     outboundsLoading,
     rules,
+    ruleKeys: drafts.keys,
     coreCapabilities,
     editingRule,
     matchersKey,

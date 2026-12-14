@@ -31,6 +31,7 @@ const {
   formError,
   outboundsLoading,
   rules,
+  ruleKeys,
   coreCapabilities,
   editingRule,
   matchersKey,
@@ -68,6 +69,7 @@ const { query, results } = useListSearch(
 const editorItems = computed(() =>
   ruleRecords(
     rules.value,
+    ruleKeys.value,
     rowsFor(rules.value, 'route'),
     (rule) => routeRuleOutcome(rule, t),
     startEditRule,

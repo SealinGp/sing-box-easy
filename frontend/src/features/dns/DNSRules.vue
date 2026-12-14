@@ -43,6 +43,7 @@ const props = defineProps<{
 const {
   loading,
   dnsRules,
+  ruleKeys,
   showRuleModal,
   saveError,
   conditionsKey,
@@ -99,6 +100,7 @@ const { query, results } = useListSearch(
 const editorItems = computed(() =>
   ruleRecords(
     dnsRules.value,
+    ruleKeys.value,
     sourceRows.value,
     (rule) => dnsRuleOutcome(rule, t),
     openEditRuleModal,

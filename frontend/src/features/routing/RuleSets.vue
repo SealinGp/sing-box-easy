@@ -14,7 +14,7 @@ import Input from '../../shared/ui/Input.vue'
 import { Select } from '../../shared/ui/volt'
 import Button from '../../shared/ui/Button.vue'
 import { FILTER_THRESHOLD } from '../../shared/ui/selectFilter'
-import { projectRuleSet, type RuleSetSession } from './internal/ruleSetSession'
+import { projectRuleSet, trackRuleSet, type RuleSetSession } from './internal/ruleSetSession'
 import { useRuleSetEditor } from './internal/useRuleSetEditor'
 import type { RuleSet } from '../../shared/config/routeConfig'
 
@@ -73,6 +73,9 @@ const session = computed<RuleSetSession>({
     client.value = value.client
   },
 })
+function track(value: RuleSetSession) {
+  return trackRuleSet(value, client.value.initial)
+}
 function project(value: RuleSetSession) {
   return projectRuleSet(value, editingRuleSet.value?.original, client.value.initial)
 }
@@ -141,7 +144,7 @@ function addNew() {
       v-model:visible="dialogVisible"
       v-model:draft="session"
       :project="project"
-      :nested-dirty="!!client.creating"
+      :track="track"
       :items="editorItems"
       :active-id="editingRuleSet?.original.tag"
       :create="addNew"

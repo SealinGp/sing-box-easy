@@ -26,16 +26,25 @@ export function clientMode(rule: RuleSet): ClientMode {
   return 'default'
 }
 
+// The pristine snapshot predates the options request. Compare it against
+// the same initial mode even when the user switches between local and remote.
+function normalizedRule(session: RuleSetSession, initial?: RuleSetSession['client']['initial']) {
+  const rule = { ...session.rule }
+  if (!session.client.initial && initial === 'inline') rule.http_client ??= { engine: 'go' }
+  return rule
+}
+
+export function trackRuleSet(
+  session: RuleSetSession,
+  initial?: RuleSetSession['client']['initial'],
+) {
+  return { ...normalizedRule(session, initial), creating: session.client.creating }
+}
+
 export function projectRuleSet(
   session: RuleSetSession,
   original?: RuleSet,
-  initial?: 'inline' | 'default',
+  initial?: RuleSetSession['client']['initial'],
 ) {
-  const result = ruleSetPayload(session.rule, original)
-  // The pristine snapshot predates the options request. Compare it against
-  // the same initial mode without putting UI or child state in the payload.
-  if (!original && !session.client.initial && initial === 'inline' && result.type === 'remote') {
-    result.http_client ??= { engine: 'go' }
-  }
-  return result
+  return ruleSetPayload(normalizedRule(session, initial), original)
 }
