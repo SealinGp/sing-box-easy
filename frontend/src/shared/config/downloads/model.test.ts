@@ -12,6 +12,7 @@ test('switching clients and local files preserves the remote draft and omits dis
     format: 'source',
     url: 'https://example.test',
     tag: 'x',
+    initial_path: 'cached.json',
     download_detour: 'plain',
     update_interval: '1h',
   }
@@ -22,6 +23,7 @@ test('switching clients and local files preserves the remote draft and omits dis
   applyClient(draft, original, 'existing', 'rules', 'ignored')
   expect(draft.http_client).toBe('rules')
   const local = ruleSetPayload({ ...draft, type: 'local', path: 'a.srs' }, original)
+  expect(ruleSetPayload(draft, original).initial_path).toBe('cached.json')
   expect(local).toEqual({ type: 'local', format: 'binary', path: 'a.srs', tag: 'x' })
   expect(draft.http_client).toBe('rules')
   applyClient(draft, original, 'default', '', '')

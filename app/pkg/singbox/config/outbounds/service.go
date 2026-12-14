@@ -17,18 +17,22 @@ func New(cm *config.Manager, rules *noderules.ManagerXORM) *Service {
 	s := &Service{configManager: cm, nodeRulesManager: rules}
 	if cm != nil && rules != nil {
 		cm.SetOutboundGuard(s.guardRemoved)
+		cm.SetRepairGuard(s.guardTargets)
 	}
 	return s
 }
 
 func (s *Service) guardRemoved(tags map[string]bool) error {
+	return s.guardTargets(func(tag string) bool { return tags[tag] })
+}
+func (s *Service) guardTargets(missing func(string) bool) error {
 	groups, err := s.nodeRulesManager.ListGroups()
 	if err != nil {
 		return err
 	}
 	for _, group := range groups {
 		for _, tag := range group.ExtraTags {
-			if tags[tag] {
+			if missing(tag) {
 				return fmt.Errorf("node rule group %q explicitly uses %q; review this group first", group.Name, tag)
 			}
 		}

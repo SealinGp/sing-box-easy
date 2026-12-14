@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/SealinGp/sing-box-easy/app/pkg/logger"
-	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config/dependency"
 	"go.uber.org/zap"
 )
 
@@ -171,17 +170,8 @@ func (m *Manager) RollbackToVersion(id int64) error {
 	}
 	// Snapshot current so the user can undo the rollback.
 	before, _ := os.ReadFile(m.configPath)
-	// Recover an unreadable document even if the current core cannot decode
-	// it. With managed owners, do not orphan their targets during a restore.
-	if _, parseErr := NewConfigDocument(before); parseErr == nil && (m.sectionGuard != nil || m.outboundGuard != nil) {
-		if err := dependency.Review(before, content, m.outboundGuard); err != nil {
-			return err
-		}
-		if m.sectionGuard != nil {
-			if err := m.sectionGuard(before, content); err != nil {
-				return err
-			}
-		}
+	if err := m.reviewReplacement(before, content, true); err != nil {
+		return err
 	}
 	backup := m.snapshotCurrent()
 

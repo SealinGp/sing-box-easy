@@ -70,6 +70,7 @@ export interface RuleSet {
   format: string
   path?: string
   url?: string
+  initial_path?: string
   download_detour?: string
   http_client?: string | { engine?: string; detour?: string; [key: string]: unknown }
   update_interval?: string

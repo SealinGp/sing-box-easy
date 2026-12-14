@@ -58,6 +58,7 @@ type Manager struct {
 	revisionMu    sync.Mutex
 	historyLost   bool
 	outboundGuard func(map[string]bool) error
+	repairGuard   func(func(string) bool) error
 	sectionGuard  func([]byte, []byte) error
 	writeBarrier  func([]byte) error
 

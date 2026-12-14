@@ -82,6 +82,26 @@ func TestMigrationGuardedSave(t *testing.T) {
 	if _, err = s.Commit(ctx, 1, p.ID, false); err != errStale {
 		t.Fatal(err)
 	}
+	r.info.Running = true
+	r.info.PID = 77
+	r.info.StartedAtUnix = 99
+	current, err := s.Current(ctx, 1)
+	if err != nil || current.State != "stale" {
+		t.Fatal(current, err)
+	}
+	if _, err = s.Commit(ctx, 1, p.ID, false); err != errRuntime {
+		t.Fatal(err)
+	}
+	p, err = s.Preview(ctx, 1, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.Commit(ctx, 1, p.ID, false); err != nil {
+		t.Fatal(err)
+	}
+	if digest(h.raw) != req.Revision {
+		t.Fatal("wrong backup")
+	}
 }
 
 func TestReleaseMigration(t *testing.T) {
@@ -112,5 +132,24 @@ func TestReleaseMigration(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestPendingClientCannotBeOverwrittenByAnotherClient(t *testing.T) {
+	ctx := context.Background()
+	s, _, h := fixture(t)
+	first := preview(t, s)
+	if _, err := s.Commit(ctx, 1, first.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	next, err := s.Preview(ctx, 1, Request{Mode: "client", Name: "another", Revision: first.Candidate})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.Commit(ctx, 1, next.ID, true); err != errStale {
+		t.Fatal(err)
+	}
+	if string(h.raw) != sample {
+		t.Fatal("original backup replaced")
 	}
 }

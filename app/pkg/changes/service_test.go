@@ -361,3 +361,24 @@ func TestExternalRestartSuppressesRecovery(t *testing.T) {
 		t.Fatal("overwrote externally activated configuration")
 	}
 }
+
+func TestFailedRestartDoesNotTakeOwnershipOfNewProcess(t *testing.T) {
+	for _, previous := range []int{0, 43} {
+		s, r, _ := fixture(t)
+		r.info = singbox.ServiceInfo{Running: previous > 0, PID: previous, StartedAtUnix: int64(previous)}
+		ctx := context.Background()
+		p := preview(t, s)
+		if _, err := s.Commit(ctx, 1, p.ID, true); err != nil {
+			t.Fatal(err)
+		}
+		r.run = func() error {
+			r.info = singbox.ServiceInfo{Running: true, PID: 87, StartedAtUnix: 999}
+			return errors.New("start refused")
+		}
+		status, err := s.Activate(ctx, 1, p.ID)
+		doc, _ := s.manager.GetConfigDocument()
+		if err != nil || status.State != "failed" || r.starts != 1 || r.info.PID != 87 || !r.info.Running || digest(doc.Raw) != p.Candidate {
+			t.Fatal(status, r.info, err)
+		}
+	}
+}

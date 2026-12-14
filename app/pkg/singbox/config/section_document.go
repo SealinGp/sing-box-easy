@@ -161,3 +161,7 @@ func (m *Manager) SetSectionGuard(fn func([]byte, []byte) error) { m.sectionGuar
 
 // SetOutboundGuard registers metadata references outside the config document.
 func (m *Manager) SetOutboundGuard(fn func(map[string]bool) error) { m.outboundGuard = fn }
+
+// SetRepairGuard checks every externally owned target when the old document
+// cannot establish which tags were removed.
+func (m *Manager) SetRepairGuard(fn func(missing func(string) bool) error) { m.repairGuard = fn }

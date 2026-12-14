@@ -76,6 +76,10 @@ func (s *Service) observe(parent context.Context, groups []string) (observation,
 	return result, nil
 }
 
+func (o observation) sameProcess(pid int, started int64) bool {
+	return pid > 0 && pid == o.PID && started == o.Started
+}
+
 // Require a stable, fresh process and, when configured, controller identity
 // and selector observations. This is a startup check, not proof of traffic.
 func (s *Service) healthy(parent context.Context, j journal) (observation, bool) {
@@ -85,9 +89,16 @@ func (s *Service) healthy(parent context.Context, j journal) (observation, bool)
 	var first observation
 	for {
 		live, err := s.observe(ctx, j.Groups)
-		if err == nil && live.PID != 0 && (live.PID != j.Before.PID || live.Started != j.Before.Started) {
+		// A controller may still be starting. Bind recovery to the first
+		// process seen, even if that controller never becomes reachable.
+		if live.PID != 0 && !j.Before.sameProcess(live.PID, live.Started) {
+			if first.PID != 0 && !first.sameProcess(live.PID, live.Started) {
+				return first, false
+			}
 			first = live
-			break
+			if err == nil {
+				break
+			}
 		}
 		select {
 		case <-ctx.Done():
@@ -179,15 +190,32 @@ func (s *Service) Activate(ctx context.Context, owner int64, id string) (Status,
 			}
 			j.State = "failed"
 			live, probeErr := s.runtime.Info()
-			safe := probeErr == nil && (!live.Running || s.runtime.MatchesProcess(live.PID))
-			// An external restart during the verification window takes
-			// ownership of the current file, even with the same command line.
-			if live.Running && attempted.PID != 0 && (live.PID != attempted.PID || live.StartedAtUnix != attempted.Started) {
-				safe = false
+			// A failed restart does not confer ownership of any new PID.
+			// Never replace the file or stop a service started by someone else.
+			expected := attempted
+			if expected.PID == 0 {
+				expected = j.Before
 			}
+			safe := probeErr == nil && (!live.Running || (expected.sameProcess(live.PID, live.StartedAtUnix) && s.runtime.MatchesProcess(live.PID)))
 			meta, err := s.metadata(j.Mode)
 			if safe && err == nil && meta == j.Metadata && tx.Unchanged(recovery, j.Binary) && tx.Replace(recovery, backup.Raw, j.Binary) == nil {
+				// Validation and replacement can take time. A supervisor may
+				// have claimed the service while the backup was checked.
+				now, readErr := s.runtime.Info()
+				if readErr != nil || now.Running && (!expected.sameProcess(now.PID, now.StartedAtUnix) || !s.runtime.MatchesProcess(now.PID)) {
+					if err := s.persist(j); err != nil {
+						return errJournal
+					}
+					return nil
+				}
 				if j.Before.PID == 0 {
+					if !now.Running {
+						j.State = "rolled_back"
+						if err := s.persist(j); err != nil {
+							return errJournal
+						}
+						return nil
+					}
 					info, stopErr := singbox.ServiceInfo{}, stop()
 					if stopErr == nil {
 						info, stopErr = s.runtime.Info()

@@ -56,6 +56,7 @@ export function ruleSetPayload(form: RuleSet, original?: RuleSet): RuleSet {
   const preserve = original && result.type === original.type && result.path === original.path
   if (result.type === 'local') {
     delete result.url
+    delete result.initial_path
     delete result.http_client
     delete result.download_detour
     delete result.update_interval

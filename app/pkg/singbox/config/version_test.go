@@ -1,6 +1,7 @@
 package config
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -289,5 +290,44 @@ func TestVersionFeaturesNoStore(t *testing.T) {
 	}
 	if _, err := m.GetVersionDocument(1); err == nil {
 		t.Error("GetVersionDocument without store should error")
+	}
+}
+
+func TestRepairDuplicateKeyBaseline(t *testing.T) {
+	for _, restore := range []bool{true, false} {
+		store := newFakeStore()
+		m, path := newTestManager(t, store, 10)
+		m.core = &fakeCoreAdapter{}
+		corrupt := []byte(`{"dns":{},"dns":{}}`)
+		if err := os.WriteFile(path, corrupt, 0600); err != nil {
+			t.Fatal(err)
+		}
+		var checked bool
+		m.SetSectionGuard(func(a, b []byte) error { checked = true; return nil })
+		m.SetRepairGuard(func(missing func(string) bool) error {
+			if missing("owned") {
+				return errors.New("missing node rule target")
+			}
+			return nil
+		})
+		apply := func(raw []byte) error {
+			if !restore {
+				return m.SaveRawConfig(context.Background(), raw)
+			}
+			id, _ := store.Save(raw)
+			return m.RollbackToVersion(id)
+		}
+		for _, raw := range []string{`{"outbounds":[{"tag":"owned","type":"direct"}],"dns":{},"dns":{}}`, `{"route":{"final":"unknown"}}`, `{}`} {
+			if err := apply([]byte(raw)); err == nil {
+				t.Fatalf("accepted %s", raw)
+			}
+		}
+		clean := []byte(`{"dns":{},"outbounds":[{"tag":"owned","type":"direct"}]}`)
+		if err := apply(clean); err != nil || !checked {
+			t.Fatal(err, checked)
+		}
+		if got, _ := os.ReadFile(path); string(got) != string(clean) {
+			t.Fatal("repair failed")
+		}
 	}
 }

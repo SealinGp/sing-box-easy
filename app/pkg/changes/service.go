@@ -152,6 +152,43 @@ func (s *Service) check(ctx context.Context, tx *config.ChangeTx, j journal, rev
 	return nil
 }
 
+// A normal service restart can supersede a pending activation without
+// changing the file. Use the same decision for display and subsequent saves.
+// Missing evidence is not permission to overwrite a recovery record.
+func (s *Service) stillPending(ctx context.Context, tx *config.ChangeTx, j journal) (bool, error) {
+	if j.Candidate != digest(tx.Document.Raw) {
+		return false, nil
+	}
+	build := tx.Build(ctx)
+	if build.SHA256 == "" {
+		return false, errRuntime
+	}
+	if build.SHA256 != j.Binary {
+		return false, nil
+	}
+	meta, err := s.metadata(j.Mode)
+	if err != nil {
+		return false, err
+	}
+	if meta != j.Metadata {
+		return false, nil
+	}
+	// A group may have been renamed by the newly started configuration.
+	// Check process identity first, before looking up old selectors.
+	info, err := s.runtime.Info()
+	if err != nil || info.Running && info.PID <= 0 {
+		return false, errRuntime
+	}
+	if info.Running != (j.Before.PID != 0) || info.Running && (info.PID != j.Before.PID || info.StartedAtUnix != j.Before.Started) {
+		return false, nil
+	}
+	live, err := s.observe(ctx, j.Groups)
+	if err != nil {
+		return false, err
+	}
+	return reflect.DeepEqual(live, j.Before), nil
+}
+
 func (s *Service) Commit(ctx context.Context, owner int64, id string, acceptDefault bool) (Status, error) {
 	var j journal
 	err := s.manager.WithChange(ctx, func(tx *config.ChangeTx) error {
@@ -167,8 +204,16 @@ func (s *Service) Commit(ctx context.Context, owner int64, id string, acceptDefa
 		if err != nil {
 			return err
 		}
-		if current.State == "pending" && (p.Mode == "migration" || current.Mode == "migration") {
-			return errStale
+		// The new preview must still match the current runtime. Do not
+		// displace an activatable change or lose its recovery reference.
+		if current.State == "pending" {
+			pending, err := s.stillPending(ctx, tx, current)
+			if err != nil {
+				return err
+			}
+			if pending {
+				return errStale
+			}
 		}
 		j = journal{Status: Status{Mode: p.Mode, ID: id, State: "preparing", Revision: p.Revision, Candidate: p.Candidate},
 			Version: p.Version, Owner: owner, Binary: saved.binary, Metadata: saved.metadata, Before: saved.before, Groups: p.Groups}
@@ -222,8 +267,10 @@ func (s *Service) Current(ctx context.Context, owner int64) (Status, error) {
 		}
 		if j.ID != "" && j.Owner == owner {
 			status = j.Status
-			if status.State == "pending" && s.check(ctx, tx, j, j.Candidate) != nil {
-				status.State = "stale"
+			if status.State == "pending" {
+				if pending, err := s.stillPending(ctx, tx, j); !pending || err != nil {
+					status.State = "stale"
+				}
 			}
 			if status.State == "verified" {
 				info, err := s.runtime.Info()

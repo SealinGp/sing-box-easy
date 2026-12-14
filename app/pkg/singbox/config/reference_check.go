@@ -250,10 +250,50 @@ func (m *Manager) guardNewReferences(next []byte) error {
 	if introduced := introducedProblems(CheckReferences(current), CheckReferences(next)); len(introduced) > 0 {
 		return &ValidationError{Stage: ValidationStagePanelGuard, Err: &ReferenceError{Problems: introduced}}
 	}
-	if len(current) != 0 {
-		if err := dependency.Review(current, next, m.outboundGuard); err != nil {
-			return &ValidationError{Stage: ValidationStagePanelGuard, Err: err}
+	if err := m.reviewReplacement(current, next, false); err != nil {
+		return &ValidationError{Stage: ValidationStagePanelGuard, Err: err}
+	}
+	return nil
+}
+
+// Raw corrections and rollbacks are recovery paths. Never grandfather a
+// dependency from bytes we cannot read unambiguously, and never use this
+// fallback for an invalid candidate.
+func (m *Manager) reviewReplacement(current, next []byte, restore bool) error {
+	if restore && m.sectionGuard == nil && m.outboundGuard == nil && m.repairGuard == nil {
+		// Standalone managers without external owners deliberately allow
+		// semantically unknown history. Still reject ambiguous JSON.
+		_, err := dependency.Decode(next)
+		return err
+	}
+	if err := dependency.Review(current, next, m.outboundGuard); err == nil {
+		if restore && m.sectionGuard != nil {
+			return m.sectionGuard(current, next)
 		}
+		return nil
+	} else if _, oldErr := dependency.Decode(current); oldErr == nil {
+		return err
+	}
+	doc, err := dependency.Decode(next)
+	if err != nil {
+		return err
+	}
+	graph := dependency.Index(doc)
+	if err := dependency.Compare(dependency.Index(map[string]any{}), graph, nil); err != nil {
+		return err
+	}
+	if problems := CheckReferences(next); len(problems) != 0 {
+		return &ReferenceError{Problems: problems}
+	}
+	if m.repairGuard != nil {
+		if err := m.repairGuard(func(tag string) bool {
+			return !graph.Has(dependency.Key{Kind: dependency.Outbound, Tag: tag})
+		}); err != nil {
+			return err
+		}
+	}
+	if m.sectionGuard != nil {
+		return m.sectionGuard(current, next)
 	}
 	return nil
 }
