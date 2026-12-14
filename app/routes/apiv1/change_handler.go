@@ -19,7 +19,7 @@ func changeResponse(ctx context.Context, c *app.RequestContext, data any, err er
 	}
 	code := err.Error()
 	switch code {
-	case "managed", "invalid_rename", "opaque_reference", "invalid_document", "duplicate_outbound", "invalid_client", "missing_client", "conflict", "cycle", "missing_outbound", "empty_group", "bare_detour", "invalid_definition", "client_taken", "route_mismatch", "invalid_mode", "unsupported", "too_many_plans", "stale", "runtime_changed", "confirm_default", "journal_failed", "backup_failed", "save_failed", "validation_failed", "unsafe_backup":
+	case "manual_migration", "managed", "invalid_rename", "opaque_reference", "invalid_document", "duplicate_outbound", "invalid_client", "missing_client", "conflict", "cycle", "missing_outbound", "empty_group", "bare_detour", "invalid_definition", "client_taken", "route_mismatch", "invalid_mode", "unsupported", "too_many_plans", "stale", "runtime_changed", "confirm_default", "journal_failed", "backup_failed", "save_failed", "validation_failed", "unsafe_backup":
 	default:
 		code = "unavailable"
 	}

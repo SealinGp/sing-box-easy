@@ -8,19 +8,23 @@ import (
 )
 
 type Request struct {
+	Choice   string `json:"choice,omitempty"`
 	Kind     string `json:"kind"`
 	Revision string `json:"revision"`
-	Mode     string `json:"mode"` // inline, create, existing, client (create only), or rename
+	Mode     string `json:"mode"` // inline, create, existing, client (create only), rename, migration
 	Source   string `json:"source"`
 	Name     string `json:"name"`
 	Detour   string `json:"detour"`
 }
 type Edit struct {
+	Before    string   `json:"before,omitempty"`
+	After     string   `json:"after,omitempty"`
 	Path      string   `json:"path"`
 	Tags      []string `json:"tags"`
 	Consumers []string `json:"consumers,omitempty"`
 }
 type Preview struct {
+	Manual     bool              `json:"manual,omitempty"`
 	Kind       string            `json:"kind,omitempty"`
 	Name       string            `json:"name,omitempty"`
 	ID         string            `json:"id,omitempty"`

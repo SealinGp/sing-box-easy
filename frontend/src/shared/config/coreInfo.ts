@@ -38,6 +38,7 @@ export interface CoreBuild {
 export type Impact = 'blocker' | 'warning' | 'review' | 'clear' | 'unknown'
 
 export interface CompatibilityRule {
+  guided?: boolean
   id: string
   marker?: string
   docs: string

@@ -47,8 +47,9 @@ export interface Options {
   default: string
   can_write: boolean
 }
-export type Mode = 'create' | 'inline' | 'existing' | 'client' | 'rename'
+export type Mode = 'create' | 'inline' | 'existing' | 'client' | 'rename' | 'migration'
 export interface Draft {
+  choice?: 'preserve' | 'persist'
   kind?: EntityKind
   mode: Mode
   revision: string
@@ -57,6 +58,7 @@ export interface Draft {
   detour: string
 }
 export interface Preview {
+  manual?: boolean
   id?: string
   candidate: string
   revision: string
@@ -69,7 +71,7 @@ export interface Preview {
   inherited?: string[]
   groups?: string[]
   selected?: Record<string, string>
-  edits: { path: string; tags: string[]; consumers?: string[] }[]
+  edits: { before?: string; after?: string; path: string; tags: string[]; consumers?: string[] }[]
 }
 export interface ChangeStatus {
   mode?: Mode

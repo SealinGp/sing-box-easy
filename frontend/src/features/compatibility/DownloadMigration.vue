@@ -17,6 +17,7 @@ import RevisionSummary from '../../shared/config/downloads/RevisionSummary.vue'
 import DependencyReview from './DependencyReview.vue'
 import ChangeForm from '../../shared/config/downloads/ChangeForm.vue'
 
+const statusPanel = ref<HTMLElement>()
 const { t, te } = useI18n()
 const { confirm } = useConfirm()
 const active = useWorkspaceActive()
@@ -90,6 +91,22 @@ async function activate() {
     starting.value = false
   }
 }
+const writableRevision = computed(() =>
+  supported.value &&
+  !opened.value &&
+  !starting.value &&
+  !busy.value &&
+  !error.value &&
+  status.value?.state !== 'pending' &&
+  options.value?.can_write
+    ? options.value.revision
+    : '',
+)
+async function migrated(result: ChangeStatus) {
+  await saved(result)
+  statusPanel.value?.scrollIntoView({ block: 'nearest' })
+}
+defineExpose({ writableRevision, migrated })
 </script>
 <template>
   <Card v-if="evidence">
@@ -101,7 +118,15 @@ async function activate() {
   >
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h3 class="font-semibold">
-        {{ t(status?.mode === 'rename' && !opened ? 'lifecycle.rename' : 'downloads.migration') }}
+        {{
+          t(
+            status?.mode === 'migration' && !opened
+              ? 'downloads.assistant'
+              : status?.mode === 'rename' && !opened
+                ? 'lifecycle.rename'
+                : 'downloads.migration',
+          )
+        }}
       </h3>
       <Button
         v-if="
@@ -134,6 +159,7 @@ async function activate() {
       </Button>
     </Alert>
     <div
+      ref="statusPanel"
       v-if="status && !opened"
       class="space-y-2 text-sm"
       role="status"

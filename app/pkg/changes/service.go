@@ -79,7 +79,7 @@ func (s *Service) Preview(ctx context.Context, owner int64, req Request) (Previe
 	var p Preview
 	err := s.manager.WithChange(ctx, func(tx *config.ChangeTx) error {
 		b := tx.Build(ctx)
-		if !compatibility.CanEditDownloads(b) {
+		if !compatibility.CanEditDownloads(b) || (req.Mode == "migration" && !compatibility.CanMigrate(b, req.Source)) {
 			return errors.New("unsupported")
 		}
 		draft, candidate, err := s.candidate(tx.Document.Raw, req)
@@ -98,6 +98,14 @@ func (s *Service) Preview(ctx context.Context, owner int64, req Request) (Previe
 		p.Warnings, err = tx.Check(ctx, candidate)
 		if err != nil {
 			return errValidation
+		}
+		if p.Mode == "migration" {
+			// The old encoding can already be rejected by the installed core.
+			// Keep the diff useful without issuing a token for an unsafe save.
+			if _, err := tx.Check(ctx, tx.Document.Raw); err != nil {
+				p.Manual = true
+				return nil
+			}
 		}
 		before, err := s.observe(ctx, p.Groups)
 		if err != nil {
@@ -155,8 +163,12 @@ func (s *Service) Commit(ctx context.Context, owner int64, id string, acceptDefa
 		if p.NewDefault && !acceptDefault {
 			return errors.New("confirm_default")
 		}
-		if _, err := s.read(tx.Document.Raw); err != nil {
+		current, err := s.read(tx.Document.Raw)
+		if err != nil {
 			return err
+		}
+		if current.State == "pending" && (p.Mode == "migration" || current.Mode == "migration") {
+			return errStale
 		}
 		j = journal{Status: Status{Mode: p.Mode, ID: id, State: "preparing", Revision: p.Revision, Candidate: p.Candidate},
 			Version: p.Version, Owner: owner, Binary: saved.binary, Metadata: saved.metadata, Before: saved.before, Groups: p.Groups}
@@ -175,6 +187,11 @@ func (s *Service) Commit(ctx context.Context, owner int64, id string, acceptDefa
 		}
 		if err := s.check(ctx, tx, j, j.Revision); err != nil {
 			return err
+		}
+		if p.Mode == "migration" {
+			if _, err = tx.Check(ctx, tx.Document.Raw); err != nil {
+				return errors.New("unsafe_backup")
+			}
 		}
 		j.Backup, err = tx.Backup()
 		if err != nil {

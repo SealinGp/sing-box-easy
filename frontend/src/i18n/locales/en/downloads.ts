@@ -1,4 +1,16 @@
 export default {
+  assistant: 'Guided migration',
+  retention: 'DNS cache policy after migration',
+  preserve:
+    'Remove rejected-response storage and its timeout. Keep the current full-cache setting.',
+  persist:
+    'Persist the full DNS cache on disk, including successful lookups. Remove the old timeout.',
+  manual:
+    'The original file failed validation. Use this preview to repair the JSON manually. Automatic recovery is unavailable.',
+  pending:
+    'Saving requires administrator access and no other pending change. Check the change status above.',
+  removed: 'Removed',
+  added: 'Added',
   editJson: 'Edit JSON',
   changed: 'The rule set changed. Reopen it before saving to preserve newer edits.',
   migration: 'Remote download migration',
@@ -47,6 +59,8 @@ export default {
       'The file, binary or service changed. Review the current configuration before restarting.',
   },
   errors: {
+    manual_migration:
+      'Review these fields in JSON. An existing cache policy or an ambiguous value prevents this conversion.',
     unavailable: 'Could not complete the check. Refresh to see the saved state.',
     invalid_document: 'Inspect the saved JSON before migrating.',
     invalid_definition: 'The remote definition needs a tag.',

@@ -11,6 +11,7 @@ import Card from '../../shared/ui/Card.vue'
 import Select from '../../shared/ui/volt/Select.vue'
 import Skeleton from '../../shared/ui/Skeleton.vue'
 import DownloadMigration from './DownloadMigration.vue'
+import MigrationAssistant from './MigrationAssistant.vue'
 import BuildDetails from './BuildDetails.vue'
 import CompatibilityFinding from './CompatibilityFinding.vue'
 import LogEvidence from './LogEvidence.vue'
@@ -46,6 +47,7 @@ const historical = computed(() =>
 const feature = computed(() => (typeof route.query.feature === 'string' ? route.query.feature : ''))
 const expanded = ref(new Set<string>())
 const root = ref<HTMLElement>()
+const lifecycle = ref<InstanceType<typeof DownloadMigration>>()
 
 function toggle(id: string) {
   if (expanded.value.has(id)) expanded.value.delete(id)
@@ -215,7 +217,7 @@ watch(
           />
         </div>
       </Card>
-      <DownloadMigration />
+      <DownloadMigration ref="lifecycle" />
       <Alert
         v-if="!report.revision"
         type="warning"
@@ -257,7 +259,15 @@ watch(
           :events="logs?.events[rule.id] ?? []"
           :expanded="expanded.has(rule.id)"
           @toggle="toggle(rule.id)"
-        />
+        >
+          <MigrationAssistant
+            v-if="rule.guided && report.revision"
+            :source="rule.id"
+            :revision="report.revision"
+            :can-save="lifecycle?.writableRevision === report.revision"
+            @saved="lifecycle?.migrated($event)"
+          />
+        </CompatibilityFinding>
       </section>
       <div class="space-y-2 text-sm text-text-secondary">
         <p v-if="logs && !['none', 'unavailable'].includes(logs.source)">

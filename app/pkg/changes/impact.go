@@ -87,6 +87,9 @@ func (s *Service) Impact(ctx context.Context, k dependency.Key) (Impact, error) 
 }
 
 func (s *Service) candidate(raw []byte, req Request) (Preview, []byte, error) {
+	if req.Mode == "migration" {
+		return migration(raw, req)
+	}
 	if req.Mode != "rename" {
 		return build(raw, req)
 	}

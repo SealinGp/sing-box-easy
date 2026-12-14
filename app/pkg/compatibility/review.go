@@ -11,6 +11,7 @@ import (
 )
 
 type Rule struct {
+	Guided bool `json:"guided,omitempty"`
 	feature
 	Locations []Location        `json:"locations,omitempty"`
 	Installed impact            `json:"installed"`
@@ -68,6 +69,7 @@ func inspect(raw []byte, installed, running core.Build) Profile {
 	for _, item := range catalog {
 		rule := Rule{feature: item, Locations: found[item.ID], Installed: assess(item.ID, installed.Version), Running: assess(item.ID, running.Version)}
 		if len(rule.Locations) > 0 {
+			rule.Guided = CanMigrate(installed, item.ID)
 			rule.Targets = map[string]impact{}
 			for _, target := range targets {
 				rule.Targets[target.Version] = assess(item.ID, target.Version)

@@ -176,6 +176,7 @@ const eventCount = computed(() => props.events.reduce((total, group) => total + 
           </ul>
         </div>
       </div>
+      <slot />
       <LogEvidence
         v-if="events.length"
         :id="rule.id"

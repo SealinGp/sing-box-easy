@@ -1,4 +1,12 @@
 export default {
+  assistant: '迁移助手',
+  retention: '迁移后的 DNS 缓存策略',
+  preserve: '移除被拒响应存储和超时设置，保留现有完整缓存策略。',
+  persist: '将完整 DNS 缓存写入磁盘，包含成功的查询记录。移除原有超时设置。',
+  manual: '原文件未通过校验，无法自动恢复。请参考预览手动修复 JSON。',
+  pending: '保存需要管理员权限，且不能有其他待生效的更改。请查看上方更改状态。',
+  removed: '移除',
+  added: '新增',
   editJson: '编辑 JSON',
   changed: '规则集已变更。请重新打开后再保存，以保留最新修改。',
   migration: '远程下载迁移',
@@ -44,6 +52,7 @@ export default {
     stale: '文件、核心或服务有变动。重启前请检查当前配置。',
   },
   errors: {
+    manual_migration: '现有缓存策略冲突或字段值不明确，请在 JSON 中检查这些字段。',
     unavailable: '无法完成检查。请刷新查看保存状态。',
     invalid_document: '请在迁移前检查已保存的 JSON。',
     invalid_definition: '远程定义需要标签。',

@@ -9,7 +9,7 @@ import (
 	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/core"
 )
 
-const catalogVersion = "2"
+const catalogVersion = "3"
 const preview = "1.15.0-beta.1"
 const migration = "https://sing-box.sagernet.org/migration/"
 const ruleSetDocs = "https://sing-box.sagernet.org/configuration/rule-set/#http_client"
@@ -137,4 +137,21 @@ func assess(id, version string) impact {
 		}
 		return warning
 	}
+}
+
+// CanMigrate follows the installed decoder, never the selected upgrade target.
+func CanMigrate(b core.Build, id string) bool {
+	if !CanEditDownloads(b) {
+		return false
+	}
+	entry, _ := Reviewed(b.Version)
+	switch id {
+	case "independent_cache", "store_rdrc":
+		return true
+	case "numeric_delay":
+		return entry.DurationDelay
+	case "duration_delay":
+		return !entry.DurationDelay && entry.NumericDelay
+	}
+	return false
 }
