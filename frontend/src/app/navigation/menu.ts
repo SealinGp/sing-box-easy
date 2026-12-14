@@ -1,5 +1,6 @@
 import type { Component } from 'vue'
 import {
+  ShieldCheckIcon,
   ChartBarIcon,
   ArrowDownTrayIcon,
   ArrowUpTrayIcon,
@@ -29,9 +30,9 @@ export interface MenuGroup {
   items: MenuItem[]
 }
 
-export function createMenu(t: (key: string) => string): MenuGroup[] {
+export function createMenu(t: (key: string) => string, findings = 0): MenuGroup[] {
   const item = (key: string, icon: Component, path: string, keywords = ''): MenuItem => ({
-    name: t(key),
+    name: path === 'config' && findings ? t(key) + ' (' + findings + ')' : t(key),
     icon,
     path: '/dashboard/' + path,
     keywords,
@@ -96,6 +97,12 @@ export function createMenu(t: (key: string) => string): MenuGroup[] {
       name: t('nav.system'),
       items: [
         item('nav.config', DocumentTextIcon, 'config', 'json configuration history 配置'),
+        item(
+          'compatibility.title',
+          ShieldCheckIcon,
+          'config/compatibility',
+          'migration upgrade 迁移 升级',
+        ),
         item('nav.experimental', BeakerIcon, 'experimental', 'clash v2ray cache api 实验'),
         item('nav.settings', Cog6ToothIcon, 'settings', 'update language github 设置'),
         item('nav.users', UsersIcon, 'users', 'accounts 用户'),
@@ -105,7 +112,9 @@ export function createMenu(t: (key: string) => string): MenuGroup[] {
 }
 
 export function isMenuActive(path: string, currentPath: string): boolean {
-  return currentPath === path || currentPath.startsWith(path + '/')
+  return (
+    currentPath === path || (path !== '/dashboard/config' && currentPath.startsWith(path + '/'))
+  )
 }
 
 export function searchMenu(groups: MenuGroup[], query: string) {

@@ -29,6 +29,12 @@ const emit = defineEmits<{
   <div class="flex flex-wrap justify-between items-center gap-3 mb-4 shrink-0">
     <h2 class="text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $t('config.title') }}</h2>
     <div class="flex flex-wrap items-center gap-2">
+      <RouterLink
+        to="/dashboard/config/compatibility"
+        class="rounded-control px-2 py-2 text-sm font-medium text-primary hover:bg-bg-tertiary"
+      >
+        {{ $t('compatibility.title') }}
+      </RouterLink>
       <!-- Theme Toggle -->
       <button
         @click="emit('toggleTheme')"

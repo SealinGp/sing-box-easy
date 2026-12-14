@@ -1,3 +1,4 @@
+import compatibility from './compatibility'
 import clientExport from './clientExport'
 import outboundJson from './outboundJson'
 import deploymentProfile from './deploymentProfile'
@@ -56,6 +57,7 @@ export default {
   connections,
   overview,
   config,
+  compatibility,
   settings,
   subscriptions,
   subProbe,

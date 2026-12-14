@@ -2,7 +2,10 @@
 import LogEntries from './LogEntries.vue'
 import IconButton from '../../shared/ui/IconButton.vue'
 
-import { ref, computed, onMounted, nextTick } from 'vue'
+import { useRoute } from 'vue-router'
+import { coreProfile, matchMigration } from '../../shared/config/coreProfile'
+import { useWorkspaceActive } from '../../shared/ui/workspaceContext'
+import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue/usetoast'
 import {
@@ -167,13 +170,40 @@ const LEVEL_OPTIONS: { value: LogLevel; labelKey: string }[] = [
   { value: 'error', labelKey: 'logs.level.error' },
 ]
 const query = ref('')
+const route = useRoute()
+const active = useWorkspaceActive()
+const rules = computed(() => coreProfile.info.value?.compatibility?.rules ?? [])
+const unclassifiedQuery = 'deprecat|migration|will be removed'
+const marker = computed(() => rules.value.find((rule) => rule.id === route.query.feature)?.marker)
+watch(
+  [active, () => route.query.feature, marker],
+  ([enabled, feature, text]) => {
+    if (!enabled || !feature) return
+    selectFeed('singbox')
+    minLevel.value = 'warn'
+    query.value = text ?? (feature === 'unclassified' ? unclassifiedQuery : '')
+  },
+  { immediate: true },
+)
 
 /** Rows on screen, each with the stable key of its line (see `received`). */
 const rows = computed(() => {
   const first = received.value - entries.value.length + 1
   return filterLogEntries(entries.value, minLevel.value, query.value).flatMap((index) => {
     const entry = entries.value[index]
-    return entry ? [{ seq: first + index, entry }] : []
+    if (!entry) return []
+    const migration =
+      feed.value === 'singbox' && ['warn', 'error', 'fatal'].includes(entry.level)
+        ? matchMigration(rules.value, entry.message)
+        : undefined
+    if (
+      feed.value === 'singbox' &&
+      route.query.feature === 'unclassified' &&
+      query.value === unclassifiedQuery &&
+      migration !== 'unclassified'
+    )
+      return []
+    return [{ seq: first + index, entry, migration }]
   })
 })
 

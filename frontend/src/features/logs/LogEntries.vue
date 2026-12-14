@@ -3,7 +3,9 @@ import { ref } from 'vue'
 import { useRowHighlight } from '../../shared/ui/useRowHighlight'
 import { type LogLevel, type splitLogLine } from './logLine'
 
-defineProps<{ rows: { seq: number; entry: ReturnType<typeof splitLogLine> }[] }>()
+defineProps<{
+  rows: { seq: number; migration?: string; entry: ReturnType<typeof splitLogLine> }[]
+}>()
 
 const logRows = ref<HTMLElement | null>(null)
 useRowHighlight(logRows, 'li[data-log-row]')
@@ -52,6 +54,13 @@ const LEVEL_TEXT: Record<LogLevel, string> = {
         :class="LEVEL_TEXT[row.entry.level]"
       >
         {{ row.entry.message }}
+        <RouterLink
+          v-if="row.migration"
+          :to="{ path: '/dashboard/config/compatibility', query: { feature: row.migration } }"
+          class="ml-2 inline-block font-sans font-medium text-primary hover:underline"
+        >
+          {{ $t('compatibility.review') }} →
+        </RouterLink>
       </span>
     </li>
   </ol>

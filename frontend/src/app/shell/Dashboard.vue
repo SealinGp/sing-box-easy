@@ -6,6 +6,7 @@ import Sidebar from './Sidebar.vue'
 import Topbar from './Topbar.vue'
 import NavigationSearch from './NavigationSearch.vue'
 import Workspace from './Workspace.vue'
+import { coreProfile } from '../../shared/config/coreProfile'
 import { useDeployment } from '../useDeployment'
 import { createMenu, type MenuItem } from '../navigation/menu'
 import '../../style/navigation.css'
@@ -14,7 +15,7 @@ const { t } = useI18n()
 const { prefersTopbar, authEnabled } = useDeployment()
 // Share the dev-only lab entry across sidebar, mobile navigation and search.
 const menuItems = computed(() =>
-  createMenu(t).map((group) =>
+  createMenu(t, coreProfile.findings.value.length).map((group) =>
     import.meta.env.DEV && group.id === 'system'
       ? {
           ...group,
@@ -90,11 +91,21 @@ function shortcut(event: KeyboardEvent) {
     searchOpen.value = !searchOpen.value
   }
 }
+let timer: ReturnType<typeof setInterval>
+function checkDrift() {
+  if (!document.hidden && !coreProfile.loading.value) void coreProfile.refresh()
+}
 onMounted(() => {
+  void coreProfile.ensure()
+  timer = setInterval(checkDrift, 60000)
+  document.addEventListener('visibilitychange', checkDrift)
   media.addEventListener('change', resize)
   window.addEventListener('keydown', shortcut)
 })
 onBeforeUnmount(() => {
+  clearInterval(timer)
+  document.removeEventListener('visibilitychange', checkDrift)
+  coreProfile.reset()
   media.removeEventListener('change', resize)
   window.removeEventListener('keydown', shortcut)
 })

@@ -74,7 +74,7 @@ const placeholder = '—'
  */
 const diagnostics = computed<Diagnostics>(() => ({
   panelVersion: appVersion.value,
-  coreVersion: info.value?.sing_box_version,
+  coreVersion: detectedCoreVersion.value,
   distribution: info.value?.distribution,
   systemType: info.value?.system_type,
   os: info.value?.os,
@@ -111,9 +111,10 @@ const appVersion = computed(() => currentVersion.value || info.value?.app_versio
  */
 const singBoxVersion = computed(() => {
   if (!info.value) return placeholder
-  const version = detectedCoreVersion.value ?? info.value.sing_box_version
-  if (!version || version === 'unknown') return t('settings.about.notInstalled')
-  return version
+  if (detectedCoreVersion.value) return detectedCoreVersion.value
+  return info.value.sing_box_version && info.value.sing_box_version !== 'unknown'
+    ? t('compatibility.unknown')
+    : t('settings.about.notInstalled')
 })
 
 /**

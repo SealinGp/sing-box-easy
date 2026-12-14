@@ -125,3 +125,52 @@ func TestConfigVersionEndpointsKeepTheirResponseCodes(t *testing.T) {
 		})
 	}
 }
+
+func TestCoreInfoKeepsEditorContractAndReportsFreshDocument(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX test executable")
+	}
+	dir := t.TempDir()
+	config := filepath.Join(dir, "config.json")
+	binary := filepath.Join(dir, "sing-box")
+	if err := os.WriteFile(binary, []byte("#!/bin/sh\ncase \"$1\" in\nversion) echo 'sing-box version 1.14.5';;\n*) exit 1;;\nesac\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	handler := testHandler(&Handler{configManager: configpkg.NewManager(config, binary, "")})
+	read := func(raw string) string {
+		t.Helper()
+		if err := os.WriteFile(config, []byte(raw), 0600); err != nil {
+			t.Fatal(err)
+		}
+		req := app.NewContext(0)
+		handler.GetCoreInfo(context.Background(), req)
+		var response BasicResponse[struct {
+			Version      string          `json:"version"`
+			Supported    bool            `json:"supported"`
+			Capabilities map[string]bool `json:"capabilities"`
+			Installed    struct {
+				Version string `json:"version"`
+			} `json:"installed"`
+			Compatibility struct {
+				Revision string          `json:"revision"`
+				Logs     json.RawMessage `json:"logs"`
+			} `json:"compatibility"`
+		}]
+		if err := json.Unmarshal(req.Response.Body(), &response); err != nil {
+			t.Fatal(err)
+		}
+		d := response.Data
+		if response.Code != CodeSuccess || d.Version != "1.14.5" || d.Installed.Version != d.Version || !d.Supported || !d.Capabilities["dns_evaluate"] || !d.Capabilities["route_source_hostname"] || d.Compatibility.Logs != nil {
+			t.Fatalf("unexpected profile %+v", d)
+		}
+		if bytes.Contains(req.Response.Body(), []byte("private-value")) {
+			t.Fatal("exposed unrelated configuration")
+		}
+		return d.Compatibility.Revision
+	}
+	before := read(`{"future":"private-value","dns":{"servers":[{"address":"local"}]}}`)
+	after := read(`{}`)
+	if before == "" || after == "" || before == after || read("invalid") != "" {
+		t.Fatal("stale or absent revision")
+	}
+}

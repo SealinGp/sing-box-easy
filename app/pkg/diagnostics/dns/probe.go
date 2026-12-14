@@ -1,6 +1,7 @@
 package dns
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -204,7 +205,7 @@ func RunStaged(cfg *option.Options, opts Options, onStage StageFunc) (*Result, e
 	var before []string
 	var readErr error
 	if opts.Tailer != nil && clientErr == nil {
-		result.RunningVersion = client.runningVersion()
+		result.RunningVersion = client.RunningVersion(context.Background())
 		before, _, readErr = opts.Tailer(logWindowLines, "")
 	}
 

@@ -152,3 +152,8 @@ func (s *Service) CoreInfo(ctx context.Context) (core.CoreCapabilities, error) {
 	}
 	return capabilities, nil
 }
+
+// InstalledBuild shares the configured adapter's identity cache across profile reads.
+func (s *Service) InstalledBuild(ctx context.Context) core.Build {
+	return core.Inspect(ctx, s.manager.core)
+}

@@ -154,3 +154,21 @@ func (c *Client) request(ctx context.Context, method, path string, want int, int
 	}
 	return nil
 }
+
+// RunningVersion reads the process reporting through Clash. A missing or
+// unrecognised response never falls back to the version installed on disk.
+func (c *Client) RunningVersion(parent context.Context) string {
+	ctx, cancel := context.WithTimeout(parent, time.Second)
+	defer cancel()
+	var payload struct {
+		Version string `json:"version"`
+	}
+	if err := c.Get(ctx, "/version", &payload); err != nil {
+		return ""
+	}
+	version, ok := strings.CutPrefix(payload.Version, "sing-box ")
+	if !ok || len(version) > 100 {
+		return ""
+	}
+	return strings.TrimSpace(version)
+}

@@ -289,6 +289,11 @@ const routes: RouteRecordRaw[] = [
         redirect: '/dashboard/outbounds/node-rules',
       },
       {
+        path: 'config/compatibility',
+        name: 'DashboardCompatibility',
+        component: () => import('../../features/compatibility/Compatibility.vue'),
+      },
+      {
         path: 'config',
         name: 'DashboardConfig',
         component: Config,

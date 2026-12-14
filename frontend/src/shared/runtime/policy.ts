@@ -1,5 +1,6 @@
 export interface TransportPolicy {
   getToken(): string | null
+  onMutation?(url: string): void
   onUnauthorized(): void
   onConfigProblem(data: unknown, message: string): void
 }

@@ -2,7 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { serviceControlService } from './client'
-import { setSingBoxVersion } from '../../shared/system/useSingBoxVersion'
+import { coreProfile, reviewProfile } from '../../shared/config/coreProfile'
+import type { CoreInfo } from '../../shared/config/coreInfo'
 import { useConfirm } from '../../shared/ui/useConfirm'
 import { ApiError, Code } from '../../shared/runtime/envelope'
 import { type InstallTask } from '../../shared/system/tasks'
@@ -22,6 +23,19 @@ const beta = ref(false)
 const task = ref<InstallTask | null>(null)
 const error = ref('')
 const busy = ref(false)
+const targetVersion = computed(() => version.value.trim().replace(/^v/, ''))
+const preview = computed(() => reviewProfile(coreProfile.info.value, targetVersion.value))
+
+function reviewText(info?: CoreInfo) {
+  const review = reviewProfile(info, targetVersion.value)
+  if (!review.reviewed) return t('compatibility.untested')
+  return t('compatibility.preview', {
+    version: targetVersion.value,
+    count: review.changes.length,
+    blockers: review.blockers.length,
+  })
+}
+
 const taskKey = 'sbe-core-install-task'
 const pendingTask = ref<string | null>(null)
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -49,7 +63,7 @@ async function refresh() {
     const { data } = await serviceControlService.getInstallStatus()
     if (disposed) return
     status.value = data
-    setSingBoxVersion(data.installed ? data.version : undefined)
+    void coreProfile.refresh()
     if (!version.value && data.installed) version.value = data.version
   } catch (err) {
     if (!disposed)
@@ -79,15 +93,20 @@ async function poll(id: string) {
   }
 }
 async function install(update = false) {
-  if (busy.value || pendingTask.value || !status.value) return
-  if (
-    !(await confirm({
-      message: t('workspace.core.confirm'),
+  if (busy.value || checking.value || pendingTask.value || !status.value) return
+  checking.value = true
+  try {
+    const latest = await coreProfile.refresh()
+    if (disposed) return
+    const proceed = await confirm({
+      message: reviewText(latest) + ' · ' + t('workspace.core.confirm'),
       confirmLabel: t(update ? 'workspace.core.update' : 'workspace.core.reinstall'),
-    }))
-  )
-    return
-  if (disposed) return
+      tone: preview.value.blockers.length ? 'danger' : 'primary',
+    })
+    if (!proceed || disposed) return
+  } finally {
+    checking.value = false
+  }
   busy.value = true
   error.value = ''
   task.value = null
@@ -173,6 +192,20 @@ onBeforeUnmount(() => {
       />
       {{ t('workspace.core.beta') }}
     </label>
+    <div class="space-y-1 rounded-control border border-border p-3 text-sm">
+      <p :class="preview.blockers.length ? 'text-danger' : 'text-text-secondary'">
+        {{ reviewText(coreProfile.failed.value ? undefined : coreProfile.info.value) }}
+      </p>
+      <RouterLink
+        :to="{
+          path: '/dashboard/config/compatibility',
+          query: { target: targetVersion || 'default' },
+        }"
+        class="inline-block font-medium text-primary hover:underline"
+      >
+        {{ t('compatibility.title') }} →
+      </RouterLink>
+    </div>
     <Alert
       v-if="error"
       type="error"

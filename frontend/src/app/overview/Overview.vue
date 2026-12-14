@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ShieldCheckIcon } from '@heroicons/vue/24/outline'
+import { coreProfile } from '../../shared/config/coreProfile'
 import { provideConnections } from '../connections'
 import '../../style/masonry.css'
 import { computed, onMounted } from 'vue'
@@ -64,8 +66,33 @@ onMounted(load)
   <div class="page-shell masonry-container">
     <div
       v-if="!enabled"
-      class="flex justify-end mb-4"
+      class="mb-4 flex flex-wrap items-center justify-between gap-2"
     >
+      <RouterLink
+        to="/dashboard/config/compatibility"
+        class="flex flex-wrap items-center gap-2 py-1 text-sm font-medium text-primary hover:underline"
+      >
+        <ShieldCheckIcon
+          class="size-5"
+          aria-hidden="true"
+        />
+        {{ t('compatibility.title') }}
+        <span
+          v-if="coreProfile.failed.value"
+          class="text-text-secondary"
+        >
+          · {{ t('compatibility.unknown') }}
+        </span>
+        <span
+          v-else-if="coreProfile.info.value?.compatibility?.revision"
+          class="text-text-secondary"
+        >
+          · {{ t('compatibility.summary', { count: coreProfile.findings.value.length }) }}
+          <template v-if="coreProfile.findings.value[0]">
+            · {{ t('compatibility.rule.' + coreProfile.findings.value[0].id + '.title') }}
+          </template>
+        </span>
+      </RouterLink>
       <Button
         variant="secondary"
         size="sm"

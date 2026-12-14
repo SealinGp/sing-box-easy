@@ -81,24 +81,6 @@ func controllerURL(controller string) (string, error) {
 	return clashapi.ControllerURL(controller)
 }
 
-// The installed binary can differ from the process answering /dns/query.
-// Missing or non-sing-box version responses only disable index decoding.
-func (c *ClashClient) runningVersion() string {
-	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-	defer cancel()
-	var payload struct {
-		Version string `json:"version"`
-	}
-	if err := c.Get(ctx, "/version", &payload); err != nil {
-		return ""
-	}
-	version, ok := strings.CutPrefix(payload.Version, "sing-box ")
-	if !ok || len(version) > 100 {
-		return ""
-	}
-	return strings.TrimSpace(version)
-}
-
 // Query asks sing-box to resolve name/qType through its own DNS router.
 func (c *ClashClient) Query(name, qType string) (*LiveResult, error) {
 	return c.QueryContext(context.Background(), name, qType)

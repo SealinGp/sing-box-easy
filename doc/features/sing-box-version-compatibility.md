@@ -29,9 +29,10 @@
 - [ ] Phase 6: migrate the full frontend to `/api/v1` and document removal of
   the legacy route. Core and raw-config endpoints are already published there.
 
-The frontend now consumes the core capability response for DNS action gating.
-It keeps using the legacy API prefix for feature endpoints until those routes
-are all available under `/api/v1`.
+The dashboard uses a shared core profile for field visibility, DNS actions,
+route controls and the read-only [Compatibility review](#71-core-information).
+The [release matrix](../architecture/sing-box-compatibility-results.csv)
+records the tested operations for each preview.
 
 ---
 
@@ -362,13 +363,7 @@ a feature. They must not be inferred from the panel API path.
 
 ### 7.1 Core information
 
-Add:
-
-```text
-GET /api/v1/core
-```
-
-Example response:
+`GET /api/v1/core` retains the editor fields shown in this abbreviated response.
 
 ```json
 {
@@ -383,12 +378,45 @@ Example response:
       "dns_respond": true,
       "dns_match_response": true,
       "dns_race": true,
-      "dns_optimistic": true
+      "dns_optimistic": true,
+      "route_source_mac_address": true,
+      "route_source_hostname": true
     }
   },
   "msg": "success"
 }
 ```
+
+The same response includes four additional fields.
+
+| Field | Source and limits |
+| --- | --- |
+| `installed` | The configured executable supplies version, platform and build tags. The server hashes the binary and indexes the normalized schema when available. Changing the file identity, modification time, size or mode invalidates the cache. |
+| `running` | The configured Clash controller supplies the running version. If unavailable, the version stays empty. Matching version strings cannot prove which configuration is active. |
+| `candidates` | Offline release fixtures for 1.14.0 through 1.14.9 and 1.15.0-beta.1 on Darwin arm64. Preview requests never select an executable or start a process for a candidate. |
+| `compatibility` | A catalog version, SHA-256 of the saved strict JSON bytes, and rules with affected paths, tags, documentation and build-specific impact. An empty revision means the saved file could not be inspected. |
+
+When the executable is unavailable the endpoint still returns the document review
+with an empty installed version and conservative feature gates. The original fields
+describe editor support. Only the reviewed releases have offline previews.
+
+Open **Configuration → Compatibility** at `/dashboard/config/compatibility`.
+The dashboard refreshes on load, after writes and service changes, when the page
+becomes visible, and every minute while visible. The install confirmation requests
+a fresh review. Unknown targets remain unverified. These checks are advisory.
+
+The view requests `GET /api/v1/core?evidence=1` for up to 300 recent core log
+lines. The response groups event counts and available timestamps by rule ID and
+observed producer version. It omits the raw messages. A log milestone cannot
+identify the producer. Events without matching saved paths remain separate, and
+clearing the log viewer has no effect on saved findings. Log rotation can remove
+evidence. This view does not persist a timeline or verify activation.
+
+To add a release, record the check and startup fixtures in the matrix, review
+the [catalog](../../app/pkg/compatibility/catalog.go) and predicates against the
+tagged source, then run `go test ./app/pkg/compatibility`. Extend both locales
+and the scanner tests for new feature IDs. Preserve legacy readers when an
+upstream schema omits deprecated fields.
 
 ### 7.2 Raw configuration retrieval
 

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strconv"
 
+	"github.com/SealinGp/sing-box-easy/app/pkg/compatibility"
 	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config"
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
@@ -109,12 +110,13 @@ func (h *Handler) GetConfigVersion(ctx context.Context, c *app.RequestContext) {
 // GetCoreInfo reports the installed core version and structured-editor feature
 // gates. Raw config validation remains available for newer, untested versions.
 func (h *Handler) GetCoreInfo(ctx context.Context, c *app.RequestContext) {
-	capabilities, err := h.configDocument().CoreInfo(ctx)
-	if err != nil {
-		respondOperationError(ctx, c, err)
-		return
-	}
+	profile := compatibility.Read(ctx, h.configDocument(), h.serviceController, c.Query("evidence") == "1")
+	capabilities := profile.Capabilities()
 	respOK(ctx, c, map[string]any{
+		"installed":      profile.Installed,
+		"running":        profile.Running,
+		"candidates":     profile.Candidates,
+		"compatibility":  profile.Compatibility,
 		"version":        capabilities.Version,
 		"supported":      capabilities.Supported,
 		"minimum":        capabilities.Minimum,

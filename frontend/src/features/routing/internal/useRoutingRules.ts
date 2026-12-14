@@ -17,9 +17,8 @@ import {
   type RouteRuleActionTypeName,
 } from '../../../schemas/routeRuleActionFields'
 import type { RouteRule } from '../../../shared/config/routeConfig'
-import type { CoreInfo } from '../../../shared/config/coreInfo'
 import { routeService } from '../client'
-import { getCoreInfo } from '../../../shared/config/readCoreInfo'
+import { coreProfile } from '../../../shared/config/coreProfile'
 import { useDragReorder } from '../../../shared/ui/useDragReorder'
 import { routeRuleOutcome } from '../../../shared/config/rules/routeRulePresentation'
 
@@ -45,17 +44,7 @@ export function useRoutingRules() {
    * source_hostname (1.14+). `undefined` until loaded, or when the backend
    * predates /core; the matchers editor then withholds the gated fields.
    */
-  const coreCapabilities = ref<CoreInfo['capabilities'] | undefined>(undefined)
-
-  async function fetchCoreCapabilities() {
-    try {
-      const { data } = await getCoreInfo()
-      coreCapabilities.value = data.capabilities
-    } catch (err) {
-      // Non-fatal: the gated matchers stay hidden, everything else works.
-      console.error('Failed to fetch core capabilities:', err)
-    }
-  }
+  const coreCapabilities = computed(() => coreProfile.info.value?.capabilities)
 
   // State for dialog
   const showAddRuleDialog = ref(false)
@@ -446,7 +435,6 @@ export function useRoutingRules() {
   // Load data on mount
   onMounted(() => {
     fetchRouteRules()
-    fetchCoreCapabilities()
     consumeSeedFromQuery()
   })
   return {

@@ -33,6 +33,10 @@ export class ApiService {
         if (isEnvelope(response.data) && response.data.code !== Code.Success) {
           throw failure(response.data, 'Request failed')
         }
+        const { method, url } = response.config
+        if (url && method && ['post', 'put', 'patch', 'delete'].includes(method)) {
+          policy().onMutation?.(url)
+        }
         return response
       },
       (error: AxiosError) => {

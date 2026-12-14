@@ -3,7 +3,7 @@ import { configSnapshot } from '../../../shared/config/configSnapshot'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { DNSRule } from '../../../shared/config/dns'
-import { getCoreInfo } from '../../../shared/config/readCoreInfo'
+import { coreProfile } from '../../../shared/config/coreProfile'
 import { dnsService } from '../client'
 import { useToast } from 'primevue'
 
@@ -40,7 +40,9 @@ export function useDNSRules() {
   // Local state for DNS rules
   const loading = ref(false)
   const dnsRules = ref<DNSRule[]>([])
-  const coreCapabilities = ref({ dns_evaluate: false, dns_respond: false })
+  const coreCapabilities = computed(
+    () => coreProfile.info.value?.capabilities ?? { dns_evaluate: false, dns_respond: false },
+  )
 
   // Modal state
   const showRuleModal = ref(false)
@@ -141,16 +143,6 @@ export function useDNSRules() {
       ? [{ value: 'respond', label: t('dns.rules.actionTypes.respond') }]
       : []),
   ])
-
-  async function fetchCoreCapabilities() {
-    try {
-      const { data } = await getCoreInfo()
-      coreCapabilities.value = data.capabilities
-    } catch {
-      // Older panel backends do not expose /core. Existing newer actions remain
-      // editable through the currentAction exceptions above.
-    }
-  }
 
   // The rcode vocabulary, the reject methods and the DNS server picker all used to
   // be built here. They now live in schemas/dnsRuleActionFields.ts (the first two,
@@ -426,7 +418,6 @@ export function useDNSRules() {
 
   // Load data on mount
   onMounted(() => {
-    fetchCoreCapabilities()
     fetchDNSRules()
     catalog.fetchRuleSets() // Fetch shared rule sets
     dnsStore.fetchDNSServers() // Fetch shared DNS servers

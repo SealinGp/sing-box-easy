@@ -115,7 +115,8 @@ type CoreAdapter interface {
 }
 
 type binaryCoreAdapter struct {
-	path string
+	path    string
+	profile profileCache
 }
 
 // NewBinaryCoreAdapter uses the configured sing-box executable as the source

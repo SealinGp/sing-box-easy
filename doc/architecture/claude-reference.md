@@ -383,7 +383,7 @@ Things that are easy to get wrong:
   newer sing-box REMOVED is rejected outright — `sniff` fails config decode on
   1.13, and it used to sit in the form's own "deprecated" row. The generator
   records `since`/`removed` from sing-box's `experimental/deprecated` constants
-  and the UI gates against `/system/info` (`useSingBoxVersion` + `isRetired`).
+  and the UI gates against `/core` (`useSingBoxVersion` + `isRetired`).
   Mapping a deprecation entry onto fields is hand-maintained in
   `cmd/gen-option-schema/versions.go`, built from the `deprecated.Report(...)`
   call sites — recheck those on a dependency bump.
@@ -504,8 +504,10 @@ through the pinned `option` schema, and each degrades on its own:
   `AttributeRaw`) precisely so a newer core still produces a full ladder.
 - `app/pkg/diagnostics/ruleset` falls back to the **installed binary**
   (`sing-box rule-set match`) for a `.srs` this build cannot decode.
-- The frontend gates generated field inventories against `/system/info`
-  (`useSingBoxVersion` + `isRetired`).
+- The frontend gates generated field inventories against the shared `/core`
+  profile (`useSingBoxVersion` + `isRetired`). DNS and routing use the same
+  installed version. [Compatibility](../features/sing-box-version-compatibility.md#71-core-information)
+  compares saved paths with installed, running and offline candidate versions.
 
 Current prefixes (`app/routes/apiv1/api_prefix.go`):
 - `/api/v1` — the contract. New clients use this.

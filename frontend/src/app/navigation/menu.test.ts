@@ -26,3 +26,11 @@ describe('navigation discovery', () => {
     expect(searchMenu(groups, 'no-such-page')).toHaveLength(0)
   })
 })
+
+test('Compatibility is discoverable and distinct from the editor with an issue count', () => {
+  const groups = createMenu((key) => key, 2)
+  const path = searchMenu(groups, 'migration')[0]?.path
+  expect(path).toBe('/dashboard/config/compatibility')
+  expect(isMenuActive('/dashboard/config', path!)).toBe(false)
+  expect(searchMenu(groups, 'configuration')[0]?.name).toBe('nav.config (2)')
+})
