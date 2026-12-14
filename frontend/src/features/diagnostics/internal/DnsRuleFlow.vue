@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProxyLink from '../../../shared/ui/ProxyLink.vue'
 /**
  * Flow diagram of the current DNS routing logic.
  *
@@ -332,7 +333,8 @@ const finalHighlighted = computed(() => Boolean(props.probe) && matchedIndex.val
               v-if="server.detour"
               class="text-primary-600 dark:text-primary-400"
             >
-              via {{ server.detour }}
+              via
+              <ProxyLink :tag="server.detour" />
             </span>
           </span>
         </div>

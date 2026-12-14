@@ -130,6 +130,7 @@ async function adopt(apply: boolean) {
         <slot name="native" />
       </details>
     </div>
+    <template #extra-actions><slot name="extra-actions" /></template>
     <template #status>
       <p
         v-if="error"

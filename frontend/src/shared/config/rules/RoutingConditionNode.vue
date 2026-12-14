@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import ProxyLink from '../../ui/ProxyLink.vue'
 import { RouterLink } from 'vue-router'
 import FieldHelp from '../../ui/FieldHelp.vue'
 import type { RoutingCondition } from './routeRulePresentation'
@@ -120,6 +121,10 @@ const groupLabel = computed(() =>
           >
             {{ value }}
           </RouterLink>
+          <ProxyLink
+            v-else-if="full && field.key === 'outbound' && value !== 'any'"
+            :tag="value"
+          />
           <template v-else>{{ value }}</template>
         </span>
         <span
@@ -210,6 +215,11 @@ const groupLabel = computed(() =>
       >
         {{ value }}
       </RouterLink>
+      <ProxyLink
+        v-else-if="field.key === 'outbound' && value !== 'any'"
+        :tag="value"
+        class="break-all"
+      />
       <span
         v-else
         class="break-all font-medium text-text-primary"

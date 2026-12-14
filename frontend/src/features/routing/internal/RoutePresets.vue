@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProxyLink from '../../../shared/ui/ProxyLink.vue'
 import { useConfigCatalog } from '../../../shared/config/catalog'
 import { ref, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -236,6 +237,9 @@ const saveRouteConfig = async () => {
     saving.value = false
   }
 }
+const selectedFinal = computed(
+  () => routePresets.value.find((p) => p.id === selectedPreset.value)?.final,
+)
 </script>
 
 <template>
@@ -285,6 +289,13 @@ const saveRouteConfig = async () => {
           :emptyFilterMessage="$t('common.noMatch')"
           :disabled="loading || saving || success"
         />
+        <ProxyLink
+          v-if="selectedProxyOutbound"
+          :tag="selectedProxyOutbound"
+          class="text-xs"
+        >
+          {{ $t('proxies.openFocused', { name: selectedProxyOutbound }) }}
+        </ProxyLink>
       </div>
     </Card>
 
@@ -343,7 +354,15 @@ const saveRouteConfig = async () => {
                   variant="gray"
                   size="sm"
                 >
-                  {{ $t('setup.routes.final', { outbound: preset.final }) }}
+                  <ProxyLink
+                    v-if="availableOutbounds.some((o) => o.tag === preset.final)"
+                    :tag="preset.final"
+                  >
+                    {{ $t('setup.routes.final', { outbound: preset.final }) }}
+                  </ProxyLink>
+                  <template v-else>
+                    {{ $t('setup.routes.final', { outbound: preset.final }) }}
+                  </template>
                 </Badge>
               </div>
             </div>
@@ -429,12 +448,25 @@ const saveRouteConfig = async () => {
                 }}
               </strong>
               <strong v-else-if="rule.ip_cidr">{{ $t('setup.routes.privateIps') }}</strong>
-              → {{ rule.action === 'reject' ? 'reject' : rule.outbound }}
+              →
+              <ProxyLink
+                v-if="
+                  rule.action !== 'reject' &&
+                  rule.outbound &&
+                  availableOutbounds.some((o) => o.tag === rule.outbound)
+                "
+                :tag="rule.outbound"
+              />
+              <template v-else>{{ rule.action === 'reject' ? 'reject' : rule.outbound }}</template>
             </li>
             <li class="text-gray-700 dark:text-gray-300">
               <strong>{{ $t('setup.routes.allOther') }}</strong>
               →
-              {{ routePresets.find((p) => p.id === selectedPreset)!.final }}
+              <ProxyLink
+                v-if="selectedFinal && availableOutbounds.some((o) => o.tag === selectedFinal)"
+                :tag="selectedFinal"
+              />
+              <template v-else>{{ selectedFinal }}</template>
             </li>
           </ul>
         </div>

@@ -199,6 +199,7 @@ const ruleSummary = computed(() => {
     :node="routeConditionTree(record)"
     label-prefix="route.rules.fields"
     :result="outcome"
+    :outbound="action === 'route' ? rule.outbound : undefined"
     :result-note="continues ? $t('route.rules.sentence.continue') : undefined"
     :handle="reorderable ? handleAttrs : undefined"
   >

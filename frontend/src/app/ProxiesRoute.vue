@@ -16,6 +16,7 @@ void outbounds.fetchOutbounds().catch(() => undefined)
 <template>
   <ProxiesPage
     :managed="managed"
+    :configured="[...outbounds.outbounds, ...outbounds.endpoints]"
     :status-pending="!service.status && !service.error"
   />
 </template>

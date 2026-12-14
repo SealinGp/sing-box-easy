@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProxyLink from '../../../shared/ui/ProxyLink.vue'
 import Table from '../../../shared/ui/Table.vue'
 import StatusIndicator from '../../../shared/ui/StatusIndicator.vue'
 /**
@@ -212,7 +213,7 @@ const clock = (ms: number) =>
                   :class="index === 0 ? 'font-semibold' : 'text-gray-500 dark:text-gray-400'"
                   :title="hop"
                 >
-                  {{ displayName(hop) }}
+                  <ProxyLink :tag="hop">{{ displayName(hop) }}</ProxyLink>
                 </span>
               </template>
             </template>
@@ -221,14 +222,22 @@ const clock = (ms: number) =>
                 class="font-semibold"
                 :title="exitOf(row)"
               >
-                {{ displayName(exitOf(row)) || '–' }}
+                <ProxyLink
+                  v-if="exitOf(row)"
+                  :tag="exitOf(row)"
+                >
+                  {{ displayName(exitOf(row)) }}
+                </ProxyLink>
+                <template v-else>–</template>
               </span>
               <span
                 v-if="leafOf(row)"
                 class="ml-1.5 text-gray-500 dark:text-gray-400"
                 :title="leafOf(row)"
               >
-                {{ $t('connections.via', { node: displayName(leafOf(row)) }) }}
+                <ProxyLink :tag="leafOf(row)">
+                  {{ $t('connections.via', { node: displayName(leafOf(row)) }) }}
+                </ProxyLink>
               </span>
             </template>
           </td>

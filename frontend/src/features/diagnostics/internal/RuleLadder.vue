@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProxyLink from '../../../shared/ui/ProxyLink.vue'
 import StatusIndicator from '../../../shared/ui/StatusIndicator.vue'
 /**
  * The rule ladder, with a lamp per rung.
@@ -140,7 +141,14 @@ const stateLabel = (state: LadderState) => t(`rule.ladder.state.${state}`)
             {{ rung.summary }}
           </p>
           <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-            &rarr; {{ rung.outcome }}
+            &rarr;
+            <ProxyLink
+              v-if="rung.outbound"
+              :tag="rung.outbound"
+            >
+              {{ rung.outcome }}
+            </ProxyLink>
+            <template v-else>{{ rung.outcome }}</template>
             <!-- A matched rule that does not decide is the single most confusing
                  thing in the ladder, so it is stated rather than inferred. -->
             <span

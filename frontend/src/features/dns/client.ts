@@ -6,6 +6,7 @@ import type {
   DNSRule,
 } from '../../shared/config/dns'
 
+import type { VerificationRow } from './internal/verification'
 export class DNSService {
   private api: ApiService
 
@@ -13,6 +14,13 @@ export class DNSService {
     this.api = api
   }
 
+  async verify(domain: string) {
+    return (await this.api.post<BasicResponse<VerificationRow[]>>('/dns/verify', { domain })).data
+      .data
+  }
+  async flushCache(target: 'core' | 'dnsmasq') {
+    await this.api.post<BasicResponse<boolean>>('/dns/cache/' + target + '/flush')
+  }
   async getDNS(): Promise<BasicResponse<DNS>> {
     const response = await this.api.get<BasicResponse<DNS>>('/dns')
     return response.data

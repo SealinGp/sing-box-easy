@@ -56,7 +56,7 @@ async function dismiss() {
   const row = [...(grid.value?.querySelectorAll<HTMLElement>('[data-connection-id]') ?? [])].find(
     (el) => el.dataset.connectionId === id,
   )
-  row?.querySelector<HTMLButtonElement>('.flow-line')?.focus({ preventScroll: true })
+  row?.querySelector<HTMLButtonElement>('.flow-line > button')?.focus({ preventScroll: true })
 }
 </script>
 <template>

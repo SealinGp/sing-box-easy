@@ -5,6 +5,7 @@ import { XMarkIcon } from '@heroicons/vue/24/outline'
 import { RouterLink } from 'vue-router'
 import NodeQualityBadge from './internal/NodeQualityBadge.vue'
 import { useNodeQualityStore } from './store'
+import ProxyLink from '../../shared/ui/ProxyLink.vue'
 import Popover from '../../shared/ui/volt/Popover.vue'
 import ProbeTrendChart from '../../shared/ui/probe/ProbeTrendChart.vue'
 import { displayName } from '../../shared/outboundName'
@@ -131,7 +132,12 @@ watch(
               {{ t('proxies.quality.title') }}
             </h3>
             <p class="mt-1 select-text break-all text-xs leading-relaxed text-text-secondary">
-              {{ heading }}
+              <ProxyLink
+                :tag="name"
+                @click="dismiss"
+              >
+                {{ heading }}
+              </ProxyLink>
             </p>
             <slot
               name="origin"

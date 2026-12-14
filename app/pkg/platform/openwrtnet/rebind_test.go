@@ -187,6 +187,7 @@ func TestRebindExemptionIsIdempotent(t *testing.T) {
 
 	// Second start: the entries are on the box now.
 	h2 := &fakeHost{
+		dnsOptions:   dnsSection + "=dnsmasq\n" + dnsSection + ".noresolv='1'\n" + dnsSection + ".cachesize='0'",
 		dnsServer:    "127.0.0.1#5333\n",
 		rebindDomain: "home.tparts.com keel.tparts.com nas.tparts.com\n",
 	}

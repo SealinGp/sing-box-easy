@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProxyLink from '../../ui/ProxyLink.vue'
 import { computed, ref, useId } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -16,6 +17,7 @@ const props = defineProps<{
   end?: number
   node: RoutingCondition
   labelPrefix: string
+  outbound?: string
   result: string
   resultNote?: string
   owner?: RuleOwner
@@ -53,14 +55,14 @@ const number = computed(() =>
       >
         {{ number }}
       </span>
-      <button
-        type="button"
-        class="rule-disclosure"
-        :aria-expanded="open"
-        :aria-controls="detailId"
-        @click="toggleDetails"
-      >
-        <span class="rule-match">
+      <div class="rule-disclosure relative">
+        <button
+          type="button"
+          class="rule-match cursor-pointer text-left after:absolute after:inset-0 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-primary"
+          :aria-expanded="open"
+          :aria-controls="detailId"
+          @click="toggleDetails"
+        >
           <ChevronRightIcon
             class="rule-chevron"
             :class="{ 'rotate-90': open }"
@@ -71,7 +73,7 @@ const number = computed(() =>
             compact
             class="min-w-0 break-words"
           />
-        </span>
+        </button>
         <span class="rule-result-flow flex min-w-0 flex-wrap items-baseline gap-x-1.5">
           <span
             aria-hidden="true"
@@ -79,7 +81,19 @@ const number = computed(() =>
           >
             →
           </span>
-          <span class="break-all font-medium">{{ result }}</span>
+          <ProxyLink
+            v-if="outbound"
+            :tag="outbound"
+            class="relative break-all font-medium"
+          >
+            {{ result }}
+          </ProxyLink>
+          <span
+            v-else
+            class="break-all font-medium"
+          >
+            {{ result }}
+          </span>
           <span
             v-if="resultNote"
             class="text-text-secondary"
@@ -101,11 +115,12 @@ const number = computed(() =>
             {{ owner.name }}
           </span>
         </span>
-      </button>
+      </div>
       <div
         class="rule-actions"
         v-if="!handle"
       >
+        <slot name="extra-actions" />
         <IconButton
           v-if="owner"
           action="edit"

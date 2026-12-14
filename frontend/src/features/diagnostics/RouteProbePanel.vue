@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProxyLink from '../../shared/ui/ProxyLink.vue'
 /**
  * Route simulator: where would this destination go, if you opened it now?
  *
@@ -114,6 +115,7 @@ const rungs = computed<LadderRung[]>(() => {
     state: rule.state,
     summary: rule.summary,
     outcome: rule.outcome ? `${rule.action}(${rule.outcome})` : rule.action,
+    outbound: rule.action === 'route' ? rule.outcome : undefined,
     deciding: rule.index === matchedIndex,
     // A matched rule that does not decide is the confusing case: `sniff` and
     // `resolve` change what the rules below them see and then hand over.
@@ -287,7 +289,15 @@ const outboundSourceLabel = computed(() => {
           <span class="text-sm text-gray-500 dark:text-gray-400">{{ result.destination }}</span>
           <ArrowRightIcon class="h-4 w-4 text-gray-400" />
           <span class="text-base font-semibold text-gray-900 dark:text-gray-100">
-            {{ result.outbound }}
+            <ProxyLink
+              v-if="
+                result.action === 'route' &&
+                result.outbound_source !== 'implicit_direct' &&
+                result.outbound
+              "
+              :tag="result.outbound"
+            />
+            <template v-else>{{ result.outbound }}</template>
           </span>
           <span
             class="text-xs px-2 py-0.5 rounded-pill bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300"

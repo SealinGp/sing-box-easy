@@ -48,7 +48,7 @@ export default {
       method: '加密方法',
       password: '密码',
       set_system_proxy: '设为系统代理',
-      detour: '出站绕行',
+      detour: '转发到入站',
       network: '网络',
       tls: 'TLS',
       transport: '传输层',

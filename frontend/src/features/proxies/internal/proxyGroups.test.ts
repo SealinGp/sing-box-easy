@@ -4,6 +4,7 @@ import {
   columnCount,
   dealIntoColumns,
   latencyTier,
+  locateProxy,
   sortMembers,
   stripFitsOneLine,
   tierShares,
@@ -214,5 +215,21 @@ describe('dealIntoColumns', () => {
   })
   test('more columns than items leaves the extras empty rather than missing', () => {
     expect(dealIntoColumns([1], 3)).toEqual([[1], [], []])
+  })
+})
+
+describe('locateProxy', () => {
+  const tag = '测试 / HK + #1 | sub_id'
+  const groups = [
+    group('automatic', [member(tag, 0)]),
+    group('manual', [member('automatic', 0, true), member(tag, 10)]),
+  ]
+  test('opens the named group even when it is nested in another group', () => {
+    expect(locateProxy(groups, 'automatic')).toEqual({ group: true, parents: new Set() })
+  })
+  test('finds every parent using the full node tag and handles missing tags', () => {
+    expect([...locateProxy(groups, tag).parents]).toEqual(['automatic', 'manual'])
+    expect(locateProxy(groups, '测试 / HK')).toEqual({ group: false, parents: new Set() })
+    expect(locateProxy(groups, '')).toEqual({ group: false, parents: new Set() })
   })
 })

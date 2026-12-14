@@ -1,3 +1,4 @@
+import { canManageDNS } from '../canManageDNS'
 import { session } from '../session'
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { ensureDeployment, useDeployment } from '../useDeployment'
@@ -188,6 +189,7 @@ const routes: RouteRecordRaw[] = [
             path: 'settings',
             name: 'DNSSettings',
             component: DNSSettings,
+            props: { canManage: canManageDNS },
           },
           // Moved to /dashboard/diagnostics/dns; kept as a redirect so
           // existing bookmarks keep working, the same way the old top-level

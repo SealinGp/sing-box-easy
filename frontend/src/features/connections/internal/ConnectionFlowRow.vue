@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import ProxyLink from '../../../shared/ui/ProxyLink.vue'
+import { computed } from 'vue'
 import { ChevronRightIcon, PencilSquareIcon, XMarkIcon } from '@heroicons/vue/24/outline'
 import TooltipTarget from '../../../shared/ui/TooltipTarget.vue'
 import type { ConnectionLayout } from '../useConnectionPresentation'
@@ -24,11 +25,9 @@ const emit = defineEmits<{
   close: [id: string]
   rename: [ip: string, target: HTMLElement]
 }>()
-const trigger = ref<HTMLButtonElement | null>(null)
-const chain = () =>
-  props.fullChain
-    ? props.row.chains.map(displayName).join(' → ')
-    : [exitOf(props.row), leafOf(props.row)].filter(Boolean).map(displayName).join(' · ') || '–'
+const hops = computed(() =>
+  props.fullChain ? props.row.chains : [exitOf(props.row), leafOf(props.row)].filter(Boolean),
+)
 </script>
 
 <template>
@@ -56,13 +55,18 @@ const chain = () =>
     >
       <XMarkIcon />
     </TooltipTarget>
-    <button
-      ref="trigger"
-      type="button"
-      class="flow-line min-w-0 col-start-1 row-start-1 grid grid-cols-[13px_minmax(100px,1fr)_18px_minmax(140px,1.4fr)_35px_minmax(80px,1fr)_92px_85px] items-center gap-[9px] w-full min-h-[35px] px-3 py-[5px] text-left text-[12px] focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2 focus-visible:rounded-md group-[:where(.grouped.list)]/connection:grid-cols-[13px_64px_18px_minmax(140px,1.4fr)_35px_minmax(80px,1fr)_92px_85px] group-[.cards]/connection:grid-cols-[55px_25px_minmax(0,1fr)_auto] group-[.cards]/connection:gap-2 group-[.cards]/connection:p-3 group-[.cards]/connection:min-h-[82px] group-[.cards.grouped]/connection:pt-6 group-[.list]/connection:max-[1050px]:grid-cols-[13px_minmax(70px,0.8fr)_14px_minmax(100px,1.3fr)_30px_minmax(70px,0.8fr)_85px] group-[.list]/connection:max-[1050px]:gap-1.5 group-[.list]/connection:max-[650px]:grid-cols-[13px_minmax(60px,0.9fr)_12px_minmax(100px,1.3fr)] group-[.list]/connection:max-[650px]:min-h-[54px] group-[.list]/connection:max-[650px]:gap-x-1.5 group-[.list]/connection:max-[650px]:gap-y-1 group-[.list]/connection:max-[650px]:px-[9px] group-[.list]/connection:max-[650px]:py-[7px]"
-      :aria-expanded="selected"
-      @click="emit('select', row.id)"
+    <div
+      class="relative flow-line min-w-0 col-start-1 row-start-1 grid grid-cols-[13px_minmax(100px,1fr)_18px_minmax(140px,1.4fr)_35px_minmax(80px,1fr)_92px_85px] items-center gap-[9px] w-full min-h-[35px] px-3 py-[5px] text-left text-[12px] focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2 focus-visible:rounded-md group-[:where(.grouped.list)]/connection:grid-cols-[13px_64px_18px_minmax(140px,1.4fr)_35px_minmax(80px,1fr)_92px_85px] group-[.cards]/connection:grid-cols-[55px_25px_minmax(0,1fr)_auto] group-[.cards]/connection:gap-2 group-[.cards]/connection:p-3 group-[.cards]/connection:min-h-[82px] group-[.cards.grouped]/connection:pt-6 group-[.list]/connection:max-[1050px]:grid-cols-[13px_minmax(70px,0.8fr)_14px_minmax(100px,1.3fr)_30px_minmax(70px,0.8fr)_85px] group-[.list]/connection:max-[1050px]:gap-1.5 group-[.list]/connection:max-[650px]:grid-cols-[13px_minmax(60px,0.9fr)_12px_minmax(100px,1.3fr)] group-[.list]/connection:max-[650px]:min-h-[54px] group-[.list]/connection:max-[650px]:gap-x-1.5 group-[.list]/connection:max-[650px]:gap-y-1 group-[.list]/connection:max-[650px]:px-[9px] group-[.list]/connection:max-[650px]:py-[7px]"
     >
+      <button
+        type="button"
+        class="absolute inset-0 cursor-pointer rounded-md focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+        :aria-label="
+          $t('connections.details.title') + ' · ' + endpoint(hostOf(row), row.destination_port)
+        "
+        :aria-expanded="selected"
+        @click="emit('select', row.id)"
+      />
       <ChevronRightIcon
         class="flow-chevron justify-self-start size-[13px] text-text-secondary transition-transform duration-[var(--motion-feedback)] ease-[var(--motion-continuous)] [&.expanded]:rotate-90 motion-reduce:transition-none group-[.cards]/connection:hidden"
         :class="{ expanded: selected }"
@@ -104,7 +108,21 @@ const chain = () =>
           class="flow-route truncate text-primary text-[11px] group-[.cards]/connection:flex-1 group-[.cards]/connection:col-[1/3] group-[.cards]/connection:row-start-2 group-[.cards]/connection:text-[10px] group-[.list]/connection:max-[650px]:hidden"
           :title="row.chains.join(' → ')"
         >
-          {{ chain() }}
+          <template
+            v-for="(hop, index) in hops"
+            :key="index"
+          >
+            <template v-if="index">{{ fullChain ? ' → ' : ' · ' }}</template>
+            <span v-if="readOnly">{{ displayName(hop) }}</span>
+            <ProxyLink
+              v-else
+              :tag="hop"
+              class="relative"
+            >
+              {{ displayName(hop) }}
+            </ProxyLink>
+          </template>
+          <template v-if="!hops.length">–</template>
         </span>
         <span
           class="flow-down text-right whitespace-nowrap text-[11px] tabular-nums group-[.cards]/connection:shrink-0 group-[.cards]/connection:col-start-3 group-[.cards]/connection:row-start-2 group-[.list]/connection:max-[650px]:col-start-4 group-[.list]/connection:max-[650px]:row-start-2"
@@ -119,7 +137,7 @@ const chain = () =>
           {{ row.closed ? '' : `↑ ${formatRate(row.up_rate)}/s` }}
         </span>
       </span>
-    </button>
+    </div>
     <TooltipTarget
       v-if="!grouped && !readOnly"
       as="button"

@@ -1,6 +1,9 @@
 .rule-columns {
   display: grid;
-  grid-template-columns: 2.75rem minmax(0, 1.4fr) minmax(0, 1fr) minmax(6.75rem, 0.54fr) 4.25rem;
+  grid-template-columns: 2.75rem minmax(0, 1.4fr) minmax(0, 1fr) minmax(6.75rem, 0.54fr) var(
+      --rule-actions-width,
+      4.25rem
+    );
   align-items: center;
   column-gap: calc(2 * var(--table-cell-px));
   padding: 2px var(--table-edge-px);

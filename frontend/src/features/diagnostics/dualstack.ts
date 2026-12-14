@@ -43,6 +43,7 @@ export interface DualStackDnsEndpoint {
 }
 
 export interface DualStackPrediction {
+  action?: string
   outbound: string
   /** Which config key produced it: rule, route.final, first_outbound, … */
   source?: string

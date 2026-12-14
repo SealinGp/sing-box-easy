@@ -84,6 +84,8 @@ func RegisterRoutes(h *server.Hertz, handler *Handler) {
 	// Diagnostics: resolve a domain through sing-box and explain which rule
 	// handled it. POST because it performs live queries.
 	auth.POST("/dns/probe", handler.ProbeDNS)
+	auth.POST("/dns/verify", handler.VerifyDNS)
+	admin.POST("/dns/cache/:target/flush", handler.FlushDNS)
 	// SSE. Same probe, reported phase by phase — see StreamProbeDNS for what
 	// is genuinely streamed and what deliberately is not.
 	auth.POST("/dns/probe/stream", handler.StreamProbeDNS)

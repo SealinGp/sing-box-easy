@@ -32,6 +32,7 @@ export interface LadderRung {
   summary: string
   /** The action and its result, pre-rendered — "route(proxy)", "reject". */
   outcome: string
+  outbound?: string
   /**
    * The rung that actually decided the query.
    *

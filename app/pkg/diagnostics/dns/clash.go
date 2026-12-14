@@ -83,11 +83,15 @@ func controllerURL(controller string) (string, error) {
 
 // Query asks sing-box to resolve name/qType through its own DNS router.
 func (c *ClashClient) Query(name, qType string) (*LiveResult, error) {
+	return c.QueryContext(context.Background(), name, qType)
+}
+
+func (c *ClashClient) QueryContext(ctx context.Context, name, qType string) (*LiveResult, error) {
 	path := fmt.Sprintf("/dns/query?name=%s&type=%s", url.QueryEscape(name), url.QueryEscape(qType))
 
 	var decoded clashResponse
 	started := time.Now()
-	if err := c.Get(context.Background(), path, &decoded); err != nil {
+	if err := c.Get(ctx, path, &decoded); err != nil {
 		return nil, err
 	}
 	elapsed := time.Since(started)

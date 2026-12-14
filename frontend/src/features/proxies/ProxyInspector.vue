@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ProxyLink from '../../shared/ui/ProxyLink.vue'
+import { useWorkspaceActive } from '../../shared/ui/workspaceContext'
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Dialog from '../../shared/ui/volt/Dialog.vue'
@@ -14,6 +16,7 @@ import { useProxyContext } from './context'
 
 const props = defineProps<{
   name: string
+  focusTag?: string
   outbound?: { type: string; server?: unknown; server_port?: unknown }
   external?: boolean
 }>()
@@ -22,10 +25,15 @@ const trigger = ref<HTMLButtonElement>()
 
 const panelId = useId()
 const visible = ref(false)
+const workspaceActive = useWorkspaceActive()
+watch(workspaceActive, (active) => {
+  if (!active) visible.value = false
+})
 const actionError = ref('')
 const message = ref('')
 const inspectedName = ref(props.name)
 const trail = ref<string[]>([])
+const focusTag = computed(() => (!trail.value.length && props.focusTag) || inspectedName.value)
 let actionGeneration = 0
 watch(
   () => props.name,
@@ -133,7 +141,7 @@ function showAt(anchor: HTMLElement) {
 function restoreFocus() {
   if (visible.value) return
   const target = props.external ? externalAnchor : trigger.value
-  if (target?.isConnected) target.focus({ preventScroll: true })
+  if (workspaceActive.value && target?.isConnected) target.focus({ preventScroll: true })
 }
 defineExpose({ showAt })
 </script>
@@ -168,6 +176,12 @@ defineExpose({ showAt })
       @after-hide="restoreFocus"
       @keydown.esc.stop="visible = false"
     >
+      <ProxyLink
+        :tag="focusTag"
+        class="mb-2 inline-block text-sm"
+      >
+        {{ t('proxies.openFocused', { name: displayName(focusTag) }) }}
+      </ProxyLink>
       <button
         v-if="trail.length"
         type="button"

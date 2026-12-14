@@ -15,7 +15,7 @@ import {
   saveLocalRuleFile,
   type LocalRuleFile,
   type RuleSource,
-} from '../localRuleFile'
+} from '../../../shared/config/localRuleFile'
 
 const props = defineProps<{ initialTag: string; existing: boolean }>()
 const emit = defineEmits<{ close: []; saved: [] }>()

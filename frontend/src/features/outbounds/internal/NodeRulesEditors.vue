@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProxyLink from '../../../shared/ui/ProxyLink.vue'
 import FieldHelp from '../../../shared/ui/FieldHelp.vue'
 import IconButton from '../../../shared/ui/IconButton.vue'
 import Button from '../../../shared/ui/Button.vue'
@@ -414,7 +415,7 @@ const {
             :key="tag"
             class="inline-flex items-center gap-1 px-2 py-0.5 rounded-control text-[11px] bg-emerald-50/60 dark:bg-emerald-950/10 border border-emerald-200/50 dark:border-emerald-900/30 text-emerald-700 dark:text-emerald-400 font-medium"
           >
-            {{ tag }}
+            <ProxyLink :tag="tag" />
             <button
               type="button"
               class="text-emerald-500 hover:text-red-500 cursor-pointer"

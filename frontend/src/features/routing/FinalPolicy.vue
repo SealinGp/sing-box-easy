@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProxyLink from '../../shared/ui/ProxyLink.vue'
 import { useConfigCatalog } from '../../shared/config/catalog'
 import FieldHelp from '../../shared/ui/FieldHelp.vue'
 import SaveFeedback from '../../shared/ui/SaveFeedback.vue'
@@ -184,6 +185,13 @@ onMounted(() => {
             :disabled="saving"
             @change="onFinalChange"
           />
+          <ProxyLink
+            v-if="finalRoute"
+            :tag="finalRoute"
+            class="text-xs"
+          >
+            {{ $t('proxies.openFocused', { name: finalRoute }) }}
+          </ProxyLink>
         </div>
 
         <!-- Auto-detect interface -->

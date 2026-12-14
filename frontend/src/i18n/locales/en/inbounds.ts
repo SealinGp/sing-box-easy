@@ -51,7 +51,7 @@ export default {
       method: 'Encryption Method',
       password: 'Password',
       set_system_proxy: 'Set as System Proxy',
-      detour: 'Detour Outbound',
+      detour: 'Forward to inbound',
       network: 'Network',
       tls: 'TLS',
       transport: 'Transport',

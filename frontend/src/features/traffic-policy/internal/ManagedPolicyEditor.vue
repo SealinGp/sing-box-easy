@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProxyLink from '../../../shared/ui/ProxyLink.vue'
 import { useWorkspaceDraft } from '../../../shared/ui/workspaceContext'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -214,6 +215,13 @@ useWorkspaceDraft(
                 class="mt-2 w-full"
               />
             </label>
+            <ProxyLink
+              v-if="!policy.dns_only && policy.outbound"
+              :tag="policy.outbound"
+              class="text-xs"
+            >
+              {{ t('proxies.openFocused', { name: policy.outbound }) }}
+            </ProxyLink>
             <p
               v-if="tags.some((tag) => ipTags.has(tag))"
               class="text-xs text-text-secondary"

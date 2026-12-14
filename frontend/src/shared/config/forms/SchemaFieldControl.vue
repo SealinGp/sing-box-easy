@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProxyLink from '../../ui/ProxyLink.vue'
 /**
  * Renders ONE schema field, picking the control from its resolved entry.
  *
@@ -13,7 +14,7 @@
  * control a `duration` gets).
  */
 import { useConfigCatalog } from '../catalog'
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dnsServerOptionLabel } from '../dnsServerLabel'
 import { FILTER_THRESHOLD } from '../../ui/selectFilter'
@@ -54,7 +55,40 @@ const { t } = useI18n()
 const catalog = useConfigCatalog()
 const { outbounds, endpoints, outboundsLoading, dnsServers, ruleSets } = catalog
 
+// A listen detour injects into another inbound. Dialer detours use outbounds.
+const inboundTags = ref<string[]>([])
+const inboundChoices = computed(() => [
+  ...new Set([
+    ...inboundTags.value,
+    ...(typeof props.value === 'string' && props.value ? [props.value] : []),
+  ]),
+])
 onMounted(() => {
+  if (props.field.control === 'inbound') {
+    const injectable = new Set([
+      'mixed',
+      'socks',
+      'http',
+      'shadowsocks',
+      'vmess',
+      'trojan',
+      'shadowtls',
+      'vless',
+      'anytls',
+      'snell',
+    ])
+    void catalog
+      .readInbounds()
+      .then((inbounds) => {
+        inboundTags.value = inbounds
+          .filter((i) => injectable.has(i.type) && i.tag && i.tag !== props.record?.tag)
+          .map((i) => i.tag)
+      })
+      .catch(() => {
+        /* Keep the configured tag selectable when the catalog is unavailable. */
+      })
+  }
+
   const wantsOutbounds =
     props.field.control === 'outbound' || props.field.control === 'outbound-list'
   if (wantsOutbounds && outbounds.value.length === 0 && !outboundsLoading.value) {
@@ -289,6 +323,16 @@ function onNumber(raw: string | number) {
   />
 
   <Select
+    v-else-if="field.control === 'inbound'"
+    class="w-full"
+    :options="inboundChoices"
+    :model-value="value"
+    :disabled="disabled"
+    :filter="inboundChoices.length >= FILTER_THRESHOLD"
+    show-clear
+    @update:model-value="(tag: string | null) => emit('change', tag || undefined)"
+  />
+  <Select
     v-else-if="field.control === 'outbound-member'"
     class="w-full"
     :modelValue="value ?? ''"
@@ -408,4 +452,28 @@ function onNumber(raw: string | number) {
     :disabled="disabled"
     @update:modelValue="(v) => emit('change', v === '' ? undefined : v)"
   />
+  <ProxyLink
+    v-if="
+      (field.control === 'outbound' || field.control === 'outbound-member') &&
+      typeof value === 'string' &&
+      value
+    "
+    :tag="value"
+    class="text-xs"
+  >
+    {{ t('proxies.openFocused', { name: value }) }}
+  </ProxyLink>
+  <details
+    v-if="field.control === 'outbound-list' && Array.isArray(value) && value.length"
+    class="text-xs"
+  >
+    <summary class="cursor-pointer">{{ t('nav.proxies') }} ({{ value.length }})</summary>
+    <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+      <ProxyLink
+        v-for="tag in value"
+        :key="tag"
+        :tag="tag"
+      />
+    </div>
+  </details>
 </template>

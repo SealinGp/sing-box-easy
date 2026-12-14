@@ -1,5 +1,19 @@
 // DNS pages (DNS.vue, DNSServers.vue, DNSRules.vue, DNSSettings.vue).
 export default {
+  verify: {
+    ipv6TTL: 'The core returned no IPv6 address. The shortest IPv6 TTL from dnsmasq is {ttl} s.',
+    action: 'Verify resolution',
+    heading: 'Verify DNS · rule {n}',
+    domain: 'Domain',
+    core: 'sing-box core',
+    lan: 'Router DNS (dnsmasq)',
+    different: 'Different answers',
+    empty: 'No records',
+    manual: 'Enter a domain manually. Rule-set suggestions are unavailable.',
+    flushCore: 'Clear core DNS cache',
+    flushLan: 'Clear dnsmasq cache',
+    flushed: 'Cache cleared.',
+  },
   title: 'DNS Configuration',
   tabs: {
     servers: 'DNS Servers',

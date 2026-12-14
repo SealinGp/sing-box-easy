@@ -22,9 +22,15 @@ import {
   visibleGroups,
   type MemberSort,
 } from './internal/proxyGroups'
+import { useWorkspaceActive } from '../../shared/ui/workspaceContext'
+import type { EndpointRef } from '../../shared/config/endpoint'
 import { useProxyContext } from './context'
 
-const props = defineProps<{ managed: ReadonlySet<string>; statusPending: boolean }>()
+const props = defineProps<{
+  managed: ReadonlySet<string>
+  statusPending: boolean
+  configured?: readonly EndpointRef[]
+}>()
 const { running, loadQuality } = useProxyContext()
 const { t } = useI18n()
 onMounted(() => loadQuality())
@@ -48,6 +54,8 @@ const initialLoading = computed(
   () => props.statusPending || (running.value && loading.value && !view.value),
 )
 
+const page = ref<HTMLElement | null>(null)
+const active = useWorkspaceActive()
 const query = ref('')
 const sort = ref<MemberSort>('default')
 const SORTS: { value: MemberSort; labelKey: string }[] = [
@@ -100,7 +108,16 @@ const {
   allOpen,
   bulkLayout,
   toggleAll,
-} = useProxyGroupExpansion(view)
+} = useProxyGroupExpansion(view, () => page.value)
+
+watch([focus, active], ([name, visible]) => {
+  if (name && visible) query.value = ''
+})
+const configuredTarget = computed(() =>
+  focusUnavailable.value
+    ? props.configured?.find((outbound) => outbound.tag === focus.value)
+    : undefined,
+)
 
 const switchingTo = (group: string) => {
   const [g, name] = switching.value.split('\u0000')
@@ -146,7 +163,10 @@ const onTestAll = async () => {
 </script>
 
 <template>
-  <div class="page-shell space-y-3">
+  <div
+    ref="page"
+    class="page-shell space-y-3"
+  >
     <div class="flex flex-wrap items-center gap-2">
       <input
         v-model="query"
@@ -235,8 +255,15 @@ const onTestAll = async () => {
       >
         {{ error }}
       </p>
+      <section
+        v-if="configuredTarget"
+        class="focus-target space-y-1 rounded-control border border-border bg-bg-secondary p-3 text-sm"
+      >
+        <h2 class="break-words font-semibold">{{ configuredTarget.tag }}</h2>
+        <p>{{ $t('proxies.configuredOnly', { type: configuredTarget.type }) }}</p>
+      </section>
       <p
-        v-if="focusUnavailable"
+        v-else-if="focusUnavailable"
         role="status"
         class="rounded-control border border-border bg-bg-secondary px-3 py-2 text-sm text-text-secondary"
       >

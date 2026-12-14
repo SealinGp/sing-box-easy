@@ -58,3 +58,25 @@ func (h *Handler) StreamProbeDNS(ctx context.Context, c *app.RequestContext) {
 	}
 	logStreamEnd("dns-probe", stream.Event("done", result))
 }
+
+func (h *Handler) VerifyDNS(ctx context.Context, c *app.RequestContext) {
+	var req DNSProbeRequest
+	if err := c.Bind(&req); err != nil {
+		respErr(ctx, c, CodeBadRequest, err.Error())
+		return
+	}
+	rows, err := h.diagnostics().VerifyDNS(ctx, req.Domain)
+	if err != nil {
+		respondOperationError(ctx, c, err)
+		return
+	}
+	respOK(ctx, c, rows)
+}
+
+func (h *Handler) FlushDNS(ctx context.Context, c *app.RequestContext) {
+	if err := h.diagnostics().FlushDNS(ctx, c.Param("target")); err != nil {
+		respondOperationError(ctx, c, err)
+		return
+	}
+	respOK(ctx, c, true)
+}

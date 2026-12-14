@@ -20,6 +20,7 @@ import ConnectionsFlow from '../../features/connections/ConnectionsFlow.vue'
 import FilterResultsReveal from '../../shared/ui/FilterResultsReveal.vue'
 import ConnectionSourcePicker from '../../features/connections/ConnectionSourcePicker.vue'
 import ConnectionScrollArea from '../../features/connections/ConnectionScrollArea.vue'
+import ProxyLink from '../../shared/ui/ProxyLink.vue'
 import ProxyInspector from '../../features/proxies/ProxyInspector.vue'
 import Popover from '../../shared/ui/volt/Popover.vue'
 import RouteTopologyCard from './RouteTopologyCard.vue'
@@ -49,6 +50,7 @@ const hovered = ref('')
 const popover = ref<InstanceType<typeof Popover>>()
 const inspector = ref<InstanceType<typeof ProxyInspector>>()
 const inspected = ref('')
+const inspectedTag = ref('')
 const configOpen = ref(false)
 const { expanded, surface, dock, dockHeight, toggleExpanded } = useFlowFullWindow()
 const filterActive = computed(() => Boolean(device.value || domain.value.trim()))
@@ -80,6 +82,8 @@ const graph = computed(() => {
   })
   const g = projectFlows(data, t, [...groups].sort(), [...inbounds].join(', '), expanded.value)
   for (const node of g.nodes) {
+    // Empty chains use an em dash as their diagram label.
+    if (!node.ids.some((id) => active.value[id]?.chains.length)) node.proxyTag = undefined
     if (node.key.startsWith('device/')) node.name = settings.value.labels[node.name] || node.name
     if (node.key.startsWith('exit/')) node.name = displayName(node.name)
     if (node.outboundGroup && !isGroup(node.outboundGroup)) node.outboundGroup = undefined
@@ -180,6 +184,7 @@ async function openNode(node: MapNode, e: Event) {
     return
   }
   inspected.value = node.outboundGroup
+  inspectedTag.value = node.proxyTag ?? node.outboundGroup
   const anchor = e.currentTarget as HTMLElement
   await nextTick()
   inspector.value?.showAt(anchor)
@@ -326,7 +331,15 @@ function toggleConfig(e: Event) {
           @hide="unlock"
         >
           <strong class="text-xs">
-            {{ tracked?.name }} · {{ t('routeFlow.live.connections', { n: matching.length }) }}
+            <ProxyLink
+              v-if="tracked && 'proxyTag' in tracked && typeof tracked.proxyTag === 'string'"
+              :tag="tracked.proxyTag"
+              @click="popover?.hide()"
+            >
+              {{ tracked.name }}
+            </ProxyLink>
+            <template v-else>{{ tracked?.name }}</template>
+            · {{ t('routeFlow.live.connections', { n: matching.length }) }}
           </strong>
           <ConnectionScrollArea>
             <ConnectionsFlow
@@ -355,6 +368,7 @@ function toggleConfig(e: Event) {
           ref="inspector"
           external
           :name="inspected"
+          :focus-tag="inspectedTag"
         />
         <details
           class="mt-2 border-t border-border"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProxyLink from '../../../shared/ui/ProxyLink.vue'
 import IconButton from '../../../shared/ui/IconButton.vue'
 import { Button, Alert, Card, Badge } from '../../../shared/ui'
 import { Select } from '../../../shared/ui/volt'
@@ -410,7 +411,11 @@ const {
               v-if="'detour' in server && server.detour"
               class="text-gray-500"
             >
-              ({{ $t('setup.dns.via', { detour: server.detour }) }})
+              (
+              <ProxyLink :tag="server.detour">
+                {{ $t('setup.dns.via', { detour: server.detour }) }}
+              </ProxyLink>
+              )
             </span>
           </li>
           <li v-if="enableHosts && Object.keys(hostEntries).length > 0">

@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import ProxyLink from '../../shared/ui/ProxyLink.vue'
 import { configSnapshot } from '../../shared/config/configSnapshot'
 import FieldHelp from '../../shared/ui/FieldHelp.vue'
 import Reveal from '../../shared/ui/Reveal.vue'
 import SaveFeedback from '../../shared/ui/SaveFeedback.vue'
 import { useInlineSave } from '../../shared/ui/useInlineSave'
-import { watch, ref, onMounted } from 'vue'
+import { computed, watch, ref, onMounted } from 'vue'
 import type { V2RayAPI } from '../../shared/config/document'
 import Button from '../../shared/ui/Button.vue'
 import Card from '../../shared/ui/Card.vue'
@@ -32,6 +33,14 @@ const settings = ref<V2RayAPI>({
 
 const inboundsText = ref('')
 const outboundsText = ref('')
+const outboundTags = computed(() => [
+  ...new Set(
+    outboundsText.value
+      .split(',')
+      .map((tag) => tag.trim())
+      .filter(Boolean),
+  ),
+])
 const usersText = ref('')
 
 const { saving, saveError, savedMessage, clearSaveFeedback, persist } = useInlineSave(
@@ -102,10 +111,7 @@ const handleSave = async () => {
     }
 
     if (outboundsText.value) {
-      config.stats.outbounds = outboundsText.value
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean)
+      config.stats.outbounds = outboundTags.value
     }
 
     if (usersText.value) {
@@ -263,6 +269,16 @@ onMounted(() => {
                     :placeholder="$t('experimental.v2ray.stats.outboundsPlaceholder')"
                     :disabled="!settings.stats?.enabled"
                   />
+                  <div
+                    v-if="settings.stats?.enabled && outboundTags.length"
+                    class="mt-1 flex flex-wrap gap-x-3 text-xs"
+                  >
+                    <ProxyLink
+                      v-for="tag in outboundTags"
+                      :key="tag"
+                      :tag="tag"
+                    />
+                  </div>
                 </div>
 
                 <!-- Monitored Users -->

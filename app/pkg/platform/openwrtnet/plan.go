@@ -112,6 +112,13 @@ func DerivePlan(cfg *config.SingBoxConfig) Plan {
 	if err != nil {
 		return plan
 	}
+	return DeriveDocumentPlan(raw)
+}
+
+// DeriveDocumentPlan reads only the fields used by host integration. New core
+// rule actions must not hide an existing DNS inbound from the takeover manager.
+func DeriveDocumentPlan(raw []byte) Plan {
+	var plan Plan
 	var doc struct {
 		Inbounds []map[string]any `json:"inbounds"`
 		DNS      struct {
@@ -121,7 +128,7 @@ func DerivePlan(cfg *config.SingBoxConfig) Plan {
 			Rules []map[string]any `json:"rules"`
 		} `json:"route"`
 	}
-	if err := json.UnmarshalContext(ctx, raw, &doc); err != nil {
+	if err := json.Unmarshal(raw, &doc); err != nil {
 		return plan
 	}
 

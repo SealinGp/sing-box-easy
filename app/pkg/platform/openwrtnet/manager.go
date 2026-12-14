@@ -60,9 +60,6 @@ func (m *Manager) Apply(plan Plan) error {
 	if !m.enabled {
 		return nil
 	}
-	if !plan.NeedsFirewallZone() && !plan.NeedsDNSRedirect() {
-		return nil
-	}
 
 	st, err := m.loadState()
 	if err != nil {
@@ -84,19 +81,44 @@ func (m *Manager) Apply(plan Plan) error {
 		// It is gated on the redirect for the same reason: rebind protection
 		// only strips answers that arrive from an upstream server, and
 		// sing-box is not one until dnsmasq points at it.
+		changes, err := m.planDNSOptions(&st)
+		if err != nil {
+			return err
+		}
 		exempted, err := m.stageRebindSync(plan.LANDomains, &st)
 		if err != nil {
 			return err
 		}
-		redirected, err := m.stageDNSRedirect(plan.DNSUpstream(), &st)
-		if err != nil {
-			return err
-		}
-		if exempted || redirected {
+		upstream := plan.DNSUpstream()
+		redirected := m.planDNSRedirect(upstream, &st)
+		if exempted || redirected || len(changes) > 0 || st.DNSPending {
+			st.DNSPending = true
+			if err := m.saveState(st); err != nil {
+				return err
+			}
+			if redirected {
+				if err := m.stageDNSServers([]string{upstream}); err != nil {
+					return err
+				}
+			}
+			for key, value := range changes {
+				if _, err := m.run("uci", "set", dnsSection+"."+key+"="+value); err != nil {
+					return err
+				}
+			}
 			if err := m.commitDNSMasq(); err != nil {
 				return err
 			}
+			st.DNSPending = false
 		}
+	} else if st.DNSChanged || len(st.RebindDomains) > 0 {
+		if err := m.restoreDNS(st); err != nil {
+			return err
+		}
+		st.DNSChanged, st.DNSPending = false, false
+		st.PriorServers, st.PriorDNSOptions, st.RebindDomains = nil, nil, nil
+	} else if !plan.NeedsFirewallZone() {
+		return nil
 	}
 
 	return m.saveState(st)
@@ -132,15 +154,10 @@ func (m *Manager) Revert() error {
 		}
 	}
 
-	// Clear the state either way: retrying a partial revert on the next stop
-	// would re-delete sections that are already gone.
-	if err := m.clearState(); err != nil {
-		problems = append(problems, err.Error())
-	}
 	if len(problems) > 0 {
 		return fmt.Errorf("revert incomplete: %s", strings.Join(problems, "; "))
 	}
-	return nil
+	return m.clearState()
 }
 
 // ensureZone creates the firewall zone for the tun device, plus a lan->zone
@@ -222,36 +239,19 @@ func (m *Manager) removeZone() error {
 	return nil
 }
 
-// stageDNSRedirect points dnsmasq at sing-box, recording the previous
-// upstreams. Nothing is committed: the caller batches every dhcp edit into a
-// single commit and restart.
-func (m *Manager) stageDNSRedirect(upstream string, st *state) (bool, error) {
-	current, err := m.run("uci", "-q", "get", "dhcp.@dnsmasq[0].server")
-	// A missing option exits non-zero; that is "no upstream configured", not a
-	// failure, and the empty result is what we want to record.
+// Record the upstream before staging changes so a failed commit can be retried.
+func (m *Manager) planDNSRedirect(upstream string, st *state) bool {
+	current, err := m.run("uci", "-q", "get", dnsSection+".server")
 	if err != nil {
 		current = ""
 	}
 	servers := parseUCIList(current)
-
-	if isAlreadyRedirected(servers, upstream) {
-		st.DNSChanged = true
-		return false, nil
-	}
-
-	// Only capture the original once. Re-applying must not record our own
-	// value as the thing to restore.
-	if !st.DNSChanged {
+	change := !isAlreadyRedirected(servers, upstream)
+	if change && !st.DNSChanged {
 		st.PriorServers = servers
 	}
-
-	if err := m.stageDNSServers([]string{upstream}); err != nil {
-		return false, err
-	}
 	st.DNSChanged = true
-	logger.Info("dnsmasq redirected to sing-box",
-		zap.String("upstream", upstream), zap.Strings("previous", st.PriorServers))
-	return true, nil
+	return change
 }
 
 // restoreDNS undoes both dhcp edits in a single commit and restart, so the
@@ -262,6 +262,11 @@ func (m *Manager) restoreDNS(st state) error {
 	dirty, removeErr := m.stageRebindRemove(st.RebindDomains)
 
 	if st.DNSChanged {
+		if len(st.PriorDNSOptions) > 0 {
+			if err := m.restoreDNSOptions(st); err != nil {
+				return err
+			}
+		}
 		if err := m.stageDNSServers(st.PriorServers); err != nil {
 			return err
 		}

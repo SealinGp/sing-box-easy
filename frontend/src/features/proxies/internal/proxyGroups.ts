@@ -6,6 +6,18 @@ import { displayName } from '../../../shared/outboundName'
  */
 import type { RuntimeGroup, RuntimeMember } from '../model'
 
+/** An exact group wins over its appearances as a member of other groups. */
+export function locateProxy(groups: readonly RuntimeGroup[], tag: string) {
+  const group = tag !== '' && groups.some((group) => group.name === tag)
+  const parents = new Set<string>()
+  if (tag && !group) {
+    for (const candidate of groups) {
+      if (candidate.members.some((member) => member.name === tag)) parents.add(candidate.name)
+    }
+  }
+  return { group, parents }
+}
+
 export type LatencyTier = 'good' | 'fair' | 'poor' | 'none'
 
 /**

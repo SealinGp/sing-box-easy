@@ -9,6 +9,7 @@ import (
 
 // fakeHost records every command and answers the queries Apply/Revert make.
 type fakeHost struct {
+	dnsOptions       string
 	calls            []string
 	uciShow          string // response to `uci show firewall`
 	dnsServer        string // response to `uci -q get dhcp.@dnsmasq[0].server`
@@ -24,6 +25,8 @@ func (f *fakeHost) run(name string, args ...string) (string, error) {
 		return "", os.ErrPermission
 	}
 	switch {
+	case cmd == "uci show "+dnsSection:
+		return f.dnsOptions, nil
 	case strings.Contains(cmd, "show firewall"):
 		return f.uciShow, nil
 	case strings.Contains(cmd, "get dhcp.@dnsmasq[0].server"):

@@ -62,6 +62,7 @@ const (
 
 // Prediction is where the offline route walk says this address would go.
 type Prediction struct {
+	Action   string `json:"action,omitempty"`
 	Outbound string `json:"outbound"`
 	// Source is which config key produced it: "rule", "route.final", …
 	Source string `json:"source,omitempty"`

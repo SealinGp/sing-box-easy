@@ -123,6 +123,9 @@ describe('applyTypeDefaults', () => {
 
 describe('resolveInboundFields', () => {
   const mixed = resolveInboundFields('mixed')
+  test('listen detour references an inbound tag', () => {
+    expect(mixed.find((field) => field.key === 'detour')?.control).toBe('inbound')
+  })
   const find = (key: string) => mixed.find((f) => f.key === key)
 
   test('promotes the type-characteristic fields, not the "required" ones', () => {

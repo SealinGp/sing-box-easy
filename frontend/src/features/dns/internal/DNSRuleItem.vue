@@ -116,6 +116,7 @@ const options = computed(() =>
         </div>
       </div>
     </div>
+    <template #extra-actions><slot name="extra-actions" /></template>
     <template #status>
       <StatusIndicator
         v-if="orphan"

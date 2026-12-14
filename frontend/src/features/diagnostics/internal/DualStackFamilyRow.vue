@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProxyLink from '../../../shared/ui/ProxyLink.vue'
 /**
  * One domain, one address family, read left to right as
  * claimed → predicted → observed.
@@ -146,7 +147,14 @@ const missingObservation = computed(
             v-if="predicted"
             class="text-gray-500 dark:text-gray-400"
           >
-            {{ predicted }}
+            <ProxyLink
+              v-if="
+                family.predicted?.source !== 'implicit_direct' &&
+                family.predicted?.action === 'route'
+              "
+              :tag="predicted"
+            />
+            <template v-else>{{ predicted }}</template>
           </span>
           <ArrowRightIcon
             v-if="predicted && observed"
@@ -156,7 +164,7 @@ const missingObservation = computed(
             v-if="observed"
             class="font-semibold text-gray-800 dark:text-gray-200"
           >
-            {{ observed }}
+            <ProxyLink :tag="observed" />
           </span>
           <span
             class="text-[10px] px-1.5 py-0.5 rounded-pill"
@@ -234,7 +242,7 @@ const missingObservation = computed(
       class="mt-1 text-xs text-gray-500 dark:text-gray-400"
     >
       {{ $t('dualStack.via') }}
-      <span class="font-mono">{{ family.observed.via }}</span>
+      <span class="font-mono"><ProxyLink :tag="family.observed.via" /></span>
       <span
         v-if="family.observed.rule"
         class="ml-2 font-mono text-[10px] text-gray-400 break-all"

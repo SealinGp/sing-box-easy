@@ -35,6 +35,8 @@ export default {
     },
   },
 
+  openFocused: '在代理页查看「{name}」',
+  configuredOnly: '已配置出站 · {type} · 未列入当前运行的代理组',
   focusUnavailable: '当前运行的代理分组中没有「{name}」。',
   viewOutbounds: '查看出站配置',
   quality: {

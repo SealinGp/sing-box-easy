@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import ProxyLink from '../../../shared/ui/ProxyLink.vue'
 import { computed } from 'vue'
 import { CheckCircleIcon, MinusCircleIcon, XCircleIcon } from '@heroicons/vue/24/outline'
-import TooltipTarget from '../../../shared/ui/TooltipTarget.vue'
 import { displayName } from '../../../shared/outboundName'
 import type { ProbeNodeResult } from '../subprobe'
 
@@ -39,14 +39,12 @@ const sorted = computed(() =>
         class="h-4 w-4 text-red-500"
         aria-hidden="true"
       />
-      <TooltipTarget
-        as="span"
-        tabindex="0"
+      <ProxyLink
         class="min-w-0 truncate text-text-primary"
-        :text="node.tag"
+        :tag="node.tag"
       >
         {{ displayName(node.tag) }}
-      </TooltipTarget>
+      </ProxyLink>
       <span
         v-if="!node.error && !node.skipped"
         class="font-mono tabular-nums text-text-secondary"

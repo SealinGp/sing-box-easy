@@ -1,5 +1,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import { useFocusTarget } from '../../../shared/ui/useFocusTarget'
+import { useWorkspaceActive } from '../../../shared/ui/workspaceContext'
+import { locateProxy } from './proxyGroups'
 import type { RuntimeProxies } from '../model'
 
 /**
@@ -23,38 +25,28 @@ const readOpen = (): Set<string> | null => {
   }
 }
 
-export function useProxyGroupExpansion(view: Readonly<Ref<RuntimeProxies | null>>) {
+export function useProxyGroupExpansion(
+  view: Readonly<Ref<RuntimeProxies | null>>,
+  scope: () => HTMLElement | null,
+) {
   const openSet = ref<Set<string> | null>(readOpen())
 
   // A link from a connection's exit chain lands on one card (`?focus=`). That
   // card opens regardless of what was remembered: arriving at a collapsed strip
   // of latency blocks would answer "which group?" and nothing else.
-  const { focus, isFocused } = useFocusTarget(() => (view.value?.groups.length ?? 0) > 0)
-  const focusIsGroup = computed(
-    () => view.value?.groups.some((group) => isFocused(group.name)) ?? false,
-  )
-  const focusedMemberGroups = computed(
-    () =>
-      new Set(
-        (view.value?.groups ?? [])
-          .filter(
-            (group) =>
-              !focusIsGroup.value && group.members.some((member) => isFocused(member.name)),
-          )
-          .map((group) => group.name),
-      ),
-  )
-  const focusUnavailable = computed(
-    () =>
-      focus.value &&
-      view.value &&
-      !view.value.groups.some((group) => isFocused(group.name)) &&
-      !focusedMemberGroups.value.size,
+  const { focus, isFocused } = useFocusTarget(() => view.value !== null, scope)
+  const target = computed(() => locateProxy(view.value?.groups ?? [], focus.value))
+  const focusIsGroup = computed(() => target.value.group)
+  const focusUnavailable = computed(() =>
+    Boolean(focus.value && view.value && !focusIsGroup.value && !target.value.parents.size),
   )
 
+  const revealFocus = ref(true)
+  watch([focus, useWorkspaceActive()], () => {
+    revealFocus.value = true
+  })
   const isOpen = (name: string, switchable: boolean) =>
-    isFocused(name) ||
-    focusedMemberGroups.value.has(name) ||
+    (revealFocus.value && (isFocused(name) || target.value.parents.has(name))) ||
     (openSet.value ? openSet.value.has(name) : switchable)
 
   const currentOpen = (): Set<string> =>
@@ -77,6 +69,7 @@ export function useProxyGroupExpansion(view: Readonly<Ref<RuntimeProxies | null>
     const next = currentOpen()
     if (next.has(name)) next.delete(name)
     else next.add(name)
+    revealFocus.value = false
     openSet.value = next
   }
 
@@ -95,6 +88,7 @@ export function useProxyGroupExpansion(view: Readonly<Ref<RuntimeProxies | null>
     openSet.value = allOpen.value
       ? new Set()
       : new Set((view.value?.groups ?? []).map((group) => group.name))
+    revealFocus.value = false
     await nextTick()
     bulkFrame = requestAnimationFrame(() => {
       bulkFrame = requestAnimationFrame(() => {

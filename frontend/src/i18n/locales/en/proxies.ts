@@ -35,6 +35,8 @@ export default {
     },
   },
 
+  openFocused: 'View {name} on the Proxies page',
+  configuredOnly: 'Configured outbound · {type} · outside the running proxy groups',
   focusUnavailable: '“{name}” is not listed in any running proxy group.',
   viewOutbounds: 'View outbound configuration',
   quality: {

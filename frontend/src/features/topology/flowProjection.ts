@@ -9,6 +9,7 @@ export interface MapNode extends MapItem {
   y: number
   kind: 'hub' | 'branch' | 'leaf'
   outboundGroup?: string
+  proxyTag?: string
   hint: string
 }
 export const colors = {
@@ -86,7 +87,17 @@ export function projectFlows(
     hint = '',
     outboundGroup?: string,
   ) {
-    const n = { key, name, ids: items.map((r) => r.id), color, x, y, kind, hint, outboundGroup }
+    const n: MapNode = {
+      key,
+      name,
+      ids: items.map((r) => r.id),
+      color,
+      x,
+      y,
+      kind,
+      hint,
+      outboundGroup,
+    }
     nodes.push(n)
     return n
   }
@@ -164,6 +175,7 @@ export function projectFlows(
       t('routeFlow.map.rules', { n: new Set(items.map((r) => r.path[1])).size }),
       tag,
     )
+    if (tag) b.proxyTag = tag
     connect(gateway, b, items, color)
     leaves.forEach(([label, members], j) => {
       const node = add(
@@ -179,6 +191,7 @@ export function projectFlows(
           ? members[0]!.path[2]
           : undefined,
       )
+      if (members.every((row) => row.path[3] === label)) node.proxyTag = label
       connect(b, node, members, color)
     })
   })

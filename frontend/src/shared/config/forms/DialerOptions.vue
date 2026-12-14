@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProxyLink from '../../ui/ProxyLink.vue'
 import { useConfigCatalog } from '../catalog'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -165,6 +166,13 @@ const fallbackDelay = computed({
         >
           <p class="text-sm text-gray-500 dark:text-gray-400">{{ $t('dialer.detour.none') }}</p>
         </div>
+        <ProxyLink
+          v-if="detour"
+          :tag="detour"
+          class="text-xs"
+        >
+          {{ $t('proxies.openFocused', { name: detour }) }}
+        </ProxyLink>
         <p class="mt-1 text-xs text-gray-500">{{ $t('dialer.detour.help') }}</p>
       </div>
 

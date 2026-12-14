@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useWorkspaceActive } from '../../shared/ui/workspaceContext'
 import TooltipTarget from '../../shared/ui/TooltipTarget.vue'
 import ProxyAutoSelection from './internal/ProxyAutoSelection.vue'
 import ProxyMemberCard from './internal/ProxyMemberCard.vue'
@@ -20,7 +21,7 @@ import { useProxyContext } from './context'
  * frame, and animating `height` needs a measured pixel value that is wrong the
  * moment the grid reflows to another column count.
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   AdjustmentsHorizontalIcon,
@@ -85,6 +86,11 @@ const groupTier = computed(() => latencyTier(props.group.delay))
  */
 const searching = ref(false)
 const query = ref('')
+const active = useWorkspaceActive()
+watch([() => props.focusedNode, active], ([name, visible]) => {
+  if (visible && name && props.group.members.some((member) => member.name === name))
+    query.value = ''
+})
 const memberGrid = ref<HTMLElement>()
 const searchInput = ref<HTMLInputElement | null>(null)
 

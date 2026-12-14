@@ -164,6 +164,7 @@ func (h *Service) predictor(options *option.Options, sets *ruleset.Loader) duals
 			return nil, err
 		}
 		return &dualstack.Prediction{
+			Action:       result.Action,
 			Outbound:     result.Outbound,
 			Source:       result.OutboundSource,
 			MatchedIndex: result.MatchedIndex,

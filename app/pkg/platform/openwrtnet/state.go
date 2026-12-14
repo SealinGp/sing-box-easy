@@ -21,6 +21,10 @@ type state struct {
 	// is meaningful: it means no upstream was configured and Revert should
 	// clear the option rather than write one.
 	PriorServers []string `json:"prior_servers,omitempty"`
+	// nil option values were absent before takeover.
+	PriorDNSOptions map[string]*string `json:"prior_dns_options,omitempty"`
+	// A previous apply may have committed UCI without restarting dnsmasq.
+	DNSPending bool `json:"dns_pending,omitempty"`
 	// RebindDomains are the rebind-protection exemptions this package added.
 	// Recording the names we wrote — rather than re-deriving them from the
 	// config at revert time — is what keeps a later config edit from stranding
@@ -54,7 +58,19 @@ func (m *Manager) saveState(st state) error {
 	if err := os.MkdirAll(filepath.Dir(m.statePath), 0o755); err != nil {
 		return fmt.Errorf("failed to create the network state directory: %w", err)
 	}
-	if err := os.WriteFile(m.statePath, data, 0o644); err != nil {
+	tmp, err := os.CreateTemp(filepath.Dir(m.statePath), ".openwrt-net-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp.Name(), m.statePath); err != nil {
 		return fmt.Errorf("failed to write the network state file: %w", err)
 	}
 	return nil

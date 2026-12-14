@@ -31,7 +31,7 @@ const SHARED: Partial<Record<AnyInboundFieldKey, FieldCuration>> = {
   tls: { tier: 'advanced', order: 40, control: 'json' },
 
   network: { tier: 'advanced', order: 50, control: 'select', options: ['tcp', 'udp'] },
-  detour: { tier: 'advanced', order: 60, control: 'outbound' },
+  detour: { tier: 'advanced', order: 60, control: 'inbound' },
 
   transport: { tier: 'advanced', order: 210, control: 'json' },
   multiplex: { tier: 'advanced', order: 220, control: 'json' },

@@ -1,5 +1,5 @@
-import { apiService } from '../../shared/runtime/http'
-import type { BasicResponse } from '../../shared/runtime/envelope'
+import { apiService } from '../runtime/http'
+import type { BasicResponse } from '../runtime/envelope'
 export interface RuleSource {
   version: number
   rules: Record<string, unknown>[]

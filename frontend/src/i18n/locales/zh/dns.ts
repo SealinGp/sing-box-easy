@@ -1,5 +1,19 @@
 // DNS 页面（DNS.vue、DNSServers.vue、DNSRules.vue、DNSSettings.vue）。
 export default {
+  verify: {
+    ipv6TTL: '核心未返回 IPv6，dnsmasq 仍返回 IPv6 地址，最短剩余 TTL 为 {ttl} 秒。',
+    action: '验证解析',
+    heading: '验证解析 · 规则 {n}',
+    domain: '域名',
+    core: 'sing-box 核心',
+    lan: '路由器 DNS（dnsmasq）',
+    different: '应答不同',
+    empty: '无记录',
+    manual: '规则集候选域名读取失败，可以手动输入。',
+    flushCore: '清空核心 DNS 缓存',
+    flushLan: '清空 dnsmasq 缓存',
+    flushed: '缓存已清空。',
+  },
   title: 'DNS 配置',
   tabs: {
     servers: 'DNS 服务器',

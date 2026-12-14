@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProxyLink from '../../shared/ui/ProxyLink.vue'
 import { configSnapshot } from '../../shared/config/configSnapshot'
 import FieldHelp from '../../shared/ui/FieldHelp.vue'
 import Reveal from '../../shared/ui/Reveal.vue'
@@ -294,6 +295,13 @@ onMounted(() => {
                 v-model="settings.external_ui_download_detour"
                 placeholder="proxy"
               />
+              <ProxyLink
+                v-if="settings.external_ui_download_detour"
+                :tag="settings.external_ui_download_detour"
+                class="text-xs"
+              >
+                {{ $t('proxies.openFocused', { name: settings.external_ui_download_detour }) }}
+              </ProxyLink>
             </div>
 
             <!-- Secret -->

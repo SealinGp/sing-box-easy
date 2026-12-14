@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProxyLink from '../../../shared/ui/ProxyLink.vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowRightIcon, ServerStackIcon } from '@heroicons/vue/24/outline'
 import Card from '../../../shared/ui/Card.vue'
@@ -84,7 +85,12 @@ const conditionLabel = (kind: string) =>
                 <ArrowRightIcon class="h-3.5 w-3.5" />
                 {{ t('lab.outbound') }}
               </dt>
-              <dd class="min-w-0 break-words font-medium">{{ p.outbound }}</dd>
+              <dd class="min-w-0 break-words font-medium">
+                <ProxyLink
+                  v-if="p.outbound"
+                  :tag="p.outbound"
+                />
+              </dd>
             </div>
             <div class="flex min-w-0 items-start gap-2">
               <dt class="flex shrink-0 items-center gap-1 text-text-secondary">

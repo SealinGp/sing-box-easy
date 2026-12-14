@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProxyLink from '../../shared/ui/ProxyLink.vue'
 import { useId } from 'vue'
 import LocalRuleFileEditor from './rulesets/LocalRuleFileEditor.vue'
 import FieldHelp from '../../shared/ui/FieldHelp.vue'
@@ -192,6 +193,13 @@ const {
               :placeholder="$t('route.ruleSets.form.detourDefault')"
               class="w-full"
             />
+            <ProxyLink
+              v-if="currentRuleSetDownloadDetour"
+              :tag="currentRuleSetDownloadDetour"
+              class="text-xs"
+            >
+              {{ $t('proxies.openFocused', { name: currentRuleSetDownloadDetour }) }}
+            </ProxyLink>
             <p
               v-if="detourWarning"
               class="mt-1.5 text-xs text-amber-600 dark:text-amber-400 leading-relaxed"

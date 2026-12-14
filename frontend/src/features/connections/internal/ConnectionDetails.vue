@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProxyLink from '../../../shared/ui/ProxyLink.vue'
 /**
  * One connection in full — everything its row had to truncate.
  *
@@ -98,6 +99,12 @@ const emptyRuleSets = new Set<string>()
                 v-if="!readOnly && context?.isGroup(hop)"
                 :name="hop"
               />
+              <ProxyLink
+                v-else-if="!readOnly"
+                :tag="hop"
+              >
+                {{ displayName(hop) }}
+              </ProxyLink>
               <span
                 v-else
                 :title="hop"

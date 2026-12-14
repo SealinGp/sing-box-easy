@@ -1,4 +1,5 @@
 import { computed, nextTick, onBeforeUnmount, watch } from 'vue'
+import { useWorkspaceActive } from './workspaceContext'
 import { useRoute } from 'vue-router'
 import { focusFromQuery } from '../focusTarget'
 
@@ -21,7 +22,8 @@ import { focusFromQuery } from '../focusTarget'
 const SCROLL_ATTEMPTS = 30
 const SCROLL_RETRY_MS = 100
 
-export function useFocusTarget(ready: () => boolean) {
+export function useFocusTarget(ready: () => boolean, scope?: () => HTMLElement | null) {
+  const active = useWorkspaceActive()
   const route = useRoute()
   const focus = computed(() => focusFromQuery(route.query.focus))
 
@@ -45,7 +47,9 @@ export function useFocusTarget(ready: () => boolean) {
   }
   const scrollWhenRendered = (attempt = 0) => {
     stop()
-    const target = document.querySelector('.focus-target')
+    if (!active.value) return
+    const root = scope ? scope() : document
+    const target = root?.querySelector('.focus-target:not([inert] *)')
     if (target) {
       target.scrollIntoView({ block: 'center' })
       return
@@ -56,10 +60,10 @@ export function useFocusTarget(ready: () => boolean) {
   }
 
   watch(
-    [focus, ready],
-    async ([name, isReady]) => {
+    [focus, ready, active],
+    async ([name, isReady, isActive]) => {
       stop()
-      if (!name || !isReady) return
+      if (!name || !isReady || !isActive) return
       await nextTick()
       scrollWhenRendered()
     },

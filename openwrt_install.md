@@ -149,7 +149,7 @@ logread | grep 'sing-box-easy\[' | tail -5
 | 动作 | 原因 |
 | --- | --- |
 | 为 TUN 网卡创建防火墙区域 `sing-box-easy`（`input/output/forward` 均为 `ACCEPT`，并加上 `lan → sing-box-easy` 转发） | TUN 网卡不属于任何 zone 时，fw4 的 `input` 链会落到 `handle_reject`，把从隧道回来的每个包都用 TCP reset 打掉——路由完全正确，连接却瞬间失败 |
-| 把 dnsmasq 的上游指向 sing-box 的 DNS 入站 | 否则局域网仍然走原来的上游，sing-box 的 DNS 规则一条都不生效 |
+| 把 dnsmasq 的上游指向 sing-box 的 DNS 入站，设置 `noresolv=1` 和 `cachesize=0` | 上游查询与缓存由 sing-box 处理，dnsmasq 继续提供 DHCP 和本地域名解析。若 dnsmasq 启用 DNSSEC 验证，则保留其所需的缓存。 |
 | 把 `hosts` 类型 DNS 服务器里指向内网地址的域名，加进 dnsmasq 的 `rebind_domain` 白名单 | dnsmasq 的 DNS 重绑定保护会把**上游返回的一切内网地址丢掉**。上一行生效之后，sing-box 就成了「上游」，于是 `hosts` 里写的内网映射全部被吃掉：客户端拿到的是 `NOERROR` + 零条记录，看起来像 sing-box 规则写错了，其实 sing-box 解析得完全正确，是答案在出门时被扔了 |
 
 几个细节：
@@ -158,7 +158,7 @@ logread | grep 'sing-box-easy\[' | tail -5
 - **白名单尽量小**：只放行 `hosts` 里**确实指向内网地址**（RFC1918 / ULA / 回环）的域名；指向公网 IP 的条目不受重绑定保护影响，不会被加进去。`rebind_protection` 本来就关着的话，一条都不写。
 - **不碰你手工加的白名单**：已经在 `rebind_domain` 里的域名会被跳过、也不会被记成「我们加的」，因此停止时不会被删掉。
 - **`masq` 保持关闭**。sing-box 是从 tun 文件描述符读包、再自己发起出站连接，因此对 tun0 做 NAT 只会把源地址改写成 tun 网段地址，**丢掉真实客户端 IP**，让基于源地址的路由规则失效。很多教程会让你设 `masq=1`，在这个架构下是错的。
-- **停止时还原**：原来的 dnsmasq 上游会被记录下来并原样写回；若原本就没有配置上游，则删除该选项让它回落到 `resolv.conf`。这样「停掉代理」不会顺带把整个局域网的 DNS 也停掉。
+- **停止时还原**：原来的 dnsmasq 上游、`noresolv` 和缓存大小会被记录下来并原样还原；若原本就没有配置上游，则删除该选项让它回落到 `resolv.conf`。这样「停掉代理」不会顺带把整个局域网的 DNS 也停掉。
 - 记录文件为 `/etc/sing-box/.openwrt-net-state.json`，面板自身重启不影响还原。
 - 只会删除自己创建的、名为 `sing-box-easy` 的 zone，不会碰你手工建的规则。
 

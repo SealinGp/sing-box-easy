@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProxyLink from '../../../shared/ui/ProxyLink.vue'
 import ListSearch from '../../../shared/ui/ListSearch.vue'
 import { useListSearch } from '../../../shared/ui/useListSearch'
 import { computed, ref, watch } from 'vue'
@@ -104,7 +105,13 @@ const columns = computed(() => [
         </button>
         <template v-else>{{ ruleSet.path || ruleSet.url || '—' }}</template>
       </td>
-      <td>{{ ruleSet.download_detour || '—' }}</td>
+      <td>
+        <ProxyLink
+          v-if="ruleSet.download_detour"
+          :tag="ruleSet.download_detour"
+        />
+        <template v-else>—</template>
+      </td>
       <td>{{ ruleSet.update_interval || '—' }}</td>
       <td class="col-actions">
         <div

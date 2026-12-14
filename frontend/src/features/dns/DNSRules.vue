@@ -7,7 +7,7 @@ import { useListSearch } from '../../shared/ui/useListSearch'
 import IconButton from '../../shared/ui/IconButton.vue'
 import Button from '../../shared/ui/Button.vue'
 import Card from '../../shared/ui/Card.vue'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, onMounted } from 'vue'
 import { useDragReorder } from '../../shared/ui/useDragReorder'
 import RuleListHeader from '../../shared/config/rules/RuleListHeader.vue'
 import List from '../../shared/ui/List.vue'
@@ -22,7 +22,21 @@ import DNSParallelGroupDialog from './internal/DNSParallelGroupDialog.vue'
 import { PlusIcon, ArrowsUpDownIcon, BoltIcon } from '@heroicons/vue/24/outline'
 import { useDNSRules } from './internal/useDNSRules'
 
-const props = defineProps<{ ownership: RuleOwnership; policyBlock: Component }>()
+import DNSVerifyDialog from './internal/DNSVerifyDialog.vue'
+import { MagnifyingGlassIcon } from '@heroicons/vue/24/outline'
+const verification = ref<RuleRow | null>(null)
+const admin = ref(false)
+onMounted(() =>
+  props
+    .canManage()
+    .then((value) => (admin.value = value))
+    .catch(() => {}),
+)
+const props = defineProps<{
+  canManage: () => Promise<boolean>
+  ownership: RuleOwnership
+  policyBlock: Component
+}>()
 const {
   loading,
   dnsRules,
@@ -173,7 +187,7 @@ const { query, results } = useListSearch(
       </p>
       <div
         v-if="ownersReady"
-        class="rule-list-region"
+        class="rule-list-region [--rule-actions-width:6.5rem]"
       >
         <ListSearch
           v-if="!reorder.enabled.value"
@@ -208,6 +222,17 @@ const { query, results } = useListSearch(
               :rules="dnsRules"
               @adopted="refreshOwners"
             >
+              <template #extra-actions>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  :title="t('dns.verify.action')"
+                  :aria-label="t('dns.verify.action')"
+                  @click="verification = row"
+                >
+                  <MagnifyingGlassIcon class="h-4 w-4" />
+                </Button>
+              </template>
               <template #native>
                 <DNSRuleItem
                   v-for="i in row.end - row.index"
@@ -233,12 +258,31 @@ const { query, results } = useListSearch(
               :orphan="orphanRespondIndices.has(row.index)"
               @edit="openEditRuleModal(row.index, dnsRules[row.index]!)"
               @delete="openDeleteConfirm(row.index)"
-            />
+            >
+              <template #extra-actions>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  :title="t('dns.verify.action')"
+                  :aria-label="t('dns.verify.action')"
+                  @click="verification = row"
+                >
+                  <MagnifyingGlassIcon class="h-4 w-4" />
+                </Button>
+              </template>
+            </DNSRuleItem>
           </template>
         </List>
       </div>
     </Card>
 
+    <DNSVerifyDialog
+      v-if="verification"
+      :rules="dnsRules.slice(verification.index, verification.end)"
+      :position="verification.index + 1"
+      :admin="admin"
+      @close="verification = null"
+    />
     <!-- Add/Edit DNS Rule Modal -->
     <ContextPanel
       :visible="showRuleModal"

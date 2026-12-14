@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProxyLink from '../../shared/ui/ProxyLink.vue'
 import { earlierDNSRules } from './policyDnsOrder'
 import { ref, computed } from 'vue'
 import RoutingConditionNode from '../../shared/config/rules/RoutingConditionNode.vue'
@@ -50,7 +51,13 @@ const serialized = (value: unknown) => JSON.stringify(value, null, 2)
         v-for="rule in plan.command.policy.route_members"
         :key="String(rule.outbound)"
       >
-        <strong>{{ t('lab.outbound') }} → {{ rule.outbound }}</strong>
+        <strong>
+          {{ t('lab.outbound') }} →
+          <ProxyLink
+            v-if="typeof rule.outbound === 'string' && rule.outbound"
+            :tag="rule.outbound"
+          />
+        </strong>
         <RoutingConditionNode
           :node="routeConditionTree(rule)"
           label-prefix="route.rules.fields"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProxyLink from '../../shared/ui/ProxyLink.vue'
 import PageTransition from '../../shared/ui/PageTransition.vue'
 import IconButton from '../../shared/ui/IconButton.vue'
 import PopConfirm from '../../shared/ui/PopConfirm.vue'
@@ -163,7 +164,9 @@ const {
               >
                 <div class="min-w-0 space-y-1">
                   <div class="flex items-center gap-2 flex-wrap">
-                    <span class="font-bold text-sm text-text-primary truncate">{{ f.name }}</span>
+                    <span class="font-bold text-sm text-text-primary truncate">
+                      <ProxyLink :tag="f.name" />
+                    </span>
                     <span
                       class="px-2 py-0.5 rounded-pill text-[10px] font-bold uppercase tracking-wider bg-primary-100 dark:bg-primary-950/40 text-primary-700 dark:text-primary-400"
                     >
@@ -254,7 +257,9 @@ const {
               >
                 <div class="min-w-0 space-y-1">
                   <div class="flex items-center gap-2">
-                    <span class="font-bold text-sm text-text-primary truncate">{{ g.name }}</span>
+                    <span class="font-bold text-sm text-text-primary truncate">
+                      <ProxyLink :tag="g.name" />
+                    </span>
                     <span class="text-xs text-gray-400 font-mono">P{{ g.priority }}</span>
                   </div>
                   <div class="flex flex-wrap gap-1">
@@ -263,7 +268,7 @@ const {
                       :key="fid"
                       class="px-2 py-0.5 rounded-surface text-[11px] bg-bg-tertiary border border-border text-text-secondary font-medium"
                     >
-                      {{ filterName(fid) }}
+                      <ProxyLink :tag="filterName(fid)" />
                     </span>
                     <span
                       v-for="tag in g.extra_tags ?? []"
@@ -271,7 +276,7 @@ const {
                       class="px-2 py-0.5 rounded-surface text-[11px] bg-emerald-50/60 dark:bg-emerald-950/10 border border-emerald-200/50 dark:border-emerald-900/30 text-emerald-700 dark:text-emerald-400 font-medium"
                       :title="t('nodeRules.groupTagBadgeTitle')"
                     >
-                      {{ tag }}
+                      <ProxyLink :tag="tag" />
                     </span>
                     <span
                       v-if="!g.filter_ids.length && !(g.extra_tags ?? []).length"
@@ -380,7 +385,7 @@ const {
                 <span
                   class="font-bold text-sm text-text-primary truncate flex items-center gap-1.5 min-w-0"
                 >
-                  <span class="truncate">{{ pf.name }}</span>
+                  <span class="truncate"><ProxyLink :tag="pf.name" /></span>
                   <span
                     v-if="pf.is_fallback"
                     class="px-2 py-0.5 rounded-pill text-[9px] font-bold bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 shrink-0"
@@ -409,7 +414,7 @@ const {
                   class="text-gray-600 dark:text-gray-350 truncate hover:text-gray-900 dark:hover:text-white py-0.5"
                   :title="tag"
                 >
-                  {{ tag }}
+                  <ProxyLink :tag="tag" />
                 </div>
               </div>
             </div>
@@ -447,7 +452,7 @@ const {
                   class="text-gray-600 dark:text-gray-350 truncate py-0.5 hover:text-gray-900 dark:hover:text-white"
                   :title="tag"
                 >
-                  {{ tag }}
+                  <ProxyLink :tag="tag" />
                 </div>
               </div>
             </div>

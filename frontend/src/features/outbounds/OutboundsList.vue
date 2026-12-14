@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProxyLink from '../../shared/ui/ProxyLink.vue'
 import ListSearch from '../../shared/ui/ListSearch.vue'
 import { useListSearch } from '../../shared/ui/useListSearch'
 import { computed, ref, watch } from 'vue'
@@ -198,7 +199,7 @@ watch(showModal, () => {
               class="block truncate"
               :title="outbound.tag"
             >
-              {{ nodeLabel(outbound.tag) || i }}
+              <ProxyLink :tag="outbound.tag">{{ nodeLabel(outbound.tag) || i }}</ProxyLink>
             </span>
           </td>
           <td data-cell-tooltip="false">

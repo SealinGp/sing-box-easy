@@ -116,7 +116,15 @@ func ControllerURL(controller string) (string, error) {
 // else is reported with its code. sing-box's error bodies are one-line JSON
 // and add nothing a status code does not.
 func (c *Client) Get(ctx context.Context, path string, into any) error {
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+path, nil)
+	return c.request(ctx, http.MethodGet, path, http.StatusOK, into)
+}
+
+func (c *Client) FlushDNSCache(ctx context.Context) error {
+	return c.request(ctx, http.MethodPost, "/cache/dns/flush", http.StatusNoContent, nil)
+}
+
+func (c *Client) request(ctx context.Context, method, path string, want int, into any) error {
+	request, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, nil)
 	if err != nil {
 		return fmt.Errorf("failed to build clash api request: %w", err)
 	}
@@ -131,7 +139,7 @@ func (c *Client) Get(ctx context.Context, path string, into any) error {
 	defer response.Body.Close()
 
 	switch response.StatusCode {
-	case http.StatusOK:
+	case want:
 	case http.StatusUnauthorized:
 		return ErrUnauthorized
 	default:

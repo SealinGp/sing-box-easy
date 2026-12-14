@@ -44,6 +44,7 @@ declare module 'vue' {
     PopConfirm: typeof import('./src/shared/ui/PopConfirm.vue')['default']
     Popover: typeof import('./src/shared/ui/volt/Popover.vue')['default']
     ProbeTrendChart: typeof import('./src/shared/ui/probe/ProbeTrendChart.vue')['default']
+    ProxyLink: typeof import('./src/shared/ui/ProxyLink.vue')['default']
     QualityPanelShell: typeof import('./src/shared/ui/QualityPanelShell.vue')['default']
     Reveal: typeof import('./src/shared/ui/Reveal.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']

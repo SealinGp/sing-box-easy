@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProxyLink from '../../shared/ui/ProxyLink.vue'
 import StatusIndicator from '../../shared/ui/StatusIndicator.vue'
 /**
  * DNS route inspector: resolve a domain the way sing-box does, and explain
@@ -430,7 +431,13 @@ const logStatusMessage = computed(() => {
                 v-if="server.skip_reason"
                 class="text-xs italic"
               >
-                {{ skipLabel(server) }}
+                <ProxyLink
+                  v-if="server.skip_reason === 'detour' && server.skip_detail"
+                  :tag="server.skip_detail"
+                >
+                  {{ skipLabel(server) }}
+                </ProxyLink>
+                <template v-else>{{ skipLabel(server) }}</template>
               </span>
               <span
                 v-else-if="server.error"

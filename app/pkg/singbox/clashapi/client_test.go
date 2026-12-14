@@ -144,3 +144,15 @@ func TestConnectionsDecodesSingBoxShape(t *testing.T) {
 		t.Error("start did not decode")
 	}
 }
+
+func TestFlushDNSCacheUsesAuthenticatedCoreEndpoint(t *testing.T) {
+	client := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "POST" || r.URL.Path != "/cache/dns/flush" || r.Header.Get("Authorization") != "Bearer s3cret" {
+			t.Errorf("wrong flush request: %s %s", r.Method, r.URL)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	if err := client.FlushDNSCache(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+}

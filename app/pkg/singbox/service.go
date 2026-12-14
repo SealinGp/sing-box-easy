@@ -2,6 +2,7 @@ package singbox
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"runtime"
@@ -145,21 +146,22 @@ func (c *Controller) Start() error {
 	// TCP reset. Applying afterwards would leave a window — potentially
 	// permanent, if the apply then failed — where the proxy is running and
 	// every connection through it dies instantly.
-	if err := c.applyHostNetwork(); err != nil {
-		return err
-	}
+	return c.applyAndRun(c.backend.Start)
+}
 
-	if err := c.backend.Start(); err != nil {
-		// Do not leave the host pointing at a proxy that failed to come up:
-		// dnsmasq would be forwarding to a closed port, taking LAN DNS down
-		// with it.
-		if revertErr := c.hostNet.Revert(); revertErr != nil {
-			logger.Error("failed to roll back the host network integration after a failed start",
-				zap.Error(revertErr))
-		}
-		return err
+// If a failed lifecycle operation leaves the core down, restore LAN DNS before returning.
+// When the previous instance is still running it can still serve its clients.
+func (c *Controller) applyAndRun(run func() error) error {
+	err := c.applyHostNetwork()
+	if err == nil {
+		err = run()
 	}
-	return nil
+	if err != nil && c.systemType == sysinfo.SystemOpenWRT {
+		if running, statusErr := c.Status(); statusErr == nil && !running {
+			return errors.Join(err, c.hostNet.Revert())
+		}
+	}
+	return err
 }
 
 // applyHostNetwork derives what the current config needs from the host and
@@ -167,13 +169,13 @@ func (c *Controller) Start() error {
 // backend can still start is better than refusing to start over an integration
 // step, so the error is logged and the start proceeds.
 func (c *Controller) applyHostNetwork() error {
-	cfg, err := c.configManager.GetRuntimeConfig()
+	document, err := c.configManager.GetConfigDocument()
 	if err != nil {
 		logger.Warn("could not read the config for host network integration; skipping",
 			zap.Error(err))
 		return nil
 	}
-	return c.hostNet.Apply(openwrtnet.DerivePlan(cfg))
+	return c.hostNet.Apply(openwrtnet.DeriveDocumentPlan(document.Raw))
 }
 
 // Stop stops the sing-box service. Stopping an already-stopped service is not
@@ -206,10 +208,7 @@ func (c *Controller) Restart() error {
 	}
 	// Re-apply first: a restart usually follows a config edit, which may have
 	// renamed the tun device or moved the DNS port.
-	if err := c.applyHostNetwork(); err != nil {
-		return err
-	}
-	return c.backend.Restart()
+	return c.applyAndRun(c.backend.Restart)
 }
 
 // Reload validates the config and applies it without a full restart when the
@@ -220,6 +219,9 @@ func (c *Controller) Reload() error {
 	defer c.lifecycleMu.Unlock()
 	if err := c.validateConfig(); err != nil {
 		return err
+	}
+	if c.systemType == sysinfo.SystemOpenWRT {
+		return c.applyAndRun(c.backend.Reload)
 	}
 	return c.backend.Reload()
 }

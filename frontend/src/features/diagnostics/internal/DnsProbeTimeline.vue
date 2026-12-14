@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProxyLink from '../../../shared/ui/ProxyLink.vue'
 /**
  * The life of one DNS lookup, as a timeline.
  *
@@ -48,6 +49,7 @@ interface Step {
    */
   source?: string
   /** Primary value, rendered monospace. */
+  detour?: string
   detail?: string
   /** Secondary explanation. */
   note?: string
@@ -169,7 +171,6 @@ const steps = computed<Step[]>(() => {
         : 'dns.strategy'
     const notes = [
       server.found ? '' : t('dnsTimeline.serverMissing'),
-      server.detour ? t('dnsTimeline.viaDetour', { detour: server.detour }) : '',
       attribution.strategy ? `${strategyKey} = ${attribution.strategy}` : '',
     ].filter(Boolean)
     list.push({
@@ -179,6 +180,7 @@ const steps = computed<Step[]>(() => {
       title: t('dnsTimeline.sentToServer'),
       source: `dns.servers[${server.tag}]`,
       detail: target,
+      detour: server.detour,
       note: notes.join(' · ') || undefined,
     })
   }
@@ -287,6 +289,14 @@ const markerClass = (confidence: Confidence) => {
         {{ item.detail }}
       </p>
 
+      <i18n-t
+        v-if="item.detour"
+        keypath="dnsTimeline.viaDetour"
+        tag="p"
+        class="text-xs text-text-secondary"
+      >
+        <template #detour><ProxyLink :tag="item.detour" /></template>
+      </i18n-t>
       <ul
         v-if="item.records?.length"
         class="mt-1 space-y-0.5"

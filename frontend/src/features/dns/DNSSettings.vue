@@ -16,6 +16,9 @@ import { useDNSStore } from './store'
 import { storeToRefs } from 'pinia'
 import { dnsServerOptionLabel } from '../../shared/config/dnsServerLabel'
 
+import DNSCacheAction from './internal/DNSCacheAction.vue'
+const props = defineProps<{ canManage: () => Promise<boolean> }>()
+const admin = ref(false)
 const toast = useToast()
 const { t } = useI18n()
 const dnsStore = useDNSStore()
@@ -115,6 +118,10 @@ watch([settings], clearSaveFeedback, { deep: true })
 
 // Load data on mount
 onMounted(() => {
+  props
+    .canManage()
+    .then((value) => (admin.value = value))
+    .catch(() => {})
   fetchDNSConfig()
   dnsStore.fetchDNSServers() // Fetch shared DNS servers
 })
@@ -284,6 +291,11 @@ onMounted(() => {
           </Button>
         </div>
       </fieldset>
+      <DNSCacheAction
+        v-if="admin"
+        target="core"
+        class="mt-3"
+      />
     </Card>
   </div>
 </template>

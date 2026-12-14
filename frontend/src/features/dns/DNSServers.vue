@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ProxyLink from '../../shared/ui/ProxyLink.vue'
 import ModulePresets from '../../shared/config/forms/ModulePresets.vue'
 import IconButton from '../../shared/ui/IconButton.vue'
 
@@ -333,13 +334,11 @@ onMounted(() => {
               <!-- Whether this resolver's queries go through a proxy is the
                  difference between working and censored foreign DNS, so it
                  belongs in the table rather than only in the modal. -->
-              <div
-                v-if="(server as any).detour"
-                class="text-gray-900 dark:text-gray-100 truncate max-w-[12rem]"
-                :title="(server as any).detour"
-              >
-                {{ (server as any).detour }}
-              </div>
+              <ProxyLink
+                v-if="'detour' in server && server.detour"
+                class="block truncate max-w-[12rem]"
+                :tag="server.detour"
+              />
               <div
                 v-else
                 class="text-gray-400 dark:text-gray-500"
