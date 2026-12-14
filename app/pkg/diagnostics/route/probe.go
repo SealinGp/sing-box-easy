@@ -152,8 +152,10 @@ type Resolver func(domain string) (netip.Addr, error)
 type Options struct {
 	// Destination is a domain or an IP address.
 	Destination string
-	Port        uint16
-	Network     string
+	// DestinationIP preserves the address from an observed connection alongside its name.
+	DestinationIP string
+	Port          uint16
+	Network       string
 	// Inbound is the tag traffic arrives on. Frequently decisive: the first
 	// rule of a typical config keys on it.
 	Inbound string
@@ -217,16 +219,27 @@ func Run(options *option.Options, opts Options) (*Result, error) {
 
 	target := ruleset.Target{Port: port, Network: network}
 
-	// A literal address is matched as-is; anything else is a name, and its
-	// address has to be resolved before ip_cidr and geoip rules mean anything.
+	if raw := strings.TrimSpace(opts.DestinationIP); raw != "" {
+		observed, err := netip.ParseAddr(raw)
+		if err != nil || observed.Zone() != "" || observed.IsUnspecified() {
+			return nil, errors.New("invalid observed destination IP")
+		}
+		target.IP = observed
+		result.IP = observed.String()
+		result.IPSource = "input"
+	}
+	// Keep domain and address matchers on the same captured target.
 	if address, err := netip.ParseAddr(destination); err == nil {
+		if target.IP.IsValid() && target.IP != address {
+			return nil, errors.New("conflicting destination addresses")
+		}
 		result.IP = address.String()
 		result.IPSource = "input"
 		target.IP = address
 	} else {
 		result.Domain = normalizeDomain(destination)
 		target.Domain = result.Domain
-		if opts.Resolve != nil {
+		if !target.IP.IsValid() && opts.Resolve != nil {
 			resolved, resolveErr := opts.Resolve(result.Domain)
 			if resolveErr != nil {
 				result.ResolveError = resolveErr.Error()

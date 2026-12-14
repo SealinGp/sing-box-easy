@@ -75,6 +75,7 @@ export interface RouteProbeResult {
 
 export interface RouteProbeRequest {
   destination: string
+  destination_ip?: string
   port?: number
   network?: string
   inbound?: string

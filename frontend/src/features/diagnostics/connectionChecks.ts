@@ -26,7 +26,8 @@ export function inputs(sample: ConnectionSample) {
   const destination = domain || sample.destination_ip || host
   const port = Number(sample.destination_port)
   const network = sample.network.toLowerCase()
-  const inbound = sample.inbound.slice(sample.inbound.indexOf('/') + 1)
+  const separator = sample.inbound.indexOf('/')
+  const inbound = separator < 0 ? '' : sample.inbound.slice(separator + 1)
   // Never substitute the simulator's default TCP/443 for missing evidence.
   const route: RouteProbeRequest | undefined =
     destination &&
@@ -36,6 +37,7 @@ export function inputs(sample: ConnectionSample) {
     port <= 65535
       ? {
           destination,
+          destination_ip: domain && sample.destination_ip ? sample.destination_ip : undefined,
           port,
           network,
           inbound: inbound || undefined,
@@ -49,6 +51,8 @@ export function inputs(sample: ConnectionSample) {
 }
 
 export function compareRoute(sample: ConnectionSample, result: RouteProbeResult) {
+  if (sample.destination_ip && (!result.ip || ipKey(result.ip) !== ipKey(sample.destination_ip)))
+    return 'uncertain'
   if (!result.exact || !result.outbound || !sample.chains[0] || result.action !== 'route')
     return 'uncertain'
   return sample.chains[0] === result.outbound ? 'sameRoute' : 'differentRoute'

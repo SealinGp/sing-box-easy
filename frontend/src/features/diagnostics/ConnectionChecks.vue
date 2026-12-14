@@ -127,6 +127,7 @@ async function run(kind: 'dns' | 'route') {
             route.port
           }}
           · {{ route.destination }}
+          <span v-if="route.ip && route.domain">· {{ route.ip }}</span>
         </p>
         <p>
           <code v-if="route.matched_index >= 0">route.rules[{{ route.matched_index }}]</code>

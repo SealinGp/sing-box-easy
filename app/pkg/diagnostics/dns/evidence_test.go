@@ -44,6 +44,8 @@ func TestUncertainEvidenceCannotOverridePrediction(t *testing.T) {
 		lines []string
 		want  LogStatus
 	}{
+		{"different ids", []string{"[10 1ms] " + query[6:], "[11 2ms] " + match[6:]}, LogStatusAmbiguous},
+		{"one missing id", []string{"[10 1ms] " + query[6:], match}, LogStatusAmbiguous},
 		{"concurrent", []string{query, "DEBUG dns: exchange other.example. IN AAAA", match}, LogStatusAmbiguous},
 		{"duplicate query", []string{query, match, query}, LogStatusAmbiguous},
 		{"two matches", []string{query, match, match}, LogStatusAmbiguous},
@@ -174,5 +176,14 @@ func TestUnknownIndexFormatsKeepRawEvidence(t *testing.T) {
 		if len(matches) != 1 || matches[0].LoggedIndex != 1 || matches[0].ConfigIndex != -1 || matches[0].Raw != line || matches[0].Verified {
 			t.Fatalf("version %q: %+v", version, matches)
 		}
+	}
+}
+
+func TestSameDNSCorrelationID(t *testing.T) {
+	q := Query{Domain: "1.example.test", Type: "A"}
+	result := Result{Domain: q.Domain, QueryType: q.Type, RunningVersion: "1.14.7", Live: &LiveResult{}, Attribution: AttributeRaw(json.RawMessage(consecutiveRules), q)}
+	result.assessLogs([]string{"DEBUG [10 1ms] dns: exchange 1.example.test. IN A", "DEBUG [10 2ms] dns: match[1] domain=1.example.test => route(static)"}, true)
+	if result.LogStatus != LogStatusCorroborated {
+		t.Fatal(result.LogStatus)
 	}
 }

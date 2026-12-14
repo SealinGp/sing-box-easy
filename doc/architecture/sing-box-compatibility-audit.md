@@ -273,6 +273,10 @@ time to interaction, peak memory, keyboard behavior and draft preservation befor
 | P1 | Central profile and read-only Compatibility view. Show upgrade impact and link log evidence. | 51 events yield one download finding with 26 locations. A valid old file stays readable and a new build invalidates the profile. |
 | P2 | Remote client editor, graph-backed migration preview, backup and guarded activation. | Cold and warm downloads, failure recovery, stale plans, selector changes and unrelated-field round trips pass on target Linux builds. The migration is idempotent. |
 | P3 | Reuse planning for subscription reconciliation, DNS, inbounds, outbounds and policies. Deliver the trace drawer. | Every affected consumer is accounted for or the action stops for review. Saved and active revisions remain distinguishable across restart and rollback. |
+| P4 | [Automated release testing](../features/release-matrix.md) | Stable boundaries run on pull requests, every reviewed patch gates releases, and new upstream tags produce a review report. |
+| P5 | [Guided migrations](../features/guided-migrations.md) | Eligible findings include field diffs, validation and separate save and activation steps. Unsafe recovery stays manual. |
+| P6 | [Connection checks](../features/dependency-review-and-tracing.md) | The trace distinguishes observed traffic, the latest exit test, live DNS and a fresh route prediction. |
+| P7 | Compatibility filters and editor navigation | Operators can filter findings, jump to the matching saved JSON revision and keep an open draft intact. |
 
 For each upstream release, run an isolated comparison of tags, schema and deprecation call sites.
 Pin executable digests and record build traits. Gate changes with supported boundary builds (.0, .4,
@@ -281,5 +285,5 @@ Test parse → edit one unrelated field → validate → save → start → prob
 Include fixtures for missing tags, circular references, unknown fields, multi-tag templates, unsupported builds,
 stale indices, partial journal writes and loss of connectivity. Use disposable Debian/systemd and OpenWrt/procd
 targets for privileged tests. Never run a customer config as a second core on a live router.
-The [current CI](../../.github/workflows/ci.yml) checks the panel itself but has no explicit released-core matrix.
+The [panel CI](../../.github/workflows/ci.yml) and [core matrix](../../.github/workflows/compatibility.yml) run separately.
 Publish per-operation results with date and build instead of inferring support from a passing Go build.

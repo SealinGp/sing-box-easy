@@ -401,3 +401,26 @@ func TestProtocolCondition(t *testing.T) {
 		t.Errorf("Action = %q, want hijack-dns", dns.Action)
 	}
 }
+
+func TestReplayObservedAddress(t *testing.T) {
+	var options option.Options
+	opts := Options{Destination: "app.test", DestinationIP: "2001:db8::2", Resolve: func(string) (netip.Addr, error) {
+		t.Fatal("issued a new DNS lookup for a captured target")
+		return netip.Addr{}, nil
+	}}
+	got, err := Run(&options, opts)
+	if err != nil || got.Domain != "app.test" || got.IP != opts.DestinationIP || got.IPSource != "input" {
+		t.Fatal(got, err)
+	}
+	for _, ip := range []string{"invalid", "fe80::1%eth0", "::", "0.0.0.0"} {
+		opts.DestinationIP = ip
+		if _, err := Run(&options, opts); err == nil {
+			t.Fatal(ip)
+		}
+	}
+	opts.DestinationIP = "192.0.2.3"
+	opts.Destination = "192.0.2.4"
+	if _, err := Run(&options, opts); err == nil {
+		t.Fatal("conflicting addresses")
+	}
+}

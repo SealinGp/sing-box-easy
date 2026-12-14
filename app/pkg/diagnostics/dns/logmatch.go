@@ -74,7 +74,7 @@ func ParseMatchLines(lines []string, version string) []LoggedMatch {
 	format := formatForVersion(version)
 	matches := make([]LoggedMatch, 0, 4)
 	for _, line := range lines {
-		groups := matchLinePattern.FindStringSubmatch(line)
+		groups := matchLinePattern.FindStringSubmatch(core.PlainLog(line))
 		if groups == nil {
 			continue
 		}
@@ -137,8 +137,11 @@ func (r *Result) assessLogs(lines []string, revisionUnchanged bool) {
 	r.LogStatus = LogStatusUnverified
 	questions := 0
 	questionMatches := false
+	var exchangeID string
 	for _, line := range lines {
+		line = core.PlainLog(line)
 		if question := exchangePattern.FindStringSubmatch(line); question != nil {
+			exchangeID = core.DNSLogID(line)
 			questions++
 			questionMatches = normalizeDomain(question[1]) == r.Domain && question[2] == r.QueryType
 		} else if matchLinePattern.MatchString(line) && questions == 0 {
@@ -148,7 +151,7 @@ func (r *Result) assessLogs(lines []string, revisionUnchanged bool) {
 			return
 		}
 	}
-	if questions > 1 {
+	if questions > 1 || (questions == 1 && exchangeID != core.DNSLogID(matches[0].Raw)) {
 		r.LogStatus = LogStatusAmbiguous
 		return
 	}

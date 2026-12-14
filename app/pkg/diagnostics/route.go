@@ -13,9 +13,10 @@ import (
 // RouteProbeRequest asks where a destination would be routed.
 type RouteProbeRequest struct {
 	// Destination is a domain or an IP address.
-	Destination string `json:"destination"`
-	Port        uint16 `json:"port"`
-	Network     string `json:"network"`
+	Destination   string `json:"destination"`
+	DestinationIP string `json:"destination_ip,omitempty"`
+	Port          uint16 `json:"port"`
+	Network       string `json:"network"`
 	// Inbound is the tag traffic arrives on. Often decisive — the first rule
 	// of a typical config keys on it — so the UI offers the configured tags.
 	Inbound string `json:"inbound"`
@@ -45,13 +46,14 @@ func (h *Service) ProbeRoute(ctx context.Context, req RouteProbeRequest) (any, e
 	defer sets.Close()
 
 	options := route.Options{
-		Destination: req.Destination,
-		Port:        req.Port,
-		Network:     req.Network,
-		Inbound:     req.Inbound,
-		SourceIP:    req.SourceIP,
-		Protocol:    req.Protocol,
-		Sets:        sets,
+		Destination:   req.Destination,
+		DestinationIP: req.DestinationIP,
+		Port:          req.Port,
+		Network:       req.Network,
+		Inbound:       req.Inbound,
+		SourceIP:      req.SourceIP,
+		Protocol:      req.Protocol,
+		Sets:          sets,
 	}
 
 	// Both extras come from the running instance and both are optional: a

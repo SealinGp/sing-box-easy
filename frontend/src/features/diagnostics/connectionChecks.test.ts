@@ -18,6 +18,7 @@ test('only replay captured route metadata and query one family', () => {
     dns: { domain: 'web.test', type: 'AAAA', compare_servers: false },
     route: {
       destination: 'web.test',
+      destination_ip: '2001:db8::2',
       port: 443,
       network: 'udp',
       inbound: 'home/a',
@@ -28,11 +29,18 @@ test('only replay captured route metadata and query one family', () => {
     dns: undefined,
     route: undefined,
   })
+  expect(inputs({ ...sample, inbound: 'mixed' }).route?.inbound).toBeUndefined()
   expect(inputs({ ...sample, host: '', network: 'icmp' }).route).toBeUndefined()
 })
 test('compare the rule-selected outbound, withhold verdicts for uncertain simulations', () => {
-  const result = { exact: true, outbound: 'choice', action: 'route' } as RouteProbeResult
+  const result = {
+    ip: '2001:db8::2',
+    exact: true,
+    outbound: 'choice',
+    action: 'route',
+  } as RouteProbeResult
   expect(compareRoute(sample, result)).toBe('sameRoute')
+  expect(compareRoute(sample, { ...result, ip: '192.0.2.5' })).toBe('uncertain')
   expect(compareRoute(sample, { ...result, outbound: 'exit' })).toBe('differentRoute')
   expect(compareRoute(sample, { ...result, exact: false })).toBe('uncertain')
   expect(compareRoute(sample, { ...result, action: 'reject' })).toBe('uncertain')

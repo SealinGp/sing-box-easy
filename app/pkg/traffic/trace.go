@@ -11,6 +11,7 @@ import (
 	"github.com/SealinGp/sing-box-easy/app/pkg/singbox"
 	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/clashapi"
 	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config"
+	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/core"
 	"github.com/SealinGp/sing-box-easy/app/pkg/subscription/model"
 )
 
@@ -130,10 +131,8 @@ func (t *Trace) route(r TraceRequest, rules []clashapi.Rule, raw []byte) {
 }
 
 var (
-	ansi       = regexp.MustCompile(`\x1b\[[0-9;]*m`)
 	question   = regexp.MustCompile(`(?:^|\s)dns:\s+exchange\s+(\S+)\s+IN\s+(A|AAAA)\s*$`)
 	answer     = regexp.MustCompile(`(?:^|\s)dns:\s+exchanged\s+(A|AAAA)\s+(\S+)\s+\d+\s+IN\s+(A|AAAA)\s+(\S+)\s*$`)
-	queryID    = regexp.MustCompile(`\[([0-9]+)\s+[^\]]+\]\s+dns:\s+`)
 	resolution = regexp.MustCompile(`\bdns:\s+match\[\d+\].*?=>\s+(?:route|evaluate)\(([^(),\s]{1,128})\)\s*$`)
 )
 
@@ -170,10 +169,9 @@ func (t *Trace) dns(lines []string, r TraceRequest) {
 		if len(line) > 4096 {
 			continue
 		}
-		line = ansi.ReplaceAllString(line, "")
+		line = core.PlainLog(line)
 		var q *query
-		if m := queryID.FindStringSubmatch(line); m != nil {
-			id := m[1]
+		if id := core.DNSLogID(line); id != "" {
 			q = queries[id]
 			if strings.Contains(line, "dns: exchange ") {
 				if q != nil {

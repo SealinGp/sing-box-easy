@@ -69,6 +69,21 @@ destination, rule and selector chain even if the live row disappears.
   simulation use the current configuration. Opening a trace does not send
   requests to the destination.
 
+**Compare with current behavior** offers separate checks for the captured
+destination. DNS queries use the observed address family when available and
+leave upstream comparison off. A DNS answer can change through rotation,
+FakeIP or cache expiry. The route prediction passes the observed address
+alongside the hostname to avoid resolving a different target. It also uses
+the original network, port, source and inbound tag when available.
+The comparison uses the first hop selected by routing. A later selector
+decision can still change the exit.
+
+The subscription step includes the latest test of the exact exit tag and
+the provider aggregate. A missing, skipped or failed test has a distinct
+state. The panel omits samples collected before a provider refresh or before
+the current subscription was created. Opening the drawer does not schedule
+a new sweep. Results can postdate the observed connection.
+
 **Configuration now** compares the saved file with the last observed launch.
 A matching executable, config path, PID and process start are required. An
 unobserved restart, unacknowledged reload or missing evidence leaves the
@@ -93,6 +108,8 @@ Existing backups and core logs keep their own retention policies.
 - `GET /changes/revisions` reports saved and launch evidence.
 - `POST /runtime/connections/trace` accepts a bounded snapshot with `start`
   in Unix milliseconds, `host`, `destination_ip`, `exit` and `rule`.
+- `POST /route/probe` accepts an optional `destination_ip` alongside
+  `destination`. Invalid addresses and conflicting literals are rejected.
 
 Run `go test ./...` and the frontend checks described in the repository
 guidelines. The [isolated Linux procedure](remote-download-migration.md#linux-verification)
