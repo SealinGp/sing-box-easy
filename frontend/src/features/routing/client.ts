@@ -1,3 +1,4 @@
+import { toRaw } from 'vue'
 import { apiService, type ApiService } from '../../shared/runtime/http'
 import type { BasicResponse } from '../../shared/runtime/envelope'
 import type { RouteRule, RuleSet } from '../../shared/config/routeConfig'
@@ -18,6 +19,7 @@ export interface RuleSetRefreshResult {
 
 export class RouteService {
   private api: ApiService
+  private revisions = new WeakMap<RuleSet, string>()
 
   constructor(api: ApiService) {
     this.api = api
@@ -62,7 +64,15 @@ export class RouteService {
   }
 
   async getRuleSets(): Promise<BasicResponse<{ rule_sets: RuleSet[] }>> {
-    const response = await this.api.get<BasicResponse<{ rule_sets: RuleSet[] }>>('/route/rule-sets')
+    const response =
+      await this.api.get<BasicResponse<{ rule_sets: RuleSet[]; revisions?: string[] }>>(
+        '/route/rule-sets',
+      )
+    const { rule_sets, revisions } = response.data.data
+    rule_sets?.forEach((set, i) => {
+      const revision = revisions?.[i]
+      if (revision) this.revisions.set(set, revision)
+    })
     return response.data
   }
 
@@ -100,12 +110,14 @@ export class RouteService {
   }
 
   async updateRuleSet(
-    tag: string,
+    original: RuleSet,
     ruleSet: RuleSet,
   ): Promise<BasicResponse<{ message: string; tag: string }>> {
+    const revision = this.revisions.get(toRaw(original))
     const response = await this.api.put<BasicResponse<{ message: string; tag: string }>>(
-      `/route/rule-sets/${encodeURIComponent(tag)}`,
+      `/route/rule-sets/${encodeURIComponent(original.tag)}`,
       ruleSet,
+      revision ? { headers: { 'If-Match': revision } } : undefined,
     )
     return response.data
   }

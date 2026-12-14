@@ -195,6 +195,10 @@ func (m *Manager) SaveDocument(ctx context.Context, document ConfigDocument) err
 }
 
 func (m *Manager) saveDocumentLocked(ctx context.Context, document ConfigDocument) error {
+	return m.saveWithGuard(ctx, document, nil)
+}
+
+func (m *Manager) saveWithGuard(ctx context.Context, document ConfigDocument, beforeRename func() error) error {
 	if m.writeBarrier != nil {
 		current, err := os.ReadFile(m.configPath)
 		if err != nil && !os.IsNotExist(err) {
@@ -223,7 +227,12 @@ func (m *Manager) saveDocumentLocked(ctx context.Context, document ConfigDocumen
 		return &ValidationError{Stage: ValidationStageCoreCheck, CoreVersion: version.Raw, Err: err}
 	}
 
-	m.snapshotCurrent()
+	if beforeRename == nil {
+		m.snapshotCurrent()
+	} else if err := beforeRename(); err != nil {
+		os.Remove(m.newConfigPath)
+		return err
+	}
 	if err := os.Rename(m.newConfigPath, m.configPath); err != nil {
 		os.Remove(m.newConfigPath)
 		return fmt.Errorf("failed to save config: %w", err)

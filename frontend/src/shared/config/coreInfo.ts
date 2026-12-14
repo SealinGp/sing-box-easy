@@ -58,6 +58,7 @@ export interface LogEvidence {
 }
 
 export interface CompatibilityReport {
+  download_clients?: boolean
   catalog: string
   revision: string
   rules: CompatibilityRule[]

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RemoteClientEditor from './internal/RemoteClientEditor.vue'
 import ProxyLink from '../../shared/ui/ProxyLink.vue'
 import { useId } from 'vue'
 import LocalRuleFileEditor from './rulesets/LocalRuleFileEditor.vue'
@@ -33,6 +34,13 @@ const {
   currentRuleSetTag,
   currentRuleSetType,
   currentRuleSetUrl,
+  modern,
+  waitingForProfile,
+  clientBlocked,
+  clientBusy,
+  saveError,
+  blocked,
+  currentDraft,
   currentRuleSetDownloadDetour,
   detourOptions,
   detourWarning,
@@ -104,11 +112,12 @@ const {
         currentRuleSetUrl,
         currentRuleSetPath,
         currentRuleSetDownloadDetour,
+        currentDraft.http_client,
         currentRuleSetUpdateInterval,
       ]"
-      :closable="!saving"
-      :dismissable="!saving"
-      :close-on-escape="!saving"
+      :closable="!saving && !clientBusy"
+      :dismissable="!saving && !clientBusy"
+      :close-on-escape="!saving && !clientBusy"
       modal
       :header="editingRuleSet ? $t('route.ruleSets.modal.edit') : $t('route.ruleSets.modal.add')"
       class="w-full max-w-lg"
@@ -136,6 +145,7 @@ const {
             </label>
             <Select
               v-model="currentRuleSetType"
+              :disabled="clientBusy"
               :options="typeOptions"
               optionLabel="label"
               optionValue="value"
@@ -167,12 +177,22 @@ const {
               placeholder="/etc/sing-box/rules.json"
             />
           </div>
-          <!--
-          download_detour decides which outbound sing-box dials to FETCH this
-          rule-set. It only applies to remote sets, and getting it wrong is how
-          a box ends up in a startup crash loop — hence the warning below.
-        -->
-          <div v-if="currentRuleSetType === 'remote'">
+          <RemoteClientEditor
+            v-if="modern && dialogVisible"
+            v-show="currentRuleSetType === 'remote'"
+            :draft="currentDraft"
+            :original="editingRuleSet?.original"
+            @blocked="clientBlocked = $event"
+            @busy="clientBusy = $event"
+          />
+          <div
+            v-if="
+              !waitingForProfile &&
+              !modern &&
+              currentRuleSetType === 'remote' &&
+              !currentDraft.http_client
+            "
+          >
             <div class="flex items-center gap-1">
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 {{ $t('route.ruleSets.form.downloadDetour') }}
@@ -215,6 +235,13 @@ const {
             :label="$t('route.ruleSets.form.updateInterval')"
             :placeholder="$t('route.ruleSets.form.updateIntervalPlaceholder')"
           />
+          <p
+            v-if="saveError"
+            role="alert"
+            class="text-sm text-danger"
+          >
+            {{ saveError }}
+          </p>
         </fieldset>
       </form>
 
@@ -222,13 +249,13 @@ const {
         <Button
           :label="$t('common.cancel')"
           severity="secondary"
-          :disabled="saving"
+          :disabled="saving || clientBusy"
           @click="dialogVisible = false"
         />
         <Button
           :label="editingRuleSet ? $t('common.update') : $t('common.add')"
           :loading="saving"
-          :disabled="!!tagError"
+          :disabled="!!tagError || blocked || clientBusy"
           type="submit"
           :form="formId"
         />

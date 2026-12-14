@@ -43,6 +43,11 @@ func RegisterRoutes(h *server.Hertz, handler *Handler) {
 	auth.PUT("/config", handler.UpdateConfig)
 	auth.POST("/config/validate", handler.ValidateConfig)
 	auth.GET("/core", handler.GetCoreInfo)
+	auth.GET("/changes/options", handler.DownloadOptions)
+	auth.GET("/changes/current", handler.CurrentChange)
+	auth.POST("/changes/plan", handler.PlanChange)
+	admin.POST("/changes/:id/commit", handler.CommitChange)
+	admin.POST("/changes/:id/activate", handler.ActivateChange)
 	auth.GET("/config/backup", handler.GetBackupConfig)
 	auth.POST("/config/rollback", handler.RollbackConfig)
 

@@ -4,6 +4,7 @@ package compatibility
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/core"
@@ -44,13 +45,21 @@ var catalog = []feature{
 	{"duration_delay", "", release + "v1.14.5/option/rule_action.go", "1.14.5", "", "fallback_duration_check"},
 }
 
+var reviewedStable = []string{
+	"1.14.0", "1.14.1", "1.14.2", "1.14.3", "1.14.4",
+	"1.14.5", "1.14.6", "1.14.7", "1.14.8", "1.14.9",
+}
+
+// CanEditDownloads gates both the panel controls and the mutation service.
+// A version string alone cannot identify the executable during a change.
+func CanEditDownloads(b core.Build) bool {
+	return b.SHA256 != "" && b.Prerelease == "" && slices.Contains(reviewedStable, strings.TrimPrefix(b.Version, "v"))
+}
+
 // These are offline snapshots of the reviewed fixtures. A release name
 // never implies that a particular download or host was tested.
 func candidates() []core.Build {
-	versions := []string{
-		"1.14.0", "1.14.1", "1.14.2", "1.14.3", "1.14.4",
-		"1.14.5", "1.14.6", "1.14.7", "1.14.8", "1.14.9", preview,
-	}
+	versions := append(slices.Clone(reviewedStable), preview)
 	builds := make([]core.Build, 0, len(versions))
 	for _, version := range versions {
 		b := core.Describe(version, "fixtures")

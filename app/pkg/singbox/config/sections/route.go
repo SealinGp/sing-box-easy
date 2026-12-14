@@ -1,13 +1,15 @@
 package sections
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
 	stdjson "encoding/json"
-	wirejson "encoding/json"
 	"fmt"
-	"github.com/SealinGp/sing-box-easy/app/pkg/fault"
 	"strconv"
 	"strings"
+
+	"github.com/SealinGp/sing-box-easy/app/pkg/fault"
 )
 
 func applyOrder[T any](items []T, order []int) ([]T, error) {
@@ -50,7 +52,7 @@ func (h *Service) AddRouteRule(ctx context.Context, body []byte) (any, error) {
 
 func (h *Service) ReorderRouteRules(ctx context.Context, body []byte) (any, error) {
 	var request ReorderRulesRequest
-	if err := wirejson.Unmarshal(body, &request); err != nil {
+	if err := stdjson.Unmarshal(body, &request); err != nil {
 		return nil, fault.New(fault.Input, "invalid request body: "+err.Error())
 	}
 	err := h.updateRouteDocument(ctx, func(route map[string]stdjson.RawMessage) error {
@@ -106,7 +108,12 @@ func (h *Service) GetRuleSets(ctx context.Context) (any, error) {
 	if err != nil {
 		return nil, fault.New(fault.Internal, err.Error())
 	}
-	return map[string]any{"rule_sets": rawList(route, "rule_set")}, nil
+	sets := rawList(route, "rule_set")
+	revisions := make([]string, len(sets))
+	for i, set := range sets {
+		revisions[i] = ruleSetRevision(set)
+	}
+	return map[string]any{"rule_sets": sets, "revisions": revisions}, nil
 }
 
 func (h *Service) GetRuleSetByTag(ctx context.Context, pathTag string) (any, error) {
@@ -145,7 +152,22 @@ func (h *Service) AddRuleSet(ctx context.Context, body []byte) (any, error) {
 }
 
 func (h *Service) UpdateRuleSet(ctx context.Context, body []byte, pathTag string) (any, error) {
-	tag := pathTag
+	return h.UpdateRuleSetIfCurrent(ctx, body, pathTag, "")
+}
+
+// Ignore map ordering and indentation changes elsewhere in the document.
+func ruleSetRevision(raw []byte) string {
+	var value any
+	decoder := stdjson.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	if decoder.Decode(&value) != nil {
+		return ""
+	}
+	data, _ := stdjson.Marshal(value)
+	return fmt.Sprintf(`"%x"`, sha256.Sum256(data))
+}
+
+func (h *Service) UpdateRuleSetIfCurrent(ctx context.Context, body []byte, tag, expected string) (any, error) {
 	body, err := objectBody(body)
 	if err != nil {
 		return nil, fault.New(fault.Input, "invalid request body: "+err.Error())
@@ -158,6 +180,9 @@ func (h *Service) UpdateRuleSet(ctx context.Context, body []byte, pathTag string
 		ruleSets := rawList(route, "rule_set")
 		for i, existing := range ruleSets {
 			if rawStringField(existing, "tag") == tag {
+				if expected != "" && expected != ruleSetRevision(existing) {
+					return fault.New(fault.Conflict, "rule_set_changed")
+				}
 				ruleSets[i] = body
 				return setRawList(route, "rule_set", ruleSets)
 			}

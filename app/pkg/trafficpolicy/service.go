@@ -279,3 +279,12 @@ func addsDNS(p Plan) bool {
 		return false
 	}
 }
+
+// MetadataRevision is called inside the document mutation lock, after recovery.
+func (s *Service) MetadataRevision() (string, error) {
+	r, err := s.record()
+	if err != nil {
+		return "", err
+	}
+	return hash(r.State), nil
+}

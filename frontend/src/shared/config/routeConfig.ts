@@ -71,5 +71,6 @@ export interface RuleSet {
   path?: string
   url?: string
   download_detour?: string
+  http_client?: string | { engine?: string; detour?: string; [key: string]: unknown }
   update_interval?: string
 }

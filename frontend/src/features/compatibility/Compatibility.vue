@@ -10,6 +10,7 @@ import Button from '../../shared/ui/Button.vue'
 import Card from '../../shared/ui/Card.vue'
 import Select from '../../shared/ui/volt/Select.vue'
 import Skeleton from '../../shared/ui/Skeleton.vue'
+import DownloadMigration from './DownloadMigration.vue'
 import BuildDetails from './BuildDetails.vue'
 import CompatibilityFinding from './CompatibilityFinding.vue'
 import LogEvidence from './LogEvidence.vue'
@@ -214,6 +215,7 @@ watch(
           />
         </div>
       </Card>
+      <DownloadMigration />
       <Alert
         v-if="!report.revision"
         type="warning"

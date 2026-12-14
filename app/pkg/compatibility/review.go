@@ -19,10 +19,11 @@ type Rule struct {
 }
 
 type Report struct {
-	Catalog  string     `json:"catalog"`
-	Revision string     `json:"revision"`
-	Rules    []Rule     `json:"rules"`
-	Logs     *LogReview `json:"logs,omitempty"`
+	DownloadClients bool       `json:"download_clients"`
+	Catalog         string     `json:"catalog"`
+	Revision        string     `json:"revision"`
+	Rules           []Rule     `json:"rules"`
+	Logs            *LogReview `json:"logs,omitempty"`
 }
 
 type Profile struct {
@@ -63,7 +64,7 @@ func runningBuild(ctx context.Context, raw []byte) core.Build {
 func inspect(raw []byte, installed, running core.Build) Profile {
 	found, revision := scan(raw)
 	targets := candidates()
-	report := Report{Catalog: catalogVersion, Revision: revision}
+	report := Report{Catalog: catalogVersion, Revision: revision, DownloadClients: CanEditDownloads(installed)}
 	for _, item := range catalog {
 		rule := Rule{feature: item, Locations: found[item.ID], Installed: assess(item.ID, installed.Version), Running: assess(item.ID, running.Version)}
 		if len(rule.Locations) > 0 {

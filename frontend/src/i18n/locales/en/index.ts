@@ -1,3 +1,4 @@
+import downloads from './downloads'
 import compatibility from './compatibility'
 import clientExport from './clientExport'
 import outboundJson from './outboundJson'
@@ -58,6 +59,7 @@ export default {
   overview,
   config,
   compatibility,
+  downloads,
   settings,
   subscriptions,
   subProbe,

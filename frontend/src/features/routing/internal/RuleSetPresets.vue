@@ -5,6 +5,8 @@ import { useConfirm } from '../../../shared/ui/useConfirm'
 import type { RuleSet } from '../../../shared/config/routeConfig'
 import { Button, Alert, Card, Badge } from '../../../shared/ui'
 import { InformationCircleIcon } from '@heroicons/vue/24/outline'
+import { coreProfile } from '../../../shared/config/coreProfile'
+import { changes } from '../../../shared/config/downloads/client'
 import { routeService } from '../client'
 
 const { t } = useI18n()
@@ -31,7 +33,6 @@ interface PresetRuleSet {
   type: 'remote'
   format: 'binary'
   url: string
-  download_detour?: string
 }
 
 // Display label/description re-translate on locale switch; technical fields
@@ -157,6 +158,8 @@ const saveRuleSets = async () => {
 
   try {
     // 获取当前已存在的规则集标签
+    const profile = await coreProfile.ensure()
+    const useInline = profile?.compatibility?.download_clients && !(await changes.options()).default
     const existingTags = new Set(existingRuleSets.value.map((rs) => rs.tag))
 
     // 添加选中的预设规则集
@@ -169,6 +172,7 @@ const saveRuleSets = async () => {
             type: preset.type,
             format: preset.format,
             url: preset.url,
+            ...(useInline ? { http_client: { engine: 'go' } } : {}),
           }
           await routeService.addRuleSet(ruleSet)
         }

@@ -30,7 +30,9 @@
   the legacy route. Core and raw-config endpoints are already published there.
 
 The dashboard uses a shared core profile for field visibility, DNS actions,
-route controls and the read-only [Compatibility review](#71-core-information).
+route controls and the [Compatibility review](#71-core-information).
+The [remote download migration](remote-download-migration.md) adds the
+HTTP client editor, preview, verified history backup and guarded restart.
 The [release matrix](../architecture/sing-box-compatibility-results.csv)
 records the tested operations for each preview.
 

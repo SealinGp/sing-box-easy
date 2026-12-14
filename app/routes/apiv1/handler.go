@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/SealinGp/sing-box-easy/app/bootstrap"
+	"github.com/SealinGp/sing-box-easy/app/pkg/changes"
 	"github.com/SealinGp/sing-box-easy/app/pkg/diagnostics"
 	"github.com/SealinGp/sing-box-easy/app/pkg/proxies"
 	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config/outbounds"
@@ -28,6 +29,7 @@ import (
 
 // Handler holds all dependencies for v1.12.12 API handlers
 type Handler struct {
+	changes               *changes.Service
 	trafficPolicies       *trafficpolicy.Service
 	system                *system.Service
 	installationModule    *install.Service
@@ -55,6 +57,7 @@ type Handler struct {
 
 func NewHandler(m *bootstrap.Modules) *Handler {
 	return &Handler{
+		changes:               changes.New(m.ConfigManager, m.ServiceController, m.TrafficPolicies),
 		trafficPolicies:       m.TrafficPolicies,
 		system:                m.System,
 		installationModule:    m.Installation,

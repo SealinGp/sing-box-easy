@@ -141,6 +141,18 @@ func (a *binaryCoreAdapter) Version(ctx context.Context) (CoreVersion, error) {
 }
 
 func (a *binaryCoreAdapter) Validate(ctx context.Context, configPath string) error {
+	_, err := a.check(ctx, configPath)
+	return err
+}
+
+// CheckWarnings exposes counts only. Process output may include signed URLs.
+func CheckWarnings(ctx context.Context, adapter CoreAdapter, path string) (int, error) {
+	if a, ok := adapter.(*binaryCoreAdapter); ok {
+		return a.check(ctx, path)
+	}
+	return 0, adapter.Validate(ctx, path)
+}
+func (a *binaryCoreAdapter) check(ctx context.Context, configPath string) (int, error) {
 	cmd := exec.CommandContext(ctx, a.path, "check", "-c", configPath)
 	cmd.Env = append(os.Environ(), "ENABLE_DEPRECATED_SPECIAL_OUTBOUNDS=true")
 	output, err := cmd.CombinedOutput()
@@ -149,10 +161,10 @@ func (a *binaryCoreAdapter) Validate(ctx context.Context, configPath string) err
 		if detail == "" {
 			detail = err.Error()
 		}
-		return fmt.Errorf("config validation failed: %s", detail)
+		return 0, fmt.Errorf("config validation failed: %s", detail)
 	}
 	if bytes.Contains(output, []byte("ERROR")) || bytes.Contains(output, []byte("FATAL")) {
-		return fmt.Errorf("config validation failed: %s", strings.TrimSpace(string(output)))
+		return 0, fmt.Errorf("config validation failed: %s", strings.TrimSpace(string(output)))
 	}
-	return nil
+	return bytes.Count(output, []byte("WARN")), nil
 }

@@ -78,7 +78,7 @@ func (h *Handler) AddRuleSet(ctx context.Context, c *app.RequestContext) {
 }
 
 func (h *Handler) UpdateRuleSet(ctx context.Context, c *app.RequestContext) {
-	result, err := h.configuration().UpdateRuleSet(ctx, c.Request.Body(), c.Param("tag"))
+	result, err := h.configuration().UpdateRuleSetIfCurrent(ctx, c.Request.Body(), c.Param("tag"), string(c.GetHeader("If-Match")))
 	if err != nil {
 		respondOperationError(ctx, c, err)
 		return

@@ -261,3 +261,10 @@ func TestValidateRawConfigReportsEveryProblem(t *testing.T) {
 		t.Fatalf("err = %v, want both problems reported", err)
 	}
 }
+
+func TestHTTPClientDependenciesProtectDetours(t *testing.T) {
+	problems := CheckReferences([]byte(`{"http_clients":[{"tag":"shared","detour":"proxy"}],"route":{"rule_set":[{"type":"remote","http_client":"shared"},{"type":"remote","http_client":{"detour":"missing"}}]}}`))
+	if len(problems) != 2 || problems[0].Where != "http_clients[0].detour" || problems[1].Where != "route.rule_set[1].http_client.detour" {
+		t.Fatal(problems)
+	}
+}

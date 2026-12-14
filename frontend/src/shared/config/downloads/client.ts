@@ -1,0 +1,66 @@
+import { apiService } from '../../runtime/http'
+import type { BasicResponse } from '../../runtime/envelope'
+
+export interface Client {
+  tag: string
+  detour?: string
+}
+export interface Target {
+  tag: string
+  type: string
+  bare: boolean
+}
+export interface Options {
+  revision: string
+  clients: Client[]
+  targets: Target[]
+  groups: { source: string; count: number }[]
+  default: string
+  can_write: boolean
+}
+export type Mode = 'create' | 'inline' | 'existing' | 'client'
+export interface Draft {
+  mode: Mode
+  revision: string
+  name: string
+  source: string
+  detour: string
+}
+export interface Preview {
+  id?: string
+  candidate: string
+  revision: string
+  mode: Mode
+  client: Client
+  source?: string
+  version: string
+  warnings: number
+  new_default: boolean
+  inherited?: string[]
+  groups?: string[]
+  selected?: Record<string, string>
+  edits: { path: string; tags: string[]; consumers?: string[] }[]
+}
+export interface ChangeStatus {
+  id: string
+  state: 'pending' | 'verified' | 'failed' | 'rolled_back' | 'stale'
+  backup: number
+  failure?: string
+  pid?: number
+  checked_controller: boolean
+}
+async function get<T>(path: string) {
+  return (await apiService.get<BasicResponse<T>>('/changes/' + path)).data.data
+}
+async function post<T>(path: string, body: unknown) {
+  return (await apiService.post<BasicResponse<T>>('/changes/' + path, body, { timeout: 90000 }))
+    .data.data
+}
+export const changes = {
+  options: () => get<Options>('options'),
+  current: () => get<ChangeStatus>('current'),
+  preview: (draft: Draft) => post<Preview>('plan', draft),
+  commit: (id: string, accept: boolean) =>
+    post<ChangeStatus>(id + '/commit', { accept_default: accept }),
+  activate: (id: string) => post<ChangeStatus>(id + '/activate', {}),
+}

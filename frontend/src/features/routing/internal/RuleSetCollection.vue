@@ -33,6 +33,7 @@ const { query, results } = useListSearch(
     set.path,
     set.url,
     set.download_detour,
+    typeof set.http_client === 'string' ? set.http_client : set.http_client?.detour,
     set.update_interval,
   ],
 )
@@ -45,7 +46,12 @@ watch(
 )
 const busy = ref(false)
 const remote = computed(
-  () => new Set(props.ruleSets.filter((set) => set.type === 'remote').map((set) => set.tag)),
+  () =>
+    new Set(
+      props.ruleSets
+        .filter((set) => set.type === 'remote' && typeof set.tag === 'string')
+        .map((set) => set.tag),
+    ),
 )
 const isSelectable = (tag: string) => remote.value.has(tag)
 const columns = computed(() => [
@@ -53,7 +59,7 @@ const columns = computed(() => [
   { key: 'type', label: t('route.ruleSets.fields.type'), class: 'w-24' },
   { key: 'format', label: t('route.ruleSets.fields.format'), class: 'w-24' },
   { key: 'url', label: t('localRules.location'), class: 'w-64' },
-  { key: 'detour', label: t('route.ruleSets.fields.downloadDetour'), class: 'w-40' },
+  { key: 'detour', label: t('downloads.client'), class: 'w-40' },
   { key: 'interval', label: t('route.ruleSets.fields.updateInterval'), class: 'w-28' },
   { key: 'actions', label: t('common.actions'), class: 'col-actions w-36', minWidth: 144 },
 ])
@@ -83,15 +89,16 @@ const columns = computed(() => [
     </template>
     <tr
       v-for="{ item: ruleSet } in results"
-      :key="ruleSet.tag"
+      :key="JSON.stringify(ruleSet.tag)"
       :class="{ 'focus-target': isFocused(ruleSet.tag) }"
     >
-      <td>{{ ruleSet.tag }}</td>
+      <td>{{ Array.isArray(ruleSet.tag) ? ruleSet.tag.join(', ') : ruleSet.tag }}</td>
       <td>{{ ruleSet.type }}</td>
       <td>{{ ruleSet.format || '—' }}</td>
       <td>
         <button
           v-if="
+            typeof ruleSet.tag === 'string' &&
             ruleSet.type === 'local' &&
             (ruleSet.format === 'source' || (!ruleSet.format && ruleSet.path?.endsWith('.json')))
           "
@@ -110,11 +117,25 @@ const columns = computed(() => [
           v-if="ruleSet.download_detour"
           :tag="ruleSet.download_detour"
         />
+        <span v-else-if="typeof ruleSet.http_client === 'string'">{{ ruleSet.http_client }}</span>
+        <span v-else-if="ruleSet.http_client">
+          {{
+            ruleSet.http_client.detour || ruleSet.http_client.engine || t('downloads.mode.default')
+          }}
+        </span>
         <template v-else>—</template>
       </td>
       <td>{{ ruleSet.update_interval || '—' }}</td>
       <td class="col-actions">
+        <RouterLink
+          v-if="typeof ruleSet.tag !== 'string'"
+          :to="ruleSet.download_detour ? '/dashboard/config/compatibility' : '/dashboard/config'"
+          class="text-sm text-primary hover:underline"
+        >
+          {{ t(ruleSet.download_detour ? 'downloads.migration' : 'downloads.editJson') }}
+        </RouterLink>
         <div
+          v-else
           class="flex items-center justify-end gap-1"
           :inert="busy"
         >

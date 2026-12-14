@@ -184,6 +184,9 @@ func (c *Controller) applyHostNetwork() error {
 func (c *Controller) Stop() error {
 	c.lifecycleMu.Lock()
 	defer c.lifecycleMu.Unlock()
+	return c.stopLocked()
+}
+func (c *Controller) stopLocked() error {
 
 	if err := c.backend.Stop(); err != nil {
 		return err
@@ -204,6 +207,9 @@ func (c *Controller) Stop() error {
 func (c *Controller) Restart() error {
 	c.lifecycleMu.Lock()
 	defer c.lifecycleMu.Unlock()
+	return c.restartLocked()
+}
+func (c *Controller) restartLocked() error {
 	if err := c.validateConfig(); err != nil {
 		return err
 	}
@@ -271,4 +277,12 @@ func (c *Controller) logOutputPath() string {
 		return ""
 	}
 	return strings.TrimSpace(log.Output)
+}
+
+// WithLifecycle prevents a manual stop/restart from interleaving with a
+// guarded activation, its health checks and the single recovery attempt.
+func (c *Controller) WithLifecycle(run func(restart, stop func() error) error) error {
+	c.lifecycleMu.Lock()
+	defer c.lifecycleMu.Unlock()
+	return run(c.restartLocked, c.stopLocked)
 }

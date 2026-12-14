@@ -13,10 +13,13 @@ export const useRouteStore = defineStore('route', () => {
   const ruleSetsLoaded = ref(false)
 
   // Actions for Rule Sets (shared across components)
+  let generation = 0
   const fetchRuleSets = async () => {
+    const request = ++generation
     loading.value = true
     try {
       const { data } = await routeService.getRuleSets()
+      if (request !== generation) return ruleSets.value
       ruleSets.value = data.rule_sets || []
       ruleSetsLoaded.value = true
       return data.rule_sets
@@ -24,7 +27,7 @@ export const useRouteStore = defineStore('route', () => {
       console.error('Failed to fetch rule sets:', err)
       throw err
     } finally {
-      loading.value = false
+      if (request === generation) loading.value = false
     }
   }
 
@@ -71,7 +74,7 @@ export const useRouteStore = defineStore('route', () => {
     loading.value = true
     try {
       if (original.tag === ruleSet.tag) {
-        await routeService.updateRuleSet(original.tag, ruleSet)
+        await routeService.updateRuleSet(original, ruleSet)
       } else {
         await rename(original, ruleSet)
       }

@@ -45,6 +45,7 @@ const (
 // Reference fields. They are part of the API: the frontend maps each one to the
 // page where it is edited.
 const (
+	FieldHTTPClients   = "http_clients"
 	FieldRouteFinal    = "route.final"
 	FieldRouteRules    = "route.rules"
 	FieldRouteRuleSet  = "route.rule_set"
@@ -168,6 +169,12 @@ func referenceProblems(sections map[string]json.RawMessage) []ReferenceProblem {
 		}
 	}
 
+	var clients []map[string]any
+	if json.Unmarshal(sections["http_clients"], &clients) == nil {
+		for i, c := range clients {
+			check(FieldHTTPClients, fmt.Sprintf("http_clients[%d].detour", i), c["detour"])
+		}
+	}
 	var route map[string]any
 	if json.Unmarshal(sections["route"], &route) == nil {
 		check(FieldRouteFinal, "route.final", route["final"])
@@ -178,6 +185,9 @@ func referenceProblems(sections map[string]json.RawMessage) []ReferenceProblem {
 			for index, entry := range ruleSets {
 				if ruleSet, ok := entry.(map[string]any); ok {
 					check(FieldRouteRuleSet, fmt.Sprintf("route.rule_set[%d].download_detour", index), ruleSet["download_detour"])
+					if c, ok := ruleSet["http_client"].(map[string]any); ok {
+						check(FieldRouteRuleSet, fmt.Sprintf("route.rule_set[%d].http_client.detour", index), c["detour"])
+					}
 				}
 			}
 		}

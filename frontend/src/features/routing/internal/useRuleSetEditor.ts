@@ -1,5 +1,8 @@
 import { useConfigCatalog } from '../../../shared/config/catalog'
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
+import { coreProfile } from '../../../shared/config/coreProfile'
+import { ruleSetPayload } from '../../../shared/config/downloads/model'
+import { useWorkspaceActive } from '../../../shared/ui/workspaceContext'
 import { useI18n } from 'vue-i18n'
 import type { RuleSet } from '../../../shared/config/routeConfig'
 import { routeService } from '../client'
@@ -21,6 +24,17 @@ export function useRuleSetEditor(rename: (before: RuleSet, after: RuleSet) => Pr
   // a direct outbound when warning about the startup deadlock.
   const catalog = useConfigCatalog()
   const { outbounds } = catalog
+
+  const supported = computed(() => !!coreProfile.info.value?.compatibility?.download_clients)
+  const modern = ref(false)
+  const waitingForProfile = computed(() => !coreProfile.loaded.value)
+  const clientBlocked = ref(false)
+  const clientBusy = ref(false)
+  const saveError = ref('')
+  const active = useWorkspaceActive()
+  watch([active, () => coreProfile.info.value?.compatibility?.revision], ([visible, revision]) => {
+    if (visible && revision) void routeStore.fetchRuleSets().catch(() => undefined)
+  })
 
   // State for dialog
   const showAddRuleSetDialog = ref(false)
@@ -167,6 +181,32 @@ export function useRuleSetEditor(rename: (before: RuleSet, after: RuleSet) => Pr
     },
   })
 
+  const currentDraft = computed(() => editingRuleSet.value?.ruleSet ?? ruleSetForm.value)
+  const blocked = computed(
+    () =>
+      currentRuleSetType.value === 'remote' &&
+      (waitingForProfile.value || (modern.value && clientBlocked.value)),
+  )
+  watch(
+    dialogVisible,
+    (open) => {
+      if (open) {
+        saveError.value = ''
+        modern.value = supported.value
+        clientBlocked.value = modern.value
+        clientBusy.value = false
+      }
+    },
+    { flush: 'sync' },
+  )
+
+  watch(waitingForProfile, (waiting) => {
+    if (!waiting && dialogVisible.value) {
+      modern.value = supported.value
+      clientBlocked.value = modern.value
+    }
+  })
+
   // Functions
   function startEditRuleSet(ruleSet: RuleSet) {
     editingRuleSet.value = { original: ruleSet, ruleSet: { ...ruleSet } }
@@ -201,23 +241,11 @@ export function useRuleSetEditor(rename: (before: RuleSet, after: RuleSet) => Pr
     return null
   }
 
-  function ruleSetPayload(form: RuleSet, original?: RuleSet): RuleSet {
-    const result = { ...form, tag: form.tag.trim() }
-    // Preserve the original file format when the edit only changes metadata.
-    if (original && result.type === original.type && result.path === original.path) return result
-    if (result.type === 'local') {
-      delete result.url
-      delete result.download_detour
-      delete result.update_interval
-      result.format = result.path?.endsWith('.srs') ? 'binary' : 'source'
-    } else delete result.path
-    return result
-  }
-
   async function handleAddRuleSet() {
-    if (tagError.value || saving.value) return
+    if (blocked.value || tagError.value || saving.value) return
     const urlError = validateRuleSetUrl(ruleSetForm.value)
     if (urlError) {
+      saveError.value = urlError
       toast.add({
         severity: 'error',
         summary: t('route.ruleSets.toast.validationError'),
@@ -228,6 +256,7 @@ export function useRuleSetEditor(rename: (before: RuleSet, after: RuleSet) => Pr
     }
     // Capture the tag before dialogVisible reset clears the form.
     const addedTag = ruleSetForm.value.tag.trim()
+    saveError.value = ''
     saving.value = true
     try {
       await routeStore.addRuleSet(ruleSetPayload(ruleSetForm.value))
@@ -239,6 +268,10 @@ export function useRuleSetEditor(rename: (before: RuleSet, after: RuleSet) => Pr
       })
       dialogVisible.value = false
     } catch (err: any) {
+      saveError.value =
+        err.message === 'rule_set_changed'
+          ? t('downloads.changed')
+          : err.message || t('common.error')
       toast.add({
         severity: 'error',
         summary: t('common.error'),
@@ -268,9 +301,10 @@ export function useRuleSetEditor(rename: (before: RuleSet, after: RuleSet) => Pr
   }
 
   async function handleUpdateRuleSet() {
-    if (editingRuleSet.value && !saving.value && !tagError.value) {
+    if (editingRuleSet.value && !blocked.value && !saving.value && !tagError.value) {
       const urlError = validateRuleSetUrl(editingRuleSet.value.ruleSet)
       if (urlError) {
+        saveError.value = urlError
         toast.add({
           severity: 'error',
           summary: t('route.ruleSets.toast.validationError'),
@@ -281,6 +315,7 @@ export function useRuleSetEditor(rename: (before: RuleSet, after: RuleSet) => Pr
       }
       const { original, ruleSet } = editingRuleSet.value
       const payload = ruleSetPayload(ruleSet, original)
+      saveError.value = ''
       saving.value = true
       try {
         await routeStore.updateRuleSet(original, payload, rename)
@@ -292,10 +327,14 @@ export function useRuleSetEditor(rename: (before: RuleSet, after: RuleSet) => Pr
         })
         dialogVisible.value = false
       } catch (err: any) {
+        saveError.value =
+          err.message === 'rule_set_changed'
+            ? t('downloads.changed')
+            : err.message || t('common.error')
         toast.add({
           severity: 'error',
           summary: t('common.error'),
-          detail: err.message || t('route.ruleSets.toast.updateFailed'),
+          detail: saveError.value,
           life: 3000,
         })
       } finally {
@@ -409,6 +448,13 @@ export function useRuleSetEditor(rename: (before: RuleSet, after: RuleSet) => Pr
     currentRuleSetTag,
     currentRuleSetType,
     currentRuleSetUrl,
+    modern,
+    waitingForProfile,
+    clientBusy,
+    saveError,
+    clientBlocked,
+    blocked,
+    currentDraft,
     currentRuleSetDownloadDetour,
     detourOptions,
     detourWarning,

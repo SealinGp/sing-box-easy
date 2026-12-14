@@ -2,6 +2,7 @@ import Popover from '../../../shared/ui/volt/Popover.vue'
 import { useWorkspaceActive, useWorkspaceDirty } from '../../../shared/ui/workspaceContext'
 import { ref, onMounted, computed, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { configService } from '../client'
 import { type SingBoxConfig } from '../../../shared/config/document'
 import { useConfigVersions } from './useConfigVersions'
@@ -249,6 +250,35 @@ export function useConfigEditor(actions: ConfigActions) {
   })
 
   const versions = useConfigVersions(configContent, loading, loadConfig)
+  const route = useRoute()
+  // A migration links to its own snapshot. Wait for the editor to load and
+  // leave an existing draft intact, as for a manually opened history diff.
+  let openedBackup: number | undefined
+  watch(
+    [workspaceActive, () => route.query.backup, loading],
+    async ([active, backup, pending]) => {
+      if (!active || typeof backup !== 'string') {
+        openedBackup = undefined
+        return
+      }
+      const id = Number(backup)
+      if (
+        !Number.isSafeInteger(id) ||
+        id <= 0 ||
+        openedBackup === id ||
+        pending ||
+        !configContent.value
+      )
+        return
+      openedBackup = id
+      await versions.openVersions()
+      if (!workspaceActive.value || openedBackup !== id || !versions.showVersions.value) return
+      const version = versions.versions.value.find((item) => item.id === id)
+      if (version) await versions.openDiff(version)
+      else notify.error(t('config.toast.loadVersionFailed'))
+    },
+    { flush: 'post' },
+  )
 
   return {
     ...versions,
