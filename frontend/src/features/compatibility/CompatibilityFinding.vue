@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronDownIcon, ArrowTopRightOnSquareIcon } from '@heroicons/vue/24/outline'
 import type {
@@ -8,11 +8,13 @@ import type {
   LogEvidence as Evidence,
 } from '../../shared/config/coreInfo'
 import Card from '../../shared/ui/Card.vue'
+import Button from '../../shared/ui/Button.vue'
 import Input from '../../shared/ui/Input.vue'
 import StatusIndicator from '../../shared/ui/StatusIndicator.vue'
 import LogEvidence from './LogEvidence.vue'
 
 const props = defineProps<{
+  revision: string
   rule: CompatibilityRule
   target: string
   events: Evidence[]
@@ -21,8 +23,14 @@ const props = defineProps<{
 defineEmits<{ toggle: [] }>()
 const { t, te } = useI18n()
 const query = ref('')
+const pageSize = 30
+const limit = ref(pageSize)
+watch([query, () => props.revision], () => {
+  limit.value = pageSize
+})
 const locations = computed(() => {
   const term = query.value.trim().toLowerCase()
+  if (!term) return props.rule.locations ?? []
   return (
     props.rule.locations?.filter(({ path, tags }) =>
       [path, ...(tags ?? [])].some((name) => name.toLowerCase().includes(term)),
@@ -155,7 +163,7 @@ const eventCount = computed(() => props.events.reduce((total, group) => total + 
             :aria-label="t('compatibility.paths', { count: locations.length })"
           >
             <li
-              v-for="location in locations"
+              v-for="location in locations.slice(0, limit)"
               :key="location.path"
               class="break-all px-3 py-2"
             >
@@ -165,7 +173,13 @@ const eventCount = computed(() => props.events.reduce((total, group) => total + 
               >
                 {{ location.tags.join(', ') }}
               </span>
-              <code class="text-xs text-text-secondary">{{ location.path }}</code>
+              <RouterLink
+                :to="{ path: '/dashboard/config', query: { field: location.path, revision } }"
+                class="flex min-h-9 items-center justify-between gap-2 rounded-control text-primary underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <code class="text-xs">{{ location.path }}</code>
+                <span class="shrink-0 text-xs">{{ t('downloads.editJson') }}</span>
+              </RouterLink>
             </li>
             <li
               v-if="!locations.length"
@@ -174,6 +188,14 @@ const eventCount = computed(() => props.events.reduce((total, group) => total + 
               {{ t('compatibility.noMatch') }}
             </li>
           </ul>
+          <Button
+            v-if="limit < locations.length"
+            variant="secondary"
+            size="sm"
+            @click="limit += pageSize"
+          >
+            {{ t('compatibility.moreLocations', { count: locations.length - limit }) }}
+          </Button>
         </div>
       </div>
       <slot />

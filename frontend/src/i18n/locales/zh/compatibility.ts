@@ -1,4 +1,9 @@
 export default {
+  filters: { all: '全部', blockers: '可能阻止启动', guided: '可引导迁移' },
+  moreLocations: '加载更多 · 剩余 {count} 处',
+  located: '已定位字段',
+  changedField: '保存版本或字段已变化，请重新检查。',
+  draftKept: '已保留草稿，编辑前请核对字段。',
   title: '兼容性',
   intro: '对照当前核心和目标版本，检查已保存的配置。',
   refresh: '重新检查',

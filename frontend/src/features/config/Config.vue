@@ -11,6 +11,10 @@ import { useConfigEditor, type ConfigActions } from './internal/useConfigEditor'
 const props = defineProps<{ actions: ConfigActions }>()
 const {
   t,
+  compact,
+  editor,
+  fieldNotice,
+  fieldPath,
   configContent,
   loading,
   saving,
@@ -107,7 +111,7 @@ const {
   <!-- PageTransition supplies the available workspace height; flex assigns
        the remainder after the toolbar/status to Monaco. -->
   <div
-    class="p-4 h-full min-h-[24rem] flex flex-col overflow-hidden"
+    class="flex h-full min-h-[20rem] flex-col overflow-hidden p-2 sm:p-4"
     :class="{ 'fixed inset-0 z-50 bg-gray-50 dark:bg-gray-900': isFullscreen }"
   >
     <ConfigToolbar
@@ -132,6 +136,21 @@ const {
       @anchor="saveAnchor = $event ?? undefined"
     />
 
+    <div
+      v-if="fieldNotice"
+      role="status"
+      class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-control bg-bg-secondary px-3 py-2 text-xs text-text-secondary"
+    >
+      <span>{{ t('compatibility.' + fieldNotice) }}</span>
+      <code class="break-all text-text-primary">{{ fieldPath }}</code>
+      <RouterLink
+        to="/dashboard/config/compatibility"
+        class="text-primary underline"
+      >
+        {{ t('compatibility.title') }}
+      </RouterLink>
+    </div>
+
     <!--
         Editor Container.
         `min-h-0` is critical: inside a flex column, `flex-1` children
@@ -154,12 +173,13 @@ const {
         class="h-full"
       >
         <MonacoEditor
+          ref="editor"
           v-model="configContent"
           @update:modelValue="handleContentChange"
           language="json"
           :theme="editorTheme"
           :options="editorOptions"
-          :split="isSplit"
+          :split="!compact && isSplit"
           :min-height="0"
           class="h-full"
         />

@@ -38,6 +38,19 @@ let model: monaco.editor.ITextModel | null = null
 let primaryEditor: monaco.editor.IStandaloneCodeEditor | null = null
 let secondaryEditor: monaco.editor.IStandaloneCodeEditor | null = null
 
+// Reveal a selection without stealing focus or opening a mobile keyboard.
+function reveal(offset: number, length: number) {
+  if (!model || !primaryEditor || offset < 0 || offset + length > model.getValueLength())
+    return false
+  const start = model.getPositionAt(offset)
+  const end = model.getPositionAt(offset + length)
+  const range = monaco.Range.fromPositions(start, end)
+  primaryEditor.setSelection(range)
+  primaryEditor.revealRangeInCenter(range, monaco.editor.ScrollType.Immediate)
+  return true
+}
+defineExpose({ reveal })
+
 // Build the common construction options once so both panes look identical.
 const baseOptions = (): monaco.editor.IStandaloneEditorConstructionOptions => ({
   theme: props.theme,

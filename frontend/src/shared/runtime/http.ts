@@ -48,7 +48,7 @@ export class ApiService {
     )
   }
 
-  get<T>(url: string): Promise<{ data: T }> {
+  get<T>(url: string): Promise<{ data: T; headers?: Record<string, unknown> }> {
     return this.client.get<T>(url)
   }
 

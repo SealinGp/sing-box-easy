@@ -19,6 +19,8 @@ func (h *Handler) GetConfig(ctx context.Context, c *app.RequestContext) {
 		return
 	}
 
+	c.Response.Header.Set("X-Config-Revision", config.Fingerprint(document.Raw))
+	c.Response.Header.Set("Cache-Control", "no-store")
 	respOK(ctx, c, document)
 }
 

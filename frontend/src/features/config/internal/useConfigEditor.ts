@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { configService } from '../client'
 import { type SingBoxConfig } from '../../../shared/config/document'
+import { useFieldJump } from './useFieldJump'
 import { useConfigVersions } from './useConfigVersions'
 import { useNotify } from '../../../shared/ui/useNotify'
 import { useConfirm } from '../../../shared/ui/useConfirm'
@@ -21,6 +22,14 @@ export function useConfigEditor(actions: ConfigActions) {
 
   const configContent = ref('')
   const originalContent = ref('')
+  const revision = ref('')
+  const narrow = window.matchMedia('(max-width: 639px)')
+  const compact = ref(narrow.matches)
+  function resize() {
+    compact.value = narrow.matches
+  }
+  onMounted(() => narrow.addEventListener('change', resize))
+  onUnmounted(() => narrow.removeEventListener('change', resize))
   const loading = ref(false)
   const saving = ref(false)
   const rawImpactPanel = ref<InstanceType<typeof Popover>>()
@@ -42,6 +51,7 @@ export function useConfigEditor(actions: ConfigActions) {
     saving.value = true
     try {
       await configService.saveConfig(JSON.parse(submitted.content), submitted.revision)
+      revision.value = ''
       originalContent.value = submitted.content
       hasChanges.value = configContent.value !== submitted.content
       rawImpactPanel.value?.hide()
@@ -70,7 +80,8 @@ export function useConfigEditor(actions: ConfigActions) {
     automaticLayout: true,
     formatOnType: true,
     formatOnPaste: true,
-    minimap: { enabled: true },
+    minimap: { enabled: !compact.value },
+    lineNumbersMinChars: compact.value ? 2 : 5,
     scrollBeyondLastLine: false,
     fontSize: 14,
     tabSize: 2,
@@ -94,9 +105,11 @@ export function useConfigEditor(actions: ConfigActions) {
   })
 
   const loadConfig = async () => {
+    revision.value = ''
     loading.value = true
     try {
-      const { data } = await configService.getConfig()
+      const { data, revision: loadedRevision } = await configService.getConfig()
+      revision.value = loadedRevision ?? ''
       const jsonString = JSON.stringify(data, null, 2)
       configContent.value = jsonString
       originalContent.value = jsonString
@@ -140,6 +153,7 @@ export function useConfigEditor(actions: ConfigActions) {
         return
       }
       await configService.saveConfig(config, impact.revision)
+      revision.value = ''
       originalContent.value = submitted
       hasChanges.value = configContent.value !== submitted
       notify.success(t('config.toast.savedOk'))
@@ -282,6 +296,8 @@ export function useConfigEditor(actions: ConfigActions) {
 
   return {
     ...versions,
+    compact,
+    ...useFieldJump(configContent, hasChanges, revision, loading),
     t,
     configContent,
     loading,

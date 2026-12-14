@@ -56,6 +56,9 @@ func TestGetConfigReturnsUnknownFieldsInsideResponseEnvelope(t *testing.T) {
 	handler := testHandler(&Handler{configManager: configpkg.NewManager(configPath, "sing-box", "")})
 	requestContext := app.NewContext(0)
 	handler.GetConfig(context.Background(), requestContext)
+	if got := string(requestContext.Response.Header.Peek("X-Config-Revision")); got != configpkg.Fingerprint(raw) {
+		t.Fatal(got)
+	}
 
 	var response struct {
 		Code Code                       `json:"code"`

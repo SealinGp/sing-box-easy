@@ -1,4 +1,9 @@
 export default {
+  filters: { all: 'All', blockers: 'Potential blockers', guided: 'Guided fixes' },
+  moreLocations: 'Show more · {count} remaining',
+  located: 'Selected field',
+  changedField: 'The saved version or field changed. Review the finding again.',
+  draftKept: 'Your draft is open. Check the field before editing.',
   title: 'Compatibility',
   intro: 'Compare the saved configuration with your core and a release preview.',
   refresh: 'Check again',

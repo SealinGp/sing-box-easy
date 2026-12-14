@@ -26,9 +26,11 @@ const emit = defineEmits<{
 
 <template>
   <!-- Header -->
-  <div class="flex flex-wrap justify-between items-center gap-3 mb-4 shrink-0">
-    <h2 class="text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $t('config.title') }}</h2>
-    <div class="flex flex-wrap items-center gap-2">
+  <div class="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2 sm:mb-4 sm:gap-3">
+    <h2 class="hidden text-2xl font-semibold text-text-primary sm:block">
+      {{ $t('config.title') }}
+    </h2>
+    <div class="flex w-full flex-wrap items-center gap-1 sm:w-auto sm:gap-2">
       <RouterLink
         to="/dashboard/config/compatibility"
         class="rounded-control px-2 py-2 text-sm font-medium text-primary hover:bg-bg-tertiary"
@@ -39,6 +41,7 @@ const emit = defineEmits<{
       <button
         @click="emit('toggleTheme')"
         class="p-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-control transition-colors"
+        :aria-label="$t('config.toggleTheme')"
         :title="$t('config.toggleTheme')"
       >
         <svg
@@ -75,12 +78,13 @@ const emit = defineEmits<{
       <button
         @click="emit('toggleSplit')"
         :aria-pressed="isSplit"
-        class="p-2 rounded-control transition-colors"
+        class="hidden p-2 rounded-control transition-colors sm:inline-flex"
         :class="
           isSplit
             ? 'text-primary-600 dark:text-primary-400 bg-primary-100 dark:bg-primary-900/30'
             : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
         "
+        :aria-label="isSplit ? $t('config.splitOn') : $t('config.splitOff')"
         :title="isSplit ? $t('config.splitOn') : $t('config.splitOff')"
       >
         <svg
@@ -103,6 +107,7 @@ const emit = defineEmits<{
         @click="emit('toggleFullscreen')"
         :aria-pressed="isFullscreen"
         class="p-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-control transition-colors"
+        :aria-label="isFullscreen ? $t('config.exitFullscreen') : $t('config.enterFullscreen')"
         :title="isFullscreen ? $t('config.exitFullscreen') : $t('config.enterFullscreen')"
       >
         <svg
@@ -139,7 +144,7 @@ const emit = defineEmits<{
       <button
         @click="emit('formatDocument')"
         :disabled="loading"
-        class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-control hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors disabled:opacity-50"
+        class="px-2 sm:px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-control hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors disabled:opacity-50"
       >
         {{ $t('config.format') }}
       </button>
@@ -147,7 +152,7 @@ const emit = defineEmits<{
       <button
         @click="emit('validateConfig')"
         :disabled="loading || validating || !configContent"
-        class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-control hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors disabled:opacity-50"
+        class="px-2 sm:px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-control hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors disabled:opacity-50"
       >
         <span v-if="validating">{{ $t('config.validating') }}</span>
         <span v-else>{{ $t('config.validate') }}</span>
@@ -156,7 +161,7 @@ const emit = defineEmits<{
       <button
         @click="emit('restartService')"
         :disabled="restarting"
-        class="px-4 py-2 text-sm font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-300 dark:border-emerald-700 rounded-control hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-colors disabled:opacity-50"
+        class="px-2 sm:px-4 py-2 text-sm font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-300 dark:border-emerald-700 rounded-control hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-colors disabled:opacity-50"
         :title="$t('config.restartTitle')"
       >
         <span v-if="restarting">{{ $t('config.restarting') }}</span>
@@ -166,7 +171,7 @@ const emit = defineEmits<{
       <button
         @click="emit('openVersions')"
         :disabled="loading"
-        class="px-4 py-2 text-sm font-medium text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700 rounded-control hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors disabled:opacity-50"
+        class="px-2 sm:px-4 py-2 text-sm font-medium text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/20 border border-amber-300 dark:border-amber-700 rounded-control hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors disabled:opacity-50"
         :title="$t('config.versionsTitle')"
       >
         {{ $t('config.versions') }}
@@ -175,7 +180,7 @@ const emit = defineEmits<{
       <button
         @click="emit('resetChanges')"
         :disabled="loading || saving || !hasChanges"
-        class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-control hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors disabled:opacity-50"
+        class="px-2 sm:px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-control hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors disabled:opacity-50"
       >
         {{ $t('config.reset') }}
       </button>
@@ -184,13 +189,13 @@ const emit = defineEmits<{
         :ref="(element) => emit('anchor', element as HTMLButtonElement | null)"
         @click="emit('saveConfig')"
         :disabled="loading || saving || !hasChanges"
-        class="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-control hover:bg-primary-700 transition-colors disabled:opacity-50 flex items-center gap-2"
+        class="px-2 sm:px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-control hover:bg-primary-700 transition-colors disabled:opacity-50 flex items-center gap-2"
       >
         <span v-if="saving">{{ $t('config.saving') }}</span>
         <span v-else>{{ $t('config.save') }}</span>
         <span
           v-if="!saving && hasChanges"
-          class="text-xs opacity-75"
+          class="hidden text-xs opacity-75 sm:inline"
         >
           (Ctrl+S)
         </span>

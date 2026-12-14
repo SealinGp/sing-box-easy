@@ -14,7 +14,6 @@ import Button from '../../shared/ui/Button.vue'
 import Select from '../../shared/ui/volt/Select.vue'
 import Input from '../../shared/ui/Input.vue'
 import Alert from '../../shared/ui/Alert.vue'
-import Card from '../../shared/ui/Card.vue'
 
 const props = defineProps<{ options: Options; allowSave: boolean }>()
 const emit = defineEmits<{ saved: [status: ChangeStatus]; reload: [] }>()
@@ -110,8 +109,7 @@ async function submit() {
 }
 </script>
 <template>
-  <Card class="space-y-3 text-sm">
-    <h3 class="text-base font-semibold">{{ t('lifecycle.dependencies') }}</h3>
+  <div class="space-y-3 p-3 pt-0 text-sm">
     <div class="grid gap-3 sm:grid-cols-[11rem_minmax(0,1fr)]">
       <Select
         v-model="kind"
@@ -243,5 +241,5 @@ async function submit() {
         {{ t('compatibility.refresh') }}
       </Button>
     </Alert>
-  </Card>
+  </div>
 </template>

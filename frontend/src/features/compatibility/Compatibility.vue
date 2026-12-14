@@ -11,6 +11,7 @@ import Card from '../../shared/ui/Card.vue'
 import Select from '../../shared/ui/volt/Select.vue'
 import Skeleton from '../../shared/ui/Skeleton.vue'
 import DownloadMigration from './DownloadMigration.vue'
+import { categories, findingGroups, type Category } from './filters'
 import MigrationAssistant from './MigrationAssistant.vue'
 import BuildDetails from './BuildDetails.vue'
 import CompatibilityFinding from './CompatibilityFinding.vue'
@@ -34,6 +35,16 @@ const target = computed({
   },
 })
 const analysis = computed(() => reviewProfile(info.value, target.value))
+const filter = ref<Category>('all')
+const groups = computed(() =>
+  findingGroups(
+    analysis.value.comparison,
+    target.value,
+    !!running.value?.version,
+    !!report.value?.download_clients,
+  ),
+)
+const filtered = computed(() => groups.value[filter.value])
 const targetLabel = computed(() => analysis.value.candidate?.version || t('compatibility.target'))
 const known = computed(() =>
   versions.value.includes(installed.value?.version.replace(/^v/, '') ?? ''),
@@ -48,6 +59,14 @@ const feature = computed(() => (typeof route.query.feature === 'string' ? route.
 const expanded = ref(new Set<string>())
 const root = ref<HTMLElement>()
 const lifecycle = ref<InstanceType<typeof DownloadMigration>>()
+
+watch([feature, target], () => {
+  filter.value = 'all'
+})
+watch(filtered, (rows) => {
+  if (!rows.length) filter.value = 'all'
+  else if (!rows.some((rule) => expanded.value.has(rule.id))) expanded.value.add(rows[0]!.id)
+})
 
 function toggle(id: string) {
   if (expanded.value.has(id)) expanded.value.delete(id)
@@ -81,8 +100,10 @@ watch(
     for (const open of expanded.value) {
       if (!current.has(open)) expanded.value.delete(open)
     }
-    if (current.has(id)) expanded.value.add(id)
-    else if (rules[0] && !expanded.value.size) expanded.value.add(rules[0].id)
+    if (current.has(id)) {
+      if (!filtered.value.some((rule) => rule.id === id)) filter.value = 'all'
+      expanded.value.add(id)
+    } else if (rules[0] && !expanded.value.size) expanded.value.add(rules[0].id)
     if (!id) return
     await nextTick()
     const element = document.getElementById('finding-' + id)
@@ -251,8 +272,28 @@ watch(
         >
           {{ t('compatibility.empty') }}
         </Card>
+        <div
+          v-if="analysis.comparison.length > 1"
+          role="group"
+          :aria-label="t('compatibility.issues')"
+          class="flex flex-wrap gap-2"
+        >
+          <Button
+            v-for="category in categories"
+            :key="category"
+            size="sm"
+            :variant="filter === category ? 'primary' : 'secondary'"
+            :disabled="!groups[category].length"
+            :aria-pressed="filter === category"
+            @click="filter = category"
+          >
+            {{ t('compatibility.filters.' + category) }} · {{ groups[category].length }}
+          </Button>
+        </div>
         <CompatibilityFinding
           v-for="rule in analysis.comparison"
+          v-show="filtered.includes(rule)"
+          :revision="report.revision"
           :key="rule.id"
           :rule="rule"
           :target="targetLabel"

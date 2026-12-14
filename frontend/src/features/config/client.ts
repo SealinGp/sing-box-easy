@@ -10,9 +10,9 @@ export class ConfigService {
     this.api = api
   }
 
-  async getConfig(): Promise<BasicResponse<SingBoxConfig>> {
+  async getConfig(): Promise<BasicResponse<SingBoxConfig> & { revision?: string }> {
     const response = await this.api.get<BasicResponse<SingBoxConfig>>('/config')
-    return response.data
+    return { ...response.data, revision: String(response.headers?.['x-config-revision'] ?? '') }
   }
 
   async validateConfig(config: SingBoxConfig): Promise<BasicResponse<any>> {

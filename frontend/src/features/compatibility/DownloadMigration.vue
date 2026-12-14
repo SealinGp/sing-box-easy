@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useWorkspaceActive } from '../../shared/ui/workspaceContext'
 import { useConfirm } from '../../shared/ui/useConfirm'
@@ -14,8 +14,15 @@ import {
   type Revisions,
 } from '../../shared/config/downloads/client'
 import RevisionSummary from '../../shared/config/downloads/RevisionSummary.vue'
-import DependencyReview from './DependencyReview.vue'
-import ChangeForm from '../../shared/config/downloads/ChangeForm.vue'
+
+const DependencyReview = defineAsyncComponent(() => import('./DependencyReview.vue'))
+const ChangeForm = defineAsyncComponent(
+  () => import('../../shared/config/downloads/ChangeForm.vue'),
+)
+const dependencies = ref(false)
+function revealDependencies(event: Event) {
+  if ((event.currentTarget as HTMLDetailsElement).open) dependencies.value = true
+}
 
 const statusPanel = ref<HTMLElement>()
 const { t, te } = useI18n()
@@ -223,12 +230,24 @@ defineExpose({ writableRevision, migrated })
       @saved="saved"
     />
   </Card>
-  <DependencyReview
-    v-if="options?.entities && !opened"
-    :key="options.revision"
-    :options="options"
-    :allow-save="supported && status?.state !== 'pending' && !starting"
-    @saved="saved"
-    @reload="load"
-  />
+  <details
+    v-if="options?.entities"
+    v-show="!opened"
+    @toggle="revealDependencies"
+    class="rounded-surface border border-border bg-bg-secondary"
+  >
+    <summary
+      class="cursor-pointer rounded-surface p-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-primary"
+    >
+      {{ t('lifecycle.dependencies') }}
+    </summary>
+    <DependencyReview
+      v-if="dependencies"
+      :key="options.revision"
+      :options="options"
+      :allow-save="supported && status?.state !== 'pending' && !starting"
+      @saved="saved"
+      @reload="load"
+    />
+  </details>
 </template>
