@@ -128,3 +128,64 @@ with natural keyboard order and no automatic focus jump.
 - Bulk actions must identify their targets and show loading, failures and partial
   results where submitted. Destructive business operations must retain their
   existing permission, dependency and confirmation checks.
+
+## Review the complete task with Nielsen's ten usability heuristics
+
+Use these [usability heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/)
+as questions during design review and as observable outcomes in browser tests.
+Start with a task a user wants to finish, then walk the successful path and
+interrupt it at the point where the user could lose work or misunderstand risk.
+
+| Check | What to verify |
+| --- | --- |
+| 1. Is system status visible? | Show progress, the save result and the current service state where the action started. Keep pending restarts accessible across workspaces. |
+| 2. Does the interface speak the user's language? | Name the affected rule set, destination, resolver and actual scope before exposing JSON. |
+| 3. Can the user leave and return? | Restore the draft, search, scroll and focus after visiting a dependency. Confirm before discarding changed input. |
+| 4. Are actions consistent? | Use the same labels, icons, disabled states and confirmation semantics across cards, lists, the overview and detail pages. |
+| 5. Can we prevent a mistake? | Check dependencies, file classification and revisions at preview and commit. Show disruptive consequences before the user confirms. |
+| 6. Can the user recognize the answer? | Display current values, references and alternatives beside each choice. Make exceptions to a policy visible. |
+| 7. Can frequent users move quickly? | Support keyboard navigation, direct links to verified objects and retry of individual failed items. |
+| 8. Does the first screen show the decision? | Put the changed scope and essential consequences first. Keep long lists and technical detail available on demand. |
+| 9. Can the user recover? | Keep input and prior observations, mark stale results, identify the failed step and explain how to continue. |
+| 10. Is useful help available here? | Show concise field help on request. Link version warnings to the affected field, guidance and verification step. |
+
+### Evidence for configuration changes
+
+- A policy revision includes management state. A candidate hash binds a preview
+  to its command. The core file fingerprint identifies the saved file. Compare
+  values within the same category only.
+- A successful save can change management data alone. Report its effect separately
+  from any earlier pending restart. Before restarting, explain that the core
+  loads **all** saved changes and that connections can be interrupted.
+- An observed startup matching the saved file still leaves traffic to verify.
+  Show connection time, launch time, evidence source and missing observations.
+  A comparison with an old connection cannot establish a DNS leak.
+- In a rule-set handoff, distinguish inheriting a resolver from adding no DNS
+  match. Preserve prior DNS scope for an exception. Show conditional precedence,
+  terminal actions and uncertainty before asking users to accept the fallback.
+- When a write loses its response, verify the predicted resulting revision
+  before reporting success. A retry of the check must issue only reads.
+  A failed node probe after a subscription sync does not justify another sync.
+- Keep credentials and connection details out of query strings, persisted tab
+  state, screenshots and diagnostic exports. End pending jobs on session exit.
+
+### Acceptance walkthrough
+
+Run against isolated local data with `scripts/dev-local.sh` and repeat in the
+production preview. Record the viewport, language, theme, motion preference,
+observed network writes and any simulated responses in the delivery notes.
+
+1. Add a domain set to a policy with a dedicated resolver. Select fallback only
+   for the new set. Inspect both scopes, return to edit, then save. Repeat from
+   a filtered rule-set card after choosing to configure later.
+2. Change the underlying configuration between preview and save. Review the
+   affected sections, keep independent edits, re-evaluate DNS and verify that
+   the original command cannot overwrite another user's work.
+3. Inspect a connection established before the current launch. Fail one active
+   check, retry just that check and follow a log link back to the sample.
+4. Interrupt a subscription batch with a provider download failure, a restart
+   failure and an ambiguous network outcome. Count writes per provider. Check
+   the same operation from both the overview and subscriptions page.
+5. With keyboard only, open a long editor, switch between form and technical
+   views, fix a validation error, interrupt a transition and return to the
+   trigger. Check light and dark themes at desktop and phone widths.

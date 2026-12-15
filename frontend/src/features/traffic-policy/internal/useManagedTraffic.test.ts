@@ -66,7 +66,12 @@ async function withEditor(
         legacy: false,
         locale: 'en',
         messages: {
-          en: { managed: { ux: { conflict: 'conflict' }, guide: { setChanged: 'review DNS' } } },
+          en: {
+            managed: {
+              ux: { conflict: 'conflict' },
+              guide: { setChanged: 'review DNS', reloaded: 'reloaded' },
+            },
+          },
         },
       }),
     )
@@ -179,5 +184,58 @@ test('a handoff also checks the rule sets already in the target policy', async (
     await nextTick()
     await editor.previewPolicy()
     expect(editor.plan.value?.command.expected_set_kinds).toEqual({ old: 'ip', new: 'domain' })
+  })
+})
+
+test('reviewing conflicts keeps the old baseline until the user chooses to reload', async () => {
+  await withEditor(async (editor, _, latest) => {
+    editor.openPolicy()
+    editor.policy.value!.name = 'New independent policy'
+    editor.conditions.value[0]!.value = 'held.example'
+    latest.route_rules = [{ action: 'reject' }]
+    await nextTick()
+    await editor.previewPolicy()
+    await editor.refresh()
+    expect(editor.sections.value).toContain('route')
+    expect(editor.snapshot.value?.revision).toBe('r1')
+    await editor.refresh()
+    await nextTick()
+    expect(editor.snapshot.value?.revision).toBe('r2')
+    expect(editor.conditions.value[0]?.value).toBe('held.example')
+    expect(editor.policy.value?.name).toBe('New independent policy')
+    expect(editor.plan.value).toBeNull()
+    await editor.previewPolicy()
+    expect(editor.plan.value?.command.revision).toBe('r2')
+  })
+})
+
+test('handoff invalidates the old fallback after a resolver change', async () => {
+  await withEditor(async (editor, router, latest) => {
+    await router.push({ path, query: { rule_set: 'new' } })
+    await nextTick()
+    if (editor.pending.value) await editor.resume()
+    await nextTick()
+    editor.policy.value!.outbound = 'direct'
+    await nextTick()
+    editor.handoff.value!.decision = 'fallback'
+    await nextTick()
+    const original = editor.snapshot.value!
+    editor.snapshot.value = {
+      ...original,
+      revision: 'r0',
+      dns_default: { source: 'first', tag: 'before', type: 'local' },
+    }
+    await nextTick()
+    editor.handoff.value!.decision = 'fallback'
+    await nextTick()
+    await editor.previewPolicy()
+    expect(editor.plan.value).toBeNull()
+    await editor.refresh()
+    expect(editor.sections.value).toContain('dns')
+    await editor.refresh()
+    await nextTick()
+    expect(editor.snapshot.value!.revision).toBe(latest.revision)
+    expect(String(editor.handoff.value?.decision)).toBe('')
+    expect(editor.policy.value?.outbound).toBe('direct')
   })
 })

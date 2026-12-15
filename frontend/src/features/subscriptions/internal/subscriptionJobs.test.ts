@@ -44,3 +44,21 @@ test('lost response or restart failure stops further writes, cancellation sends 
     expect(jobs.rows.value[1]?.phase).toBe('skipped')
   }
 })
+
+test('closing the dashboard cannot continue queued writes in a new session', async () => {
+  const writes: string[] = []
+  const jobs = createSubscriptionJobs(
+    async (id) => {
+      writes.push(id)
+      return { code: 0, msg: '', data }
+    },
+    async () => {},
+    async () => {
+      jobs.dispose()
+    },
+  )
+  await jobs.start(targets, yes)
+  expect(writes).toEqual(['a'])
+  expect(jobs.rows.value.length).toBe(0)
+  expect(jobs.finished.value).toBe(0)
+})

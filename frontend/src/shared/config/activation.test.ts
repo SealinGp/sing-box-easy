@@ -34,3 +34,44 @@ test('restart rechecks the saved revision and never retries a failed command', a
   expect(calls).toBe(1)
   expect(state.issue.value).toBe('restartFailed')
 })
+
+test('service states other than pending never run the restart operation', async () => {
+  for (const state of ['applied', 'unknown', 'stopped'] as const) {
+    const service = createActivation(async () => ({ ...pending, state }))
+    let count = 0
+    await service.refresh()
+    await service.restart(async () => count++)
+    expect(count).toBe(0)
+  }
+})
+test('a late revision check cannot put stale state back after a newer save', async () => {
+  let finish!: (v: Revisions) => void
+  let n = 0
+  const service = createActivation(async () =>
+    ++n === 1
+      ? new Promise<Revisions>((resolve) => {
+          finish = resolve
+        })
+      : pending,
+  )
+  const first = service.refresh()
+  await service.refresh(true)
+  finish({ ...pending, state: 'applied' })
+  await first
+  expect(service.current.value?.state).toBe('pending')
+})
+test('restart confirmation covers only the reviewed file and process lifetime', async () => {
+  let current = { ...pending, started: 100 }
+  const service = createActivation(async () => current)
+  await service.refresh()
+  let calls = 0
+  current = { ...current, started: 101 }
+  await service.restart(async () => calls++)
+  expect(calls).toBe(0)
+  await service.restart(async () => {
+    calls++
+    current = { ...current, state: 'applied', active: pending.saved, started: 102 }
+  })
+  expect(calls).toBe(1)
+  expect(service.current.value?.state).toBe('applied')
+})
