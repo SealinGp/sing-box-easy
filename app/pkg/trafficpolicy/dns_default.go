@@ -25,21 +25,26 @@ func dnsDefault(dns Rule) DNSDefault {
 		return invalid
 	}
 	servers := array(dns["servers"])
-	if len(servers) == 0 && final == "" {
-		if dns["servers"] != nil && servers == nil {
-			return invalid
-		}
-		return DNSDefault{Source: "local", Tag: "local", Type: "local"}
+	if dns["servers"] != nil && servers == nil {
+		return invalid
 	}
-	// sing-box assigns untagged transports their zero-based index. The list
-	// of selectable named resolvers omits these, so inspect the ordered array.
 	seen := make(map[string]bool)
 	result := invalid
-	for i, raw := range servers {
+	for _, raw := range servers {
 		server, ok := raw.(Rule)
 		if !ok {
 			return invalid
 		}
+		kind, detour := dnsTransport(server)
+		if kind == "" {
+			return invalid
+		}
+		// sing-box converts legacy rcode servers into rule actions before
+		// assigning zero-based tags to the remaining unnamed transports.
+		if kind == C.DNSTypeLegacyRcode {
+			continue
+		}
+		i := len(seen)
 		tag, ok := server["tag"].(string)
 		if !ok && server["tag"] != nil {
 			return invalid
@@ -54,26 +59,40 @@ func dnsDefault(dns Rule) DNSDefault {
 		if tag != final && !(final == "" && i == 0) {
 			continue
 		}
-		kind, _ := server["type"].(string)
-		// Only upgrade legacy transports. A newer core can support typed
-		// resolvers that are absent from the bundled decoder's registry.
-		if kind == "" || kind == C.DNSTypeLegacy {
-			var transport option.DNSServerOptions
-			ctx := config.CreateContext(context.Background())
-			if err := transport.UnmarshalJSONContext(ctx, encoded(server)); err != nil {
-				return invalid
-			}
-			kind = transport.Type
-		}
-		if kind == "" || kind == C.DNSTypeFakeIP || kind == C.DNSTypeLegacyRcode {
+		if kind == C.DNSTypeFakeIP {
 			return invalid
 		}
-		detour, _ := server["detour"].(string)
 		source := "final"
 		if final == "" {
 			source = "first"
 		}
 		result = DNSDefault{Source: source, Tag: tag, Type: kind, Detour: detour}
 	}
+	if len(seen) == 0 && final == "" {
+		return DNSDefault{Source: "local", Tag: "local", Type: "local"}
+	}
 	return result
+}
+
+// Upgrade only legacy transports. A newer core can support typed resolvers
+// that are absent from the bundled decoder's registry.
+func dnsTransport(server Rule) (kind, detour string) {
+	kind, _ = server["type"].(string)
+	detour, _ = server["detour"].(string)
+	if kind != "" && kind != C.DNSTypeLegacy {
+		if kind == C.DNSTypeLegacyRcode {
+			return "", ""
+		}
+		return kind, detour
+	}
+	var transport option.DNSServerOptions
+	ctx := config.CreateContext(context.Background())
+	if err := transport.UnmarshalJSONContext(ctx, encoded(server)); err != nil {
+		return "", ""
+	}
+	if transport.Type == C.DNSTypeDHCP {
+		// The legacy upgrader only carries over the interface for DHCP.
+		detour = ""
+	}
+	return transport.Type, detour
 }

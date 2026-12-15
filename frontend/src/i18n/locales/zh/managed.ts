@@ -2,6 +2,7 @@ export default {
   guide: {
     reload: '配置已变更。请刷新策略，重新检查 DNS 和规则顺序后再预览。',
     reloaded: '已载入最新策略，请重新检查 DNS 和规则顺序。',
+    setChanged: '规则集内容已变更，已保留草稿。请检查 DNS 设置后重新预览。',
     conflict: '策略或解析配置已变更，已保留草稿。请取消当前编辑后重新选择策略。',
     result: {
       inherit: '沿用策略的 DNS',

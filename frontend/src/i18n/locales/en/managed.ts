@@ -3,6 +3,7 @@ export default {
     reload:
       'The configuration changed. Refresh the policy and review DNS and rule order before previewing.',
     reloaded: 'Policy refreshed. Review DNS and rule order again.',
+    setChanged: 'A rule set changed. Review the DNS settings in your draft and preview again.',
     conflict:
       'The policy or DNS configuration changed. Your draft is preserved. Cancel this edit and select the policy again.',
     result: {

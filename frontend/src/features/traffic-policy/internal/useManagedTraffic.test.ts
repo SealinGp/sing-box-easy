@@ -65,7 +65,9 @@ async function withEditor(
       createI18n({
         legacy: false,
         locale: 'en',
-        messages: { en: { managed: { guide: { conflict: 'conflict' } } } },
+        messages: {
+          en: { managed: { guide: { conflict: 'conflict', setChanged: 'review DNS' } } },
+        },
       }),
     )
     app.mount({})
@@ -130,5 +132,52 @@ test('an IP-only handoff sends the observed classification with its preview', as
     await nextTick()
     await editor.previewPolicy()
     expect(editor.plan.value?.command.expected_set_kinds).toEqual({ new: 'ip' })
+  })
+})
+
+test('ordinary policy preview stops for a changed file, keeps the draft and checks the new kind on retry', async () => {
+  await withEditor(async (editor, _, latest) => {
+    editor.snapshot.value = { ...latest, ip_only_sets: ['new'], set_kinds: { new: 'ip' } }
+    editor.openPolicy()
+    editor.policy.value!.name = 'Draft'
+    editor.conditions.value = [{ kind: 'rule_set', value: 'new' }]
+    await nextTick()
+    await editor.previewPolicy()
+    expect(editor.plan.value).toBeNull()
+    expect(editor.error.value).toBe('review DNS')
+    expect(editor.snapshot.value?.set_kinds?.new).toBe('domain')
+    expect(editor.policy.value?.name).toBe('Draft')
+    editor.dnsChoice.value = 'server:local'
+    await nextTick()
+    await editor.previewPolicy()
+    expect(editor.plan.value?.command.expected_set_kinds).toEqual({ new: 'domain' })
+    expect(editor.plan.value?.command.policy?.dns_server).toBe('local')
+  })
+})
+
+test('a handoff also checks the rule sets already in the target policy', async () => {
+  await withEditor(async (editor, router, latest) => {
+    latest.rule_sets.push('old')
+    latest.set_kinds = { new: 'domain', old: 'ip' }
+    latest.ip_only_sets = ['old']
+    latest.policies.push({
+      id: 'existing',
+      status: 'synced',
+      name: 'Route',
+      group_id: '',
+      mode: 'or',
+      outbound: 'direct',
+      route_index: 0,
+      dns_index: 0,
+      conditions: [{ kind: 'rule_set', values: ['old'] }],
+    })
+    await router.push({ path, query: { rule_set: 'new', policy: 'existing' } })
+    await nextTick()
+    if (editor.pending.value) await editor.resume()
+    await nextTick()
+    editor.handoff.value!.decision = 'fallback'
+    await nextTick()
+    await editor.previewPolicy()
+    expect(editor.plan.value?.command.expected_set_kinds).toEqual({ old: 'ip', new: 'domain' })
   })
 })

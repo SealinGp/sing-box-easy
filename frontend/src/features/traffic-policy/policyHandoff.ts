@@ -178,7 +178,9 @@ export function reloadHandoff(
   }
   // Never let the default for a dedicated resolver silently replace a
   // fallback exception, including on a second refresh awaiting consent.
-  if (handoff.decision !== 'ip' && (h.decision === 'fallback' || h.decision === '')) {
+  if (handoff.decision !== 'ip' && h.decision === 'ip') {
+    handoff.decision = ''
+  } else if (handoff.decision !== 'ip' && (h.decision === 'fallback' || h.decision === '')) {
     const unchanged =
       s.revision === before.revision &&
       s.set_kinds?.[h.tag] === before.set_kinds?.[h.tag] &&

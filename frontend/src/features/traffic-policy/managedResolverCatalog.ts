@@ -1,4 +1,10 @@
-import type { ManagedSnapshot } from './client'
+import type { ManagedPolicy, ManagedSnapshot } from './client'
+
+export function observedSetKinds(policy: ManagedPolicy, snapshot: ManagedSnapshot) {
+  const tags = policy.conditions.flatMap((c) => (c.kind === 'rule_set' ? c.values : []))
+  if (!tags.length) return
+  return Object.fromEntries(tags.map((tag) => [tag, snapshot.set_kinds?.[tag] ?? 'unknown']))
+}
 
 function editorContext(snapshot: ManagedSnapshot) {
   const { revision, servers, dns_paths, ...context } = snapshot

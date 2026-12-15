@@ -310,3 +310,17 @@ test('refresh never silently replaces a fallback exception with inherited DNS', 
     handoff: { decision: '' },
   })
 })
+
+test('an intervening IP-only refresh cannot undo a fallback exception', () => {
+  const s = snapshot()
+  const { handoff, draft } = beginHandoff(s, 'new', current)
+  handoff.decision = 'fallback'
+  const ip = { ...s, ip_only_sets: ['ip', 'new'], set_kinds: { ...s.set_kinds, new: 'ip' } }
+  const skip = reloadHandoff(ip, handoff, draft, s)
+  if ('issue' in skip) throw Error(skip.issue)
+  expect(skip.handoff.decision).toBe('ip')
+  const restored = reloadHandoff(s, skip.handoff, skip.draft, ip)
+  if ('issue' in restored) throw Error(restored.issue)
+  expect(restored.handoff.decision).toBe('')
+  expect(prepareHandoff(restored.handoff, restored.draft, s)).toEqual({ issue: 'chooseDNS' })
+})

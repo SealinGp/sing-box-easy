@@ -20,7 +20,11 @@ import {
   type ManagedPlan,
 } from '../client'
 import { readDNSRuleDraft, writeDNSRuleDraft } from '../../../shared/config/dnsRuleDraft'
-import { onlyAddedRuleSets, refreshResolverCatalog } from '../managedResolverCatalog'
+import {
+  observedSetKinds,
+  onlyAddedRuleSets,
+  refreshResolverCatalog,
+} from '../managedResolverCatalog'
 import { managedPolicyDraft } from '../managedPolicyDraft'
 import { matchValues } from '../trafficPolicyConfig'
 
@@ -267,7 +271,7 @@ export function useManagedTraffic() {
       busy.value = false
     }
   }
-  async function refreshDraft() {
+  async function refreshDraft(expected?: Record<string, string>) {
     const previous = snapshot.value
     if (!previous || !policy.value) return
     const latest = await service.list()
@@ -276,19 +280,31 @@ export function useManagedTraffic() {
       snapshot.value = latest
       return
     }
-    const tag = handoff.value?.tag
-    if (
-      latest.revision !== previous.revision ||
-      (tag && latest.set_kinds?.[tag] !== previous.set_kinds?.[tag])
-    )
+    if (latest.revision !== previous.revision)
       throw new Error(t(handoff.value ? 'managed.guide.reload' : 'managed.guide.conflict'))
+    const tags = new Set(Object.keys(expected ?? {}))
+    if (handoff.value) tags.add(handoff.value.tag)
+    for (const tag of tags) {
+      if (latest.set_kinds?.[tag] === previous.set_kinds?.[tag]) continue
+      if (handoff.value) throw new Error(t('managed.guide.reload'))
+      // The document is unchanged. Keep the draft and expose the latest
+      // DNS controls before the user requests a new preview.
+      snapshot.value = latest
+      throw new Error(t('managed.guide.setChanged'))
+    }
   }
   async function preview(command: ManagedCommand) {
     busy.value = true
     clearPlan()
     try {
       const generation = previewGeneration
-      if (policy.value) await refreshDraft()
+      if (command.action === 'save_policy' && command.policy && snapshot.value) {
+        command = {
+          ...command,
+          expected_set_kinds: observedSetKinds(command.policy, snapshot.value),
+        }
+      }
+      if (policy.value) await refreshDraft(command.expected_set_kinds)
       if (generation !== previewGeneration) return
       const result = await service.plan({ ...command, revision: snapshot.value?.revision })
       if (generation !== previewGeneration) return
@@ -328,11 +344,8 @@ export function useManagedTraffic() {
         error.value = t('managed.guide.' + result.issue)
         return
       }
-      const tag = handoff.value.tag
-      const kind = snapshot.value.set_kinds?.[tag]
       return preview({
         action: 'save_policy',
-        expected_set_kinds: kind ? { [tag]: kind } : undefined,
         policy: result.policy,
       })
     }

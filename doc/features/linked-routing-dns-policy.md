@@ -185,9 +185,9 @@ Authenticated endpoints (available under both API prefixes):
   sent as `X-Managed-Revision` on `PUT /config`; impact cannot be bypassed by skipping
   the frontend. Nothing is silently regenerated after a manual edit.
 
-When a new rule set opens the policy editor, the editor reads `set_kinds`
-and `dns_default` from the snapshot. For `save_policy`, it sends the observed
-classification as `expected_set_kinds`, a map from rule-set tag to kind.
+The policy editor reads `set_kinds` and `dns_default` from the snapshot.
+For `save_policy`, it sends `expected_set_kinds`, a map from each rule-set
+tag in the route conditions to its observed classification.
 This optional field lets the server reject a stale DNS decision before preview.
 The preview's `candidate_hash` also covers the classifications of all rule sets
 in the policy's route conditions. A local file or cached set can change without
