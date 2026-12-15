@@ -1,3 +1,4 @@
+import { useEditorSaved } from '../../../shared/ui/editor/editorContext'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useFocusTarget } from '../../../shared/ui/useFocusTarget'
 import { useI18n } from 'vue-i18n'
@@ -9,6 +10,7 @@ import type { PickerOption } from '../../../shared/ui/SearchPicker.vue'
 
 export function useNodeRulesPage() {
   const { t } = useI18n()
+  const savedEditor = useEditorSaved()
   const store = useNodeRulesStore()
   const { filters, groups, keywords, templates, preview, loading, error } = storeToRefs(store)
 
@@ -244,6 +246,7 @@ export function useNodeRulesPage() {
       } else {
         await store.createFilter(input)
       }
+      savedEditor(t('nav.nodeRules'))
       editingFilterId.value = null
     } catch (e) {
       notice.value = e instanceof Error ? e.message : String(e)
@@ -335,6 +338,7 @@ export function useNodeRulesPage() {
       } else {
         await store.createGroup(input)
       }
+      savedEditor(t('nav.nodeRules'))
       editingGroupId.value = null
     } catch (e) {
       notice.value = e instanceof Error ? e.message : String(e)

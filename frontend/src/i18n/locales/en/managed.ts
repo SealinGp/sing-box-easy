@@ -1,4 +1,36 @@
 export default {
+  editing: {
+    locate: 'Find error',
+    busy: 'Working…',
+    saved: 'Saved · {object}',
+    order: 'Rules are checked in order. An earlier terminal rule can stop later matches.',
+    parallel:
+      'Servers answer in parallel. Check whether a missing response rejects the query or continues with later rules.',
+    fallback:
+      'Names without a dedicated rule may still match existing conditions. Only unconditional steps are shown in evaluation order.',
+    returnLogs: 'Back to logs',
+    active: 'Affected fields found in the saved configuration',
+    history: 'Earlier logs contain warnings. The current scan found no affected fields.',
+    unknown: 'The saved configuration could not be verified. Check again.',
+    review: 'Open first affected field',
+    count: '{n} changes',
+  },
+  jobs: {
+    confirm:
+      'Refresh {n} subscriptions? Each successful refresh restarts sing-box and loads all saved changes. Connections may be interrupted.',
+    progress: 'Subscription updates {done} / {total} · {issues} to review',
+    waiting: 'Queued',
+    updating: 'Updating…',
+    probing: 'Testing nodes…',
+    probe_failed: 'Synced, but node checks failed',
+    fetch_failed: 'Download failed. Check the subscription URL and network.',
+    empty_feed: 'No nodes returned. Previous configuration retained.',
+    restart_failed: 'Configuration updated. Restart failed. Check the service.',
+    check_required: 'Outcome unknown. Check the last update and service state before retrying.',
+    skipped: 'Paused after an uncertain operation.',
+    retry: 'Retry this item',
+    help: 'Updating downloads nodes, synchronizes references and restarts the core. Reloading the list only reads local records.',
+  },
   links: {
     configure: 'Configure traffic policy',
     title: 'Configure traffic policy for “{tag}”',

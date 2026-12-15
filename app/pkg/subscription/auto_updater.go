@@ -2,6 +2,7 @@ package subscription
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -223,6 +224,13 @@ func (au *Service) RefreshByID(id string) (*UpdateResult, error) {
 	return au.Refresh(context.Background(), id)
 }
 
+// Only download errors are safe to retry without first checking the saved configuration.
+var (
+	ErrFetch          = errors.New("failed to fetch nodes")
+	ErrEmptyFeed      = errors.New("no nodes returned from subscription")
+	ErrRefreshRestart = errors.New("subscription updated but failed to restart sing-box")
+)
+
 func (au *Service) Refresh(ctx context.Context, id string) (*UpdateResult, error) {
 	sub, err := au.repository.Get(id)
 	if err != nil {
@@ -233,7 +241,7 @@ func (au *Service) Refresh(ctx context.Context, id string) (*UpdateResult, error
 		return nil, err
 	}
 	if err := au.restartService(); err != nil {
-		return nil, fmt.Errorf("subscription updated but failed to restart sing-box: %w", err)
+		return nil, fmt.Errorf("%w: %w", ErrRefreshRestart, err)
 	}
 	result.Restarted = true
 	return result, nil
@@ -287,11 +295,11 @@ func (au *Service) updateSubscription(ctx context.Context, sub *Subscription) (r
 		ProxyURL: sub.ProxyURL,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("failed to fetch nodes: %w", err)
+		return nil, fmt.Errorf("%w: %w", ErrFetch, err)
 	}
 
 	if len(newNodes) == 0 {
-		return nil, fmt.Errorf("no nodes returned from subscription")
+		return nil, ErrEmptyFeed
 	}
 
 	// Step 1b: Collect account metadata from BOTH sources (providers use one or

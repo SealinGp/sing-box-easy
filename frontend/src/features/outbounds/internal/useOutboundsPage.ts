@@ -1,3 +1,4 @@
+import { useEditorSaved } from '../../../shared/ui/editor/editorContext'
 import { ref, onMounted, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Outbound } from '../../../shared/config/outbound'
@@ -25,6 +26,7 @@ export function useOutboundsPage() {
   const saveError = ref('')
   const toast = useToast()
   const { t, te } = useI18n()
+  const savedEditor = useEditorSaved()
 
   // The installed binary, for gating retired types — see useSingBoxVersion.
   const { singBoxVersion } = useSingBoxVersion()
@@ -310,6 +312,7 @@ export function useOutboundsPage() {
           life: 3000,
         })
       }
+      savedEditor(t('nav.outbounds'))
       closeModal()
     } catch (err: any) {
       saveError.value = err.message || t('outbounds.toast.saveFailed')

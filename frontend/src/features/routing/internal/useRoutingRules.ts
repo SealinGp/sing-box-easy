@@ -1,3 +1,4 @@
+import { useEditorSaved } from '../../../shared/ui/editor/editorContext'
 import { useRuleDraftKeys } from '../../../shared/ui/editor/useRuleDraftKeys'
 import { useConfigCatalog } from '../../../shared/config/catalog'
 import { configSnapshot } from '../../../shared/config/configSnapshot'
@@ -29,6 +30,7 @@ export function useRoutingRules() {
   const { singBoxVersion } = useSingBoxVersion()
   const toast = useToast()
   const { t } = useI18n()
+  const savedEditor = useEditorSaved()
   const snapshot = configSnapshot(() => t('nav.stalePage'))
   async function checkedRevision() {
     const { data } = await routeService.getRouteRules()
@@ -112,6 +114,7 @@ export function useRoutingRules() {
     formError.value = ''
     try {
       await routeService.addRouteRule(rule)
+      savedEditor(t('route.tabs.rules'))
       drafts.written()
       toast.add({
         severity: 'success',
@@ -136,6 +139,7 @@ export function useRoutingRules() {
     try {
       const revision = await checkedRevision()
       await routeService.updateRouteRule(index, rule, revision)
+      savedEditor(t('route.tabs.rules'))
       drafts.written(index)
       toast.add({
         severity: 'success',

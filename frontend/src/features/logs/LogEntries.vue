@@ -56,7 +56,10 @@ const LEVEL_TEXT: Record<LogLevel, string> = {
         {{ row.entry.message }}
         <RouterLink
           v-if="row.migration"
-          :to="{ path: '/dashboard/config/compatibility', query: { feature: row.migration } }"
+          :to="{
+            path: '/dashboard/config/compatibility',
+            query: { feature: row.migration, from: 'logs' },
+          }"
           class="ml-2 inline-block font-sans font-medium text-primary hover:underline"
         >
           {{ $t('compatibility.review') }} →

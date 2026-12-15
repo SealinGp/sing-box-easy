@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FieldHelp from '../../../shared/ui/FieldHelp.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dnsRuleOutcome } from '../../../shared/config/rules/dnsRulePresentation'
@@ -13,7 +14,13 @@ const terminal = computed(() =>
 </script>
 <template>
   <section class="space-y-2 rounded-control border border-border bg-bg-tertiary p-4 text-sm">
-    <h3 class="font-semibold">{{ t('managed.guide.current') }}</h3>
+    <h3 class="flex items-center gap-1 font-semibold">
+      {{ t('managed.guide.current') }}
+      <FieldHelp
+        :label="t('managed.guide.current')"
+        :text="t('managed.editing.fallback')"
+      />
+    </h3>
     <p
       v-if="terminal"
       class="text-sm font-medium text-warning"

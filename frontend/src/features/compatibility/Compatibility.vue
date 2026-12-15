@@ -56,6 +56,18 @@ const historical = computed(() =>
   ),
 )
 const feature = computed(() => (typeof route.query.feature === 'string' ? route.query.feature : ''))
+const selectedRule = computed(() =>
+  analysis.value.comparison.find((rule) => rule.id === feature.value),
+)
+const firstPath = computed(() =>
+  failed.value ? undefined : selectedRule.value?.locations?.[0]?.path,
+)
+const evidence = computed(() => {
+  if (failed.value || !report.value?.revision || !analysis.value.reviewed) return 'unknown'
+  if (firstPath.value) return 'active'
+  if (!selectedRule.value && logs.value?.events[feature.value]?.length) return 'history'
+  return 'unknown'
+})
 const expanded = ref(new Set<string>())
 const root = ref<HTMLElement>()
 const lifecycle = ref<InstanceType<typeof DownloadMigration>>()
@@ -130,6 +142,13 @@ watch(
       </div>
       <div class="flex flex-wrap items-center gap-4">
         <RouterLink
+          v-if="route.query.from === 'logs'"
+          to="/dashboard/logs"
+          class="text-sm text-primary underline"
+        >
+          {{ t('managed.editing.returnLogs') }}
+        </RouterLink>
+        <RouterLink
           to="/dashboard/config"
           class="text-sm font-medium text-primary hover:underline"
         >
@@ -149,6 +168,27 @@ watch(
         </Button>
       </div>
     </header>
+    <section
+      v-if="feature && !loading"
+      class="flex flex-wrap items-center justify-between gap-3 rounded-control border border-border p-3 text-sm"
+      role="status"
+    >
+      <div class="min-w-0 space-y-1 break-words">
+        <p class="font-semibold">{{ title(feature) }} · {{ t('managed.editing.' + evidence) }}</p>
+        <p>
+          {{ t('compatibility.installed') }} · {{ installed?.version || '—' }} ·
+          {{ t('compatibility.running') }} · {{ running?.version || '—' }}
+        </p>
+        <code v-if="firstPath">{{ firstPath }}</code>
+      </div>
+      <RouterLink
+        v-if="firstPath && report?.revision"
+        class="text-primary underline"
+        :to="{ path: '/dashboard/config', query: { field: firstPath, revision: report.revision } }"
+      >
+        {{ t('managed.editing.review') }}
+      </RouterLink>
+    </section>
     <Alert
       v-if="failed"
       type="error"

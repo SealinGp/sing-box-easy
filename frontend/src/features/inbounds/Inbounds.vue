@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useEditorSaved } from '../../shared/ui/editor/editorContext'
 import SplitEditor from '../../shared/ui/editor/SplitEditor.vue'
 import { taggedRecords } from '../../shared/ui/editor/records'
 
@@ -36,6 +37,7 @@ const inbounds = ref<Inbound[]>([])
 const loading = ref(false)
 const toast = useToast()
 const { t, te } = useI18n()
+const savedEditor = useEditorSaved()
 
 const DEFAULT_TYPE: InboundTypeName = 'mixed'
 
@@ -173,6 +175,7 @@ const handleSave = async () => {
         life: 3000,
       })
     }
+    savedEditor(t('nav.inbounds'))
     closeModal()
     await fetchInbounds()
   } catch (err: any) {

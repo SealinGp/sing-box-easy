@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { useSubscriptionJobs } from '../subscriptionJobs'
 import type { Subscription } from '../model'
 import TooltipTarget from '../../../shared/ui/TooltipTarget.vue'
 import IconButton from '../../../shared/ui/IconButton.vue'
 import PopConfirm from '../../../shared/ui/PopConfirm.vue'
 import { CloudArrowDownIcon } from '@heroicons/vue/24/outline'
 defineProps<{ subscription: Subscription; busy: boolean; expanded?: boolean }>()
+const { busy: running } = useSubscriptionJobs()
 const emit = defineEmits<{ update: []; edit: []; delete: [] }>()
 </script>
 <template>
@@ -15,7 +17,7 @@ const emit = defineEmits<{ update: []; edit: []; delete: [] }>()
       class="icon-action"
       :aria-busy="busy"
       @click="emit('update')"
-      :disabled="busy"
+      :disabled="running || busy"
       :text="$t('subscriptions.tooltip.update')"
       :aria-label="$t('subscriptions.update')"
     >

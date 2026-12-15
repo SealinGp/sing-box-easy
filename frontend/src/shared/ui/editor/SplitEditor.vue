@@ -4,6 +4,7 @@ import {
   inject,
   nextTick,
   onBeforeUnmount,
+  onUpdated,
   provide,
   reactive,
   ref,
@@ -19,6 +20,7 @@ import {
   ClipboardDocumentIcon,
 } from '@heroicons/vue/24/outline'
 import { writeTextToClipboard } from '../../clipboard'
+import SaveFeedback from '../SaveFeedback.vue'
 import Button from '../Button.vue'
 import TooltipTarget from '../TooltipTarget.vue'
 import { useWorkspaceActive, useWorkspaceDirty } from '../workspaceContext'
@@ -118,10 +120,35 @@ watch(generation, async () => {
     ?.querySelector<HTMLElement>('[aria-current=true]')
     ?.scrollIntoView({ block: 'nearest' })
 })
-watch([view, generation], () => {
+// Keep the editing position while inspecting the diff or the technical view.
+const positions = new Map<string, number>()
+watch([view, generation], ([next, id], [previous, lastId]) => {
   copied.value = ''
-  if (body.value) body.value.scrollTop = 0
+  if (id !== lastId) positions.clear()
+  else positions.set(previous, body.value?.scrollTop ?? 0)
+  void nextTick(() => {
+    if (body.value && generation.value === id && view.value === next)
+      body.value.scrollTop = positions.get(next) ?? 0
+  })
 })
+const canLocate = ref(false)
+function firstError() {
+  return body.value?.querySelector<HTMLElement>(
+    'input[aria-invalid="true"],textarea[aria-invalid="true"],[role="combobox"][aria-invalid="true"]',
+  )
+}
+function checkErrors() {
+  canLocate.value = !!firstError()
+}
+onUpdated(checkErrors)
+async function locateError() {
+  view.value = 'form'
+  await nextTick()
+  const field = firstError()
+  field?.scrollIntoView({ block: 'center' })
+  field?.focus({ preventScroll: true })
+}
+
 function choose(item?: EditorRecord) {
   if (locked.value || item?.id === props.activeId) return
   remember()
@@ -285,6 +312,8 @@ async function copy() {
                 v-show="view === 'form'"
                 :inert="busy || stale"
                 @submit.capture="guardSubmit"
+                @invalid.capture="checkErrors"
+                @input="nextTick(checkErrors)"
               >
                 <slot />
               </div>
@@ -348,20 +377,30 @@ async function copy() {
               </template>
             </div>
             <footer
-              class="flex shrink-0 flex-wrap items-center gap-2 border-t border-border px-4 py-3 @2xl/editor:px-6"
+              class="flex shrink-0 flex-wrap items-center gap-2 border-t border-border px-4 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))] @2xl/editor:px-6"
             >
-              <p
-                v-if="stale || invalid || error"
-                role="alert"
-                class="max-h-24 w-full overflow-auto text-sm text-danger [overflow-wrap:anywhere]"
+              <div
+                v-if="stale || invalid || error || canLocate"
+                class="flex max-h-[20dvh] w-full items-start gap-2 overflow-auto"
               >
-                {{ stale ? t('editor.stale') : invalid ? t('editor.correct') : error }}
-              </p>
+                <SaveFeedback :error="stale ? t('editor.stale') : error || t('editor.correct')" />
+                <Button
+                  v-if="canLocate && !stale"
+                  :disabled="busy"
+                  variant="ghost"
+                  size="sm"
+                  @click="locateError"
+                >
+                  {{ t('managed.editing.locate') }}
+                </Button>
+              </div>
               <span
                 role="status"
                 class="mr-auto text-sm text-text-secondary"
               >
-                {{ dirty ? t('editor.dirty') : t('editor.clean') }}
+                {{
+                  busy ? t('managed.editing.busy') : dirty ? t('editor.dirty') : t('editor.clean')
+                }}
               </span>
               <Button
                 v-if="(dirty || invalid) && !stale"

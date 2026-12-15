@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FieldHelp from '../../shared/ui/FieldHelp.vue'
 import { useWorkspaceDraft } from '../../shared/ui/workspaceContext'
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
@@ -194,6 +195,10 @@ useWorkspaceDraft(
         <div class="space-y-4">
           <p class="text-sm">
             <strong>{{ t('lab.parallelResolution') }}</strong>
+            <FieldHelp
+              :label="t('lab.parallelResolution')"
+              :text="t('managed.editing.parallel')"
+            />
             <br />
             <span class="text-text-secondary">
               {{ t('lab.firstResponseWithNoerrorWinsThisCanIncludeAnEmpty') }}

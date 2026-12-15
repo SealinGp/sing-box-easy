@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { createSubscriptionJobs, jobsKey } from '../../features/subscriptions/subscriptionJobs'
 import { activation, restartKey } from '../../shared/config/activation'
 import { serviceControlService } from '../../features/service/client'
-import { provide, computed, onMounted, onBeforeUnmount, ref } from 'vue'
+import { provide, watch, computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { GlobeAltIcon, MapIcon, BeakerIcon, UserCircleIcon } from '@heroicons/vue/24/outline'
 import Sidebar from './Sidebar.vue'
@@ -13,6 +14,10 @@ import { useDeployment } from '../useDeployment'
 import { createMenu, type MenuItem } from '../navigation/menu'
 import '../../style/navigation.css'
 
+const jobs = createSubscriptionJobs()
+provide(jobsKey, jobs)
+onBeforeUnmount(jobs.dispose)
+watch(jobs.finished, () => void activation.refresh(true))
 provide(restartKey, () => serviceControlService.restartService())
 const { t } = useI18n()
 const { prefersTopbar, authEnabled } = useDeployment()

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import FieldHelp from '../../shared/ui/FieldHelp.vue'
+import SubscriptionProgress from './internal/SubscriptionProgress.vue'
 import { reactive, ref } from 'vue'
 import SubscriptionOrphans from './internal/SubscriptionOrphans.vue'
 import SubscriptionCollection from './internal/SubscriptionCollection.vue'
@@ -22,6 +24,10 @@ const editor = useSubscriptionEditor(loadSubscriptions)
     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
       <p class="text-gray-500 dark:text-gray-400">
         {{ $t('subscriptions.subtitle') }}
+        <FieldHelp
+          :label="$t('subscriptions.updateAll')"
+          :text="$t('managed.jobs.help')"
+        />
       </p>
       <!--
         These two read as the same button until you know the app: both were
@@ -73,6 +79,7 @@ const editor = useSubscriptionEditor(loadSubscriptions)
       </div>
     </div>
 
+    <SubscriptionProgress :subscriptions="subscriptions" />
     <SubscriptionOrphans
       :can-manage-orphans="canManageOrphans"
       :restart-core="restartCore"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+defineOptions({ inheritAttrs: false })
 import { nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { claimTooltip, releaseTooltip } from './tooltipCoordinator'
 
@@ -241,6 +242,7 @@ onBeforeUnmount(() => {
     v-if="$slots.default"
     ref="anchor"
     class="tooltip-anchor min-w-0"
+    :class="$attrs.class"
     @mouseenter="enter"
     @mouseleave="leave"
     @focusin="focusIn"

@@ -4,7 +4,7 @@ import { subscriptionService } from '../client'
 import type { Subscription } from '../model'
 import { useNotify } from '../../../shared/ui/useNotify'
 import { subscriptionHealth } from './subscriptionHealth'
-import { summarizeUpdate, updateSubscriptionsSequentially } from './subscriptionUpdate'
+import { useSubscriptionJobs } from '../subscriptionJobs'
 import { safeExternalUrl } from '../../../shared/safeExternalUrl'
 import { summarizePlan } from './subscriptionInfo'
 import { subProbeService } from '../probeClient'
@@ -16,7 +16,9 @@ export function useSubscriptionsPage() {
 
   const subscriptions = ref<Subscription[]>([])
   const isLoading = ref(false)
-  const isUpdating = ref<string[]>([])
+  const { activeIds: isUpdating, run } = useSubscriptionJobs(() =>
+    Promise.all([loadSubscriptions(), loadProbeStatus()]),
+  )
 
   const loadSubscriptions = async () => {
     try {
@@ -49,40 +51,8 @@ export function useSubscriptionsPage() {
     }
   }
 
-  const updateSubscription = async (subscription: Subscription) => {
-    if (isUpdating.value.includes(subscription.id)) return
-
-    try {
-      isUpdating.value.push(subscription.id)
-      const response = await subscriptionService.updateSubscriptionContent(subscription.id)
-
-      // The backend does not report success until sing-box has restarted with
-      // the refreshed config, so the nodes shown here and the running service
-      // cannot silently drift apart.
-      // The same builder the Overview card uses, so one backend result cannot be
-      // described two different ways depending on which screen you are on.
-      const summary = summarizeUpdate(response.data, t)
-      notify.success(t('subscriptions.notify.synced', { name: subscription.name, summary }))
-      await loadSubscriptions()
-      await subProbeService.runAfterRefresh(subscription, (error) => {
-        notify.apiError(error, t('subProbe.notify.probeFailed'), t('subProbe.notify.probeFailed'))
-      })
-      // The refresh may have added or removed nodes, which changes the
-      // denominator the column shows.
-      await loadProbeStatus()
-    } catch (error) {
-      notify.apiError(error, t('subscriptions.notify.updateError'))
-    } finally {
-      const index = isUpdating.value.indexOf(subscription.id)
-      if (index > -1) {
-        isUpdating.value.splice(index, 1)
-      }
-    }
-  }
-
-  const updateAllSubscriptions = async () => {
-    await updateSubscriptionsSequentially(subscriptions.value, updateSubscription)
-  }
+  const updateSubscription = (subscription: Subscription) => run([subscription])
+  const updateAllSubscriptions = () => run(subscriptions.value)
 
   const formatDate = (dateString?: string) => {
     if (!dateString) return t('common.never')

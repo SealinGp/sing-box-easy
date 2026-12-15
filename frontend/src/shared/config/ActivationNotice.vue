@@ -61,8 +61,14 @@ async function requestRestart() {
       >
         {{ message }}
       </p>
+      <p
+        v-if="checking && !busy"
+        class="text-text-secondary"
+      >
+        {{ t('common.loading') }}
+      </p>
       <RevisionSummary
-        v-if="global && current"
+        v-else-if="global && current"
         :value="current"
       />
       <p
@@ -80,7 +86,11 @@ async function requestRestart() {
       </p>
       <div class="flex flex-wrap items-center gap-2">
         <template
-          v-if="(state === 'pending' || busy) && restart && (global || later !== current?.saved)"
+          v-if="
+            ((state === 'pending' && !checking) || busy) &&
+            restart &&
+            (global || later !== current?.saved)
+          "
         >
           <Button
             variant="secondary"

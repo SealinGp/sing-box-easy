@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FieldHelp from '../../shared/ui/FieldHelp.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Select from '../../shared/ui/volt/Select.vue'
@@ -36,7 +37,13 @@ const options = computed(() => [
 
 <template>
   <div class="min-w-0 space-y-2">
-    <label class="block text-sm font-medium">{{ label }}</label>
+    <div class="flex items-center gap-1 text-sm font-medium">
+      {{ label }}
+      <FieldHelp
+        :label="label"
+        :text="t('managed.editing.order')"
+      />
+    </div>
     <Select
       v-model="model"
       :options="options"

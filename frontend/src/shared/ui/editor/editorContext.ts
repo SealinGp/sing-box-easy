@@ -1,5 +1,10 @@
 import { inject, onBeforeUnmount, watch, type InjectionKey, type Ref } from 'vue'
 
+export const editorSavedKey: InjectionKey<(object: string) => void> = Symbol('editor saved')
+export function useEditorSaved() {
+  return inject(editorSavedKey, () => {})
+}
+
 export const editorHostKey: InjectionKey<{
   host: Ref<HTMLElement | undefined>
   editor: Ref<symbol | undefined>

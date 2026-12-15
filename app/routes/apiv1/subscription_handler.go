@@ -2,6 +2,7 @@ package apiv1
 
 import (
 	"context"
+	"errors"
 
 	"github.com/SealinGp/sing-box-easy/app/pkg/subscription"
 	"github.com/cloudwego/hertz/pkg/app"
@@ -74,6 +75,19 @@ func (h *Handler) DeleteSubscription(ctx context.Context, c *app.RequestContext)
 	})
 }
 
+func refreshFailureReason(err error) string {
+	switch {
+	case errors.Is(err, subscription.ErrRefreshRestart):
+		return "restart_failed"
+	case errors.Is(err, subscription.ErrEmptyFeed):
+		return "empty_feed"
+	case errors.Is(err, subscription.ErrFetch):
+		return "fetch_failed"
+	default:
+		return "check_required"
+	}
+}
+
 // UpdateSubscriptionContent fetches and updates nodes from a subscription.
 // All business logic (fetch → diff → save → apply) lives in the subscription
 // package; this handler only translates the HTTP request/response envelope.
@@ -82,7 +96,7 @@ func (h *Handler) UpdateSubscriptionContent(ctx context.Context, c *app.RequestC
 
 	result, err := h.subscriptions.Refresh(ctx, id)
 	if err != nil {
-		respErr(ctx, c, CodeInternalError, err.Error())
+		resp(ctx, c, CodeInternalError, map[string]string{"reason": refreshFailureReason(err)}, err.Error())
 		return
 	}
 

@@ -1,3 +1,4 @@
+import { useEditorSaved } from '../../../shared/ui/editor/editorContext'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useNotify } from '../../../shared/ui/useNotify'
@@ -7,6 +8,7 @@ import { createDraft, subscriptionPayload, validateDraft } from './subscriptionD
 
 export function useSubscriptionEditor(onSaved: () => Promise<void>) {
   const { t } = useI18n()
+  const savedEditor = useEditorSaved()
   const notify = useNotify()
   const formData = ref(createDraft())
   const isSaving = ref(false)
@@ -64,6 +66,7 @@ export function useSubscriptionEditor(onSaved: () => Promise<void>) {
         response = await subscriptionService.addSubscription(subscriptionData)
       }
 
+      savedEditor(t('overview.subscriptions.title'))
       notify.success(response.data.message || t('subscriptions.notify.savedOk'))
       showModal.value = false
       formData.value = createDraft()

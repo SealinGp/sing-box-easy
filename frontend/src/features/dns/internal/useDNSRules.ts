@@ -1,3 +1,4 @@
+import { useEditorSaved } from '../../../shared/ui/editor/editorContext'
 import { useRuleDraftKeys } from '../../../shared/ui/editor/useRuleDraftKeys'
 import { useConfigCatalog } from '../../../shared/config/catalog'
 import { configSnapshot } from '../../../shared/config/configSnapshot'
@@ -30,6 +31,7 @@ import { dnsConditionKeys, dnsRuleOutcome } from '../../../shared/config/rules/d
 export function useDNSRules() {
   const toast = useToast()
   const { t } = useI18n()
+  const savedEditor = useEditorSaved()
   const snapshot = configSnapshot(() => t('nav.stalePage'))
   async function checkedRevision() {
     const { data } = await dnsService.getDNSRules()
@@ -280,6 +282,7 @@ export function useDNSRules() {
           life: 3000,
         })
       }
+      savedEditor(t('dns.tabs.rules'))
       await fetchDNSRules()
       closeRuleModal()
     } catch (err: any) {
@@ -365,6 +368,7 @@ export function useDNSRules() {
         detail: t('dns.rules.parallel.toast.created', { count: data.added }),
         life: 3000,
       })
+      savedEditor(t('dns.tabs.rules'))
       await fetchDNSRules()
       showParallelModal.value = false
     } catch (err: any) {

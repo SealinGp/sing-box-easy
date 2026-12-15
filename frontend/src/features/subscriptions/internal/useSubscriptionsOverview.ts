@@ -1,12 +1,11 @@
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { subProbeService } from '../probeClient'
 import { subscriptionService } from '../client'
 import { useNotify } from '../../../shared/ui/useNotify'
 import { summarizePlan, type PlanSummary } from './subscriptionInfo'
 import { safeExternalUrl } from '../../../shared/safeExternalUrl'
-import { summarizeUpdate, updateSubscriptionsSequentially } from './subscriptionUpdate'
-import { apiErrorMessage } from '../../../shared/apiErrorMessage'
+import { useSubscriptionJobs } from '../subscriptionJobs'
 import { subscriptionHealth, type SubscriptionHealth } from './subscriptionHealth'
 import { formatRelativeTime } from '../../../shared/relativeTime'
 import type { Subscription } from '../model'
@@ -21,15 +20,6 @@ export function useSubscriptionsOverview() {
   const loading = ref(true)
   /** A re-read is in flight — keeps the rows on screen rather than blanking. */
   const refreshing = ref(false)
-  /**
-   * A provider fetch is in flight — bulk or single.
-   *
-   * One flag for both on purpose: every refresh ends in a config.json write, and
-   * two of them overlapping is how one update's outbounds get written over the
-   * other's. It also keeps the UI honest — no second run can start while one is
-   * still walking the list.
-   */
-  const updating = ref(false)
   /** Set when the fetch failed, so the card can say so instead of showing "0". */
   const failed = ref(false)
   /** Whether any fetch has ever succeeded. Guards the failure fallback below. */
@@ -96,151 +86,22 @@ export function useSubscriptionsOverview() {
     void loadProbe()
   })
 
-  /**
-   * Per-row outcome of the last "update all", keyed by subscription ID.
-   *
-   * This replaces the summary toast that used to end the run. A toast reports in
-   * the corner what happened somewhere else, so with several subscriptions it
-   * could only say "2 failed: A, C" and leave the reader to map names back onto
-   * rows. Reporting on the row itself removes that step: the row that failed says
-   * so, and the row that gained three nodes says that.
-   */
   type RowState = 'updating' | 'ok' | 'error'
   interface RowStatus {
     state: RowState
     message: string
   }
-  const rowStatus = ref<Record<string, RowStatus>>({})
-
-  /**
-   * Auto-clear timers, one per row. Kept outside `rowStatus` so replacing a
-   * status never strands a timer that would later wipe its successor.
-   */
-  const statusTimers = new Map<string, ReturnType<typeof setTimeout>>()
-
-  /**
-   * How long the transient line stays. Success matches CopyIcon's in-place
-   * confirmation (3s) — long enough to read, short enough that the row goes back
-   * to showing its refreshed figures, which are the card's actual content.
-   *
-   * A failure holds longer on purpose: it names a provider and a cause, it is the
-   * one outcome that asks the operator to do something, and unlike a success it
-   * cannot be re-derived from the numbers left on the row.
-   */
-  const OK_TTL_MS = 3000
-  const ERROR_TTL_MS = 8000
-
-  function setRowStatus(id: string, status: RowStatus, ttl?: number) {
-    const pending = statusTimers.get(id)
-    if (pending) clearTimeout(pending)
-    statusTimers.delete(id)
-
-    rowStatus.value = { ...rowStatus.value, [id]: status }
-
-    if (ttl === undefined) return
-    statusTimers.set(
-      id,
-      setTimeout(() => {
-        statusTimers.delete(id)
-        const { [id]: _cleared, ...rest } = rowStatus.value
-        rowStatus.value = rest
-      }, ttl),
-    )
+  const {
+    busy: updating,
+    statuses: rowStatus,
+    run,
+  } = useSubscriptionJobs(() => Promise.all([load(true), loadProbe()]))
+  function updateOne(id: string) {
+    const subscription = subscriptions.value.find((s) => s.id === id)
+    if (subscription) return run([subscription])
   }
-
-  // A row can be removed (or the whole dashboard left) while a status is still
-  // showing; a timer firing after that would write to a dead component.
-  onBeforeUnmount(() => {
-    statusTimers.forEach((timer) => clearTimeout(timer))
-    statusTimers.clear()
-  })
-
-  /**
-   * Fetch ONE subscription from its provider and report on its row.
-   *
-   * Shared by the header's "update all" and each row's own button so a single
-   * refresh and a bulk one cannot report differently — same states, same
-   * messages, same timings.
-   */
-  async function refreshOne(subscription: Subscription) {
-    setRowStatus(subscription.id, {
-      state: 'updating',
-      message: t('overview.subscriptions.rowUpdating'),
-    })
-    try {
-      const response = await subscriptionService.updateSubscriptionContent(subscription.id)
-      await subProbeService.runAfterRefresh(subscription, (error) => {
-        notify.apiError(error, t('subProbe.notify.probeFailed'), t('subProbe.notify.probeFailed'))
-      })
-      setRowStatus(
-        subscription.id,
-        { state: 'ok', message: summarizeUpdate(response.data, t) },
-        OK_TTL_MS,
-      )
-    } catch (err) {
-      setRowStatus(
-        subscription.id,
-        { state: 'error', message: apiErrorMessage(err, t('overview.subscriptions.rowFailed')) },
-        ERROR_TTL_MS,
-      )
-    }
-  }
-
-  /**
-   * Pull one subscription from its provider — the row's own button.
-   *
-   * A provider is often slow or briefly unreachable while the others are fine,
-   * and re-running all of them to retry one is both slow and rude to the
-   * providers that already answered.
-   */
-  async function updateOne(id: string) {
-    if (updating.value) return
-    const subscription = subscriptions.value.find((item) => item.id === id)
-    if (!subscription) return
-
-    updating.value = true
-    try {
-      await refreshOne(subscription)
-      await Promise.all([load(true), loadProbe()])
-    } finally {
-      updating.value = false
-    }
-  }
-
-  /**
-   * Pull every subscription from its provider, then re-read.
-   *
-   * This card exists to answer "how much traffic is left and when does it run
-   * out" — and those numbers only move when the provider is contacted. A button
-   * that merely re-read the panel's own database would redraw the same figures,
-   * which is why this is the update, not a refresh.
-   *
-   * Sequential on purpose. This runs on a home router; firing a fetch at every
-   * provider at once is how the panel ends up timing out. The shared helper also
-   * leaves the same service-recovery window as the Subscriptions page: an update
-   * restarts sing-box, whose local DNS listener may not be ready the instant the
-   * request resolves. The sequence also makes the per-row states legible: exactly
-   * one row says "updating" at a time, so the card shows progress instead of
-   * freezing until the last provider answers.
-   *
-   * One provider failing must not abandon the rest — refreshOne catches per
-   * subscription and reports on that row.
-   */
-  async function updateAll() {
-    if (updating.value || !subscriptions.value.length) return
-    updating.value = true
-
-    try {
-      await updateSubscriptionsSequentially(subscriptions.value, refreshOne)
-
-      // Re-read regardless: the ones that did succeed have new figures. Row
-      // statuses survive it — they are keyed by ID, not by list position.
-      await load(true)
-      // A refresh can add or remove nodes, which moves the quality denominator.
-      await loadProbe()
-    } finally {
-      updating.value = false
-    }
+  function updateAll() {
+    return run(subscriptions.value)
   }
 
   interface SubscriptionRow {

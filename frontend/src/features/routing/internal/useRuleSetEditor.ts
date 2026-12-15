@@ -1,3 +1,4 @@
+import { useEditorSaved } from '../../../shared/ui/editor/editorContext'
 import { useConfigCatalog } from '../../../shared/config/catalog'
 import { ref, computed, onMounted, watch } from 'vue'
 import { coreProfile } from '../../../shared/config/coreProfile'
@@ -17,6 +18,7 @@ export function useRuleSetEditor(
 ) {
   const toast = useToast()
   const { t } = useI18n()
+  const savedEditor = useEditorSaved()
   const routeStore = useRouteStore()
   const { ruleSets, loading } = storeToRefs(routeStore)
   // Needed to offer download_detour choices and to tell a proxy group apart from
@@ -279,6 +281,7 @@ export function useRuleSetEditor(
       const tag = await routeStore.addRuleSet(ruleSetPayload(ruleSetForm.value))
       dialogVisible.value = false
       localSavedMessage.value = ''
+      savedEditor(t('route.tabs.ruleSets'))
       created(tag)
       await refreshAfterSave()
     } catch (err: any) {
@@ -323,6 +326,7 @@ export function useRuleSetEditor(
           detail: t('route.ruleSets.toast.updated'),
           life: 3000,
         })
+        savedEditor(t('route.tabs.ruleSets'))
         dialogVisible.value = false
       } catch (err: any) {
         saveError.value =

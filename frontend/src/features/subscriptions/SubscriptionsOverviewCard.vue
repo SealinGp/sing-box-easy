@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SubscriptionProgress from './internal/SubscriptionProgress.vue'
 import TooltipTarget from '../../shared/ui/TooltipTarget.vue'
 import { RouterLink } from 'vue-router'
 import {
@@ -90,6 +91,10 @@ const {
       </div>
     </div>
 
+    <SubscriptionProgress
+      compact
+      :subscriptions="subscriptions"
+    />
     <div
       class="overview-card-body quiet-scrollbar"
       tabindex="0"

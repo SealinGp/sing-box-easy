@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useEditorSaved } from '../../shared/ui/editor/editorContext'
 import { useFocusTarget } from '../../shared/ui/useFocusTarget'
 import SplitEditor from '../../shared/ui/editor/SplitEditor.vue'
 import { taggedRecords } from '../../shared/ui/editor/records'
@@ -33,6 +34,7 @@ import { storeToRefs } from 'pinia'
 const loadPresetEditor = () => import('./internal/DNSPresets.vue')
 const toast = useToast()
 const { t, te } = useI18n()
+const savedEditor = useEditorSaved()
 const dnsStore = useDNSStore()
 const { dnsServers, loading } = storeToRefs(dnsStore)
 const { isFocused } = useFocusTarget(() => dnsServers.value.length > 0)
@@ -205,6 +207,7 @@ const handleSaveServer = async () => {
         life: 3000,
       })
     }
+    savedEditor(t('dns.tabs.servers'))
     closeServerModal()
   } catch (err: any) {
     saveError.value = err.message || t('dns.servers.toast.saveFailed')

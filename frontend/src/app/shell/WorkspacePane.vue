@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { ref, computed, provide, reactive, shallowReactive, watch } from 'vue'
 import { routeLocationKey, type RouteLocationNormalizedLoaded } from 'vue-router'
-import { editorHostKey } from '../../shared/ui/editor/editorContext'
+import { activation } from '../../shared/config/activation'
+import ActivationNotice from '../../shared/config/ActivationNotice.vue'
+import Button from '../../shared/ui/Button.vue'
+import { editorHostKey, editorSavedKey } from '../../shared/ui/editor/editorContext'
 import { workspaceKey } from '../../shared/ui/workspaceContext'
 const props = defineProps<{ route: RouteLocationNormalizedLoaded; active: boolean }>()
 const emit = defineEmits<{ dirty: [value: boolean] }>()
@@ -16,6 +19,16 @@ provide(routeLocationKey, pageRoute)
 const host = ref<HTMLElement>()
 const editor = ref<symbol>()
 provide(editorHostKey, { host, editor })
+const saved = ref('')
+const noticeVersion = ref(0)
+provide(editorSavedKey, (name) => {
+  saved.value = name
+  noticeVersion.value++
+  void activation.refresh(true)
+})
+watch(editor, (active) => {
+  if (active) saved.value = ''
+})
 const dirty = reactive(new Map<symbol, boolean>())
 provide(workspaceKey, {
   active: computed(() => props.active),
@@ -38,6 +51,24 @@ watch(
       ref="host"
       class="contents"
     />
+    <section
+      v-if="saved && !editor"
+      class="flex max-h-[30dvh] shrink-0 items-start gap-1 overflow-auto px-3 py-1"
+    >
+      <div class="min-w-0 flex-1">
+        <ActivationNotice
+          :key="noticeVersion"
+          :message="$t('managed.editing.saved', { object: saved })"
+        />
+      </div>
+      <Button
+        size="sm"
+        variant="ghost"
+        @click="saved = ''"
+      >
+        {{ $t('common.close') }}
+      </Button>
+    </section>
     <div
       :inert="!!editor"
       class="workspace-pane"
