@@ -25,6 +25,12 @@ export interface ManagedPolicy {
   status?: 'synced' | 'modified' | 'missing' | 'missing_dependency'
 }
 export interface ManagedSnapshot {
+  dns_default?: {
+    source: 'final' | 'first' | 'local' | 'invalid'
+    tag: string
+    type: string
+    detour?: string
+  }
   dns_repairs?: string[]
   set_kinds?: Record<string, string>
   ip_only_sets?: string[]

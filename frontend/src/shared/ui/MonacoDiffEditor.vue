@@ -29,6 +29,8 @@ const buildModels = () => {
 }
 
 const disposeModels = () => {
+  // Detach both sides before disposing models still observed by the diff widget.
+  diffEditor?.setModel(null)
   originalModel?.dispose()
   modifiedModel?.dispose()
   originalModel = null

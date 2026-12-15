@@ -11,3 +11,28 @@ export function refreshResolverCatalog(previous: ManagedSnapshot, latest: Manage
   if (editorContext(previous) === editorContext(latest)) return latest
   return { ...previous, servers: latest.servers, dns_paths: latest.dns_paths }
 }
+
+// A second rule set can be created while another policy is still a draft.
+// Only advance the revision for an additive catalog change. Rule order,
+// ownership, resolver defaults and the old sets' DNS scope must stay intact.
+export function onlyAddedRuleSets(previous: ManagedSnapshot, latest: ManagedSnapshot) {
+  const { revision, rule_sets, set_kinds, ip_only_sets, ...context } = latest
+  const tags = new Set(rule_sets)
+  if (tags.size <= previous.rule_sets.length || !previous.rule_sets.every((tag) => tags.has(tag)))
+    return false
+  const {
+    revision: oldRevision,
+    rule_sets: oldSets,
+    set_kinds: oldKinds,
+    ip_only_sets: oldIPs,
+    ...oldContext
+  } = previous
+  return (
+    JSON.stringify(context) === JSON.stringify(oldContext) &&
+    oldSets.every(
+      (tag) =>
+        oldKinds?.[tag] === set_kinds?.[tag] &&
+        !!oldIPs?.includes(tag) === !!ip_only_sets?.includes(tag),
+    )
+  )
+}

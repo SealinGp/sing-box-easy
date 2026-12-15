@@ -18,7 +18,7 @@ import {
 } from '../../../shared/config/localRuleFile'
 
 const props = defineProps<{ initialTag: string; existing: boolean }>()
-const emit = defineEmits<{ close: []; saved: [] }>()
+const emit = defineEmits<{ close: []; saved: [tag: string] }>()
 const { t, locale } = useI18n()
 const tag = ref(props.initialTag)
 const loaded = ref<LocalRuleFile>()
@@ -169,8 +169,9 @@ async function save() {
   busy.value = true
   error.value = ''
   try {
-    await saveLocalRuleFile(tag.value.trim(), props.existing, loaded.value.revision, pending.value)
-    emit('saved')
+    const savedTag = tag.value.trim()
+    await saveLocalRuleFile(savedTag, props.existing, loaded.value.revision, pending.value)
+    emit('saved', savedTag)
   } catch (e) {
     error.value = message(e)
   } finally {

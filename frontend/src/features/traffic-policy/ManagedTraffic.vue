@@ -14,6 +14,13 @@ import { useManagedTraffic } from './internal/useManagedTraffic'
 
 const { t } = useI18n()
 const {
+  pending,
+  issue,
+  reading,
+  resume,
+  dismiss,
+  handoff,
+  separate,
   groupsPage,
   snapshot,
   loading,
@@ -43,7 +50,7 @@ const {
   refreshGroupServers,
   loadingServers,
   serialized,
-  load,
+  refresh,
   cancelPolicy,
   previewGroup,
   clearPlan,
@@ -80,8 +87,8 @@ function createGroup(event: Event) {
       <div class="flex gap-2">
         <Button
           variant="ghost"
-          :disabled="busy"
-          @click="load"
+          :disabled="busy || reading || (!!policy && !handoff) || panelOpen || !!plan"
+          @click="refresh"
         >
           {{ t('managed.refresh') }}
         </Button>
@@ -94,13 +101,37 @@ function createGroup(event: Event) {
         </Button>
         <Button
           v-else
-          :disabled="busy || !!policy"
+          :disabled="busy || reading || !!policy || !snapshot || snapshot.recovery"
           @click="openPolicy()"
         >
           {{ t('lab.addTrafficPolicy') }}
         </Button>
       </div>
     </header>
+    <div
+      v-if="pending && !reading"
+      role="status"
+      class="flex flex-wrap items-center gap-2 rounded-control border border-border p-3 text-sm"
+    >
+      <span class="min-w-0 flex-1 break-words">
+        {{ issue || t('managed.guide.pending', { tag: pending.tag }) }}
+      </span>
+      <Button
+        v-if="issue"
+        size="sm"
+        variant="secondary"
+        @click="resume"
+      >
+        {{ t('managed.refresh') }}
+      </Button>
+      <Button
+        size="sm"
+        variant="ghost"
+        @click="dismiss"
+      >
+        {{ t('managed.guide.later') }}
+      </Button>
+    </div>
     <p
       v-if="feedback && !feedbackPolicyId"
       role="status"
@@ -202,7 +233,7 @@ function createGroup(event: Event) {
         <ManagedPolicyList
           :snapshot="snapshot"
           :editing-id="policy?.id"
-          :busy="busy"
+          :busy="busy || reading"
           :feedback="feedback"
           :feedback-policy-id="feedbackPolicyId"
           @edit="openPolicy"
@@ -213,6 +244,8 @@ function createGroup(event: Event) {
               v-if="policy && !policy.id"
               ref="editor"
               v-model="policy"
+              :handoff="handoff"
+              @separate="separate"
               v-model:conditions="conditions"
               v-model:dns-choice="dnsChoice"
               v-model:dns-search="dnsSearch"
@@ -232,6 +265,8 @@ function createGroup(event: Event) {
               v-if="policy?.id"
               ref="editor"
               v-model="policy"
+              :handoff="handoff"
+              @separate="separate"
               v-model:conditions="conditions"
               v-model:dns-choice="dnsChoice"
               v-model:dns-search="dnsSearch"

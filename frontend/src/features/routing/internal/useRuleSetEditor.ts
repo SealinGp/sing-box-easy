@@ -10,14 +10,13 @@ import { useToast } from 'primevue'
 import { useRouteStore } from '../store'
 import { storeToRefs } from 'pinia'
 import { useFocusTarget } from '../../../shared/ui/useFocusTarget'
-import { useConfirm } from '../../../shared/ui/useConfirm'
-import { useRouter } from 'vue-router'
 
-export function useRuleSetEditor(rename: (before: RuleSet, after: RuleSet) => Promise<void>) {
+export function useRuleSetEditor(
+  rename: (before: RuleSet, after: RuleSet) => Promise<void>,
+  created: (tag: string) => void,
+) {
   const toast = useToast()
   const { t } = useI18n()
-  const { confirm } = useConfirm()
-  const router = useRouter()
   const routeStore = useRouteStore()
   const { ruleSets, loading } = storeToRefs(routeStore)
   // Needed to offer download_detour choices and to tell a proxy group apart from
@@ -49,11 +48,23 @@ export function useRuleSetEditor(rename: (before: RuleSet, after: RuleSet) => Pr
       ;(editingRuleSet.value?.ruleSet ?? ruleSetForm.value).path = value
     },
   })
-  async function localSaved() {
+  const refreshFailed = ref(false)
+  async function refreshAfterSave() {
+    refreshFailed.value = false
+    try {
+      await routeStore.fetchRuleSets()
+    } catch {
+      routeStore.ruleSetsLoaded = false
+      refreshFailed.value = true
+    }
+  }
+  async function localSaved(tag: string) {
+    const isNew = localEditor.value?.existing === false
     localEditor.value = null
     dialogVisible.value = false
-    localSavedMessage.value = t('localRules.saved')
-    await routeStore.fetchRuleSets()
+    localSavedMessage.value = isNew ? '' : t('localRules.saved')
+    if (isNew) created(tag)
+    await refreshAfterSave()
   }
 
   // Form data
@@ -262,19 +273,14 @@ export function useRuleSetEditor(rename: (before: RuleSet, after: RuleSet) => Pr
       })
       return
     }
-    // Capture the tag before dialogVisible reset clears the form.
-    const addedTag = ruleSetForm.value.tag.trim()
     saveError.value = ''
     saving.value = true
     try {
-      await routeStore.addRuleSet(ruleSetPayload(ruleSetForm.value))
-      toast.add({
-        severity: 'success',
-        summary: t('common.success'),
-        detail: t('route.ruleSets.toast.added'),
-        life: 3000,
-      })
+      const tag = await routeStore.addRuleSet(ruleSetPayload(ruleSetForm.value))
       dialogVisible.value = false
+      localSavedMessage.value = ''
+      created(tag)
+      await refreshAfterSave()
     } catch (err: any) {
       saveError.value =
         err.message === 'rule_set_changed'
@@ -289,22 +295,6 @@ export function useRuleSetEditor(rename: (before: RuleSet, after: RuleSet) => Pr
       return
     } finally {
       saving.value = false
-    }
-
-    // A rule set that nothing routes to does nothing, so offer the next step.
-    // It hands off to the Routing Rules tab through the URL rather than opening
-    // a second form here: the rule editor lives there, and a query parameter
-    // keeps the two tabs from having to know about each other's internals.
-    if (addedTag) {
-      const wantRoute = await confirm({
-        title: t('route.ruleSets.configurePrompt.title'),
-        message: t('route.ruleSets.configurePrompt.message', { tag: addedTag }),
-        confirmLabel: t('route.ruleSets.configurePrompt.confirm'),
-        cancelLabel: t('route.ruleSets.configurePrompt.cancel'),
-      })
-      if (wantRoute) {
-        router.push({ path: '/dashboard/route/rules', query: { rule_set: addedTag } })
-      }
     }
   }
 
@@ -450,6 +440,8 @@ export function useRuleSetEditor(rename: (before: RuleSet, after: RuleSet) => Pr
     editingRuleSet,
     localEditor,
     localSavedMessage,
+    refreshFailed,
+    refreshAfterSave,
     currentRuleSetPath,
     localSaved,
     typeOptions,

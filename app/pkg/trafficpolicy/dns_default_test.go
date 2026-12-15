@@ -1,0 +1,76 @@
+package trafficpolicy
+
+import "testing"
+
+func TestDNSDefault(t *testing.T) {
+	for _, tt := range []struct {
+		name, raw string
+		want      DNSDefault
+	}{
+		{"explicit", `{"servers":[{"type":"local"},{"tag":"abroad","type":"https","detour":"proxy","password":"hidden"}],"final":"abroad"}`, DNSDefault{"final", "abroad", "https", "proxy"}},
+		{"first unnamed", `{"servers":[{"type":"local"},{"type":"udp","tag":"other"}]}`, DNSDefault{"first", "0", "local", ""}},
+		{"numeric tag", `{"servers":[{"type":"local"},{"type":"tls"}],"final":"1"}`, DNSDefault{"final", "1", "tls", ""}},
+		{"implicit local", `{}`, DNSDefault{"local", "local", "local", ""}},
+		{"missing", `{"servers":[{"type":"local"}],"final":"missing"}`, DNSDefault{Source: "invalid", Tag: "missing"}},
+		{"ambiguous", `{"servers":[{"type":"local","tag":"x"},{"type":"udp","tag":"x"}]}`, DNSDefault{Source: "invalid"}},
+		{"fakeip", `{"servers":[{"type":"fakeip","tag":"fake"},{"type":"local"}]}`, DNSDefault{Source: "invalid"}},
+		{"invalid servers", `{"servers":"bad"}`, DNSDefault{Source: "invalid"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			d, err := decode([]byte(tt.raw))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := dnsDefault(d); got != tt.want {
+				t.Fatalf("got %+v, want %+v", got, tt.want)
+			}
+		})
+	}
+}
+func TestSnapshotDefaultResolver(t *testing.T) {
+	s, _, _ := setup(t)
+	snap, err := s.Snapshot(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if snap.DNSDefault != (DNSDefault{"first", "a", "local", ""}) {
+		t.Fatalf("got %+v", snap.DNSDefault)
+	}
+}
+
+func TestRuleSetFallbackPreservesEarlierDedicatedDNS(t *testing.T) {
+	raw := []byte(`{
+		"outbounds":[{"type":"direct","tag":"direct"}],
+		"route":{"rule_set":[{"type":"local","tag":"old","path":"old.json"},{"type":"local","tag":"new","path":"new.json"}]},
+		"dns":{"servers":[{"tag":"default","type":"local"},{"tag":"dedicated","type":"local"}],"final":"default"}
+	}`)
+	first, err := build(raw, State{}, Command{Action: "save_policy", Policy: &Policy{
+		Name: "Keep resolver", Outbound: "direct", Mode: "or", DNSServer: "dedicated", Timeout: 3, Fallback: "strict",
+		Conditions: []Condition{{Kind: "rule_set", Values: []string{"old"}}},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, skip := range []bool{false, true} {
+		policy := *first.Command.Policy
+		policy.Conditions = []Condition{{Kind: "rule_set", Values: []string{"old", "new"}}}
+		if skip {
+			policy.RouteOnlySets = []string{"new"}
+		}
+		next, err := build(first.document, first.state, Command{Action: "save_policy", Policy: &policy})
+		if err != nil {
+			t.Fatal(err)
+		}
+		result := next.Command.Policy
+		if hash(result.Route[0]["rule_set"]) != hash([]string{"old", "new"}) {
+			t.Fatal("missing routing alternative")
+		}
+		if skip {
+			if hash(result.DNS) != hash(first.Command.Policy.DNS) {
+				t.Fatal("a new route-only alternative changed existing DNS")
+			}
+		} else if hash(result.DNS[0]["rule_set"]) != hash([]string{"old", "new"}) || result.DNS[0]["server"] != "dedicated" {
+			t.Fatalf("failed to inherit resolver: %+v", result.DNS)
+		}
+	}
+}

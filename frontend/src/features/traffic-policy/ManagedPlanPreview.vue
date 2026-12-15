@@ -9,9 +9,16 @@ import { useI18n } from 'vue-i18n'
 import Button from '../../shared/ui/Button.vue'
 import Dialog from '../../shared/ui/volt/Dialog.vue'
 import MonacoDiffEditor from '../../shared/ui/MonacoDiffEditor.vue'
+import type { PolicyHandoff } from './policyHandoff'
 import type { ManagedPlan } from './client'
 
-const props = defineProps<{ plan: ManagedPlan; busy: boolean; error?: string }>()
+const props = defineProps<{
+  handoff?: PolicyHandoff
+  earlyFallback?: boolean
+  plan: ManagedPlan
+  busy: boolean
+  error?: string
+}>()
 const emit = defineEmits<{ apply: []; back: [] }>()
 const { t } = useI18n()
 const overlaps = computed(() =>
@@ -43,6 +50,24 @@ const serialized = (value: unknown) => JSON.stringify(value, null, 2)
     <p class="mb-3 text-sm">
       {{ t('managed.affected') }} · {{ plan.affected.join(', ') || t('managed.metadataOnly') }}
     </p>
+    <section
+      v-if="handoff"
+      class="space-y-1 rounded-control bg-bg-tertiary p-3 text-sm"
+    >
+      <strong class="break-words">
+        {{ handoff.tag }} · {{ t('managed.guide.result.' + handoff.decision) }}
+      </strong>
+      <p v-if="handoff.original">
+        {{ t('managed.guide.preserved', { name: handoff.original.name }) }}
+      </p>
+      <p
+        v-if="earlyFallback"
+        role="alert"
+        class="font-medium text-danger"
+      >
+        {{ t('managed.guide.priority') }}
+      </p>
+    </section>
     <div
       v-if="plan.command.policy"
       class="space-y-3 py-3 text-sm"

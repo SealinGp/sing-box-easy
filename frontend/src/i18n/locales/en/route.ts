@@ -381,12 +381,7 @@ export default {
     confirm: {
       delete: 'Are you sure you want to delete this rule set?',
     },
-    configurePrompt: {
-      title: 'Configure routing?',
-      message: 'Rule set "{tag}" was added. Create a routing rule for it now?',
-      confirm: 'Configure',
-      cancel: 'Not now',
-    },
+    refreshFailed: 'Rule set saved. Refresh the list to see the changes.',
     cascade: {
       title: 'Delete rule set & clean up references?',
       summary:

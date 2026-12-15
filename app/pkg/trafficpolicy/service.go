@@ -131,6 +131,7 @@ func (s *Service) Snapshot(ctx context.Context) (Snapshot, error) {
 			return err
 		}
 		out = Snapshot{
+			DNSDefault: dnsDefault(section(d, "dns")),
 			Recovery:   recovery,
 			State:      cloneState(state),
 			Revision:   revision(d, state),

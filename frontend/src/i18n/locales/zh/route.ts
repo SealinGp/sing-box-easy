@@ -363,12 +363,7 @@ export default {
     confirm: {
       delete: '确定要删除这个规则集吗？',
     },
-    configurePrompt: {
-      title: '配置路由？',
-      message: '规则集「{tag}」已添加。现在为它创建一条路由规则吗？',
-      confirm: '去配置',
-      cancel: '暂不',
-    },
+    refreshFailed: '已保存规则集，但列表刷新失败。',
     cascade: {
       title: '删除规则集并清理引用？',
       summary:

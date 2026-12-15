@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import ProxyLink from '../../../shared/ui/ProxyLink.vue'
-import { useWorkspaceDraft } from '../../../shared/ui/workspaceContext'
-import { computed, ref } from 'vue'
+import FallbackSummary from './FallbackSummary.vue'
+import HandoffDNS from './HandoffDNS.vue'
+import HandoffConditions from './HandoffConditions.vue'
+import type { PolicyHandoff } from '../policyHandoff'
+import { dnsFallback } from '../policyFallback'
+import { useWorkspaceDraft, useWorkspaceDirty } from '../../../shared/ui/workspaceContext'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button, Card, Input, Textarea, IconButton } from '../../../shared/ui'
 import DNSConditionEditor from '../../../shared/config/forms/DNSConditionEditor.vue'
@@ -16,6 +21,7 @@ import ManagedPlanPreview from '../ManagedPlanPreview.vue'
 import type { ManagedPolicy, ManagedSnapshot, ManagedPlan } from '../client'
 
 const props = defineProps<{
+  handoff?: PolicyHandoff
   snapshot: ManagedSnapshot
   busy: boolean
   error: string
@@ -30,13 +36,24 @@ interface ConditionDraft {
 const conditions = defineModel<ConditionDraft[]>('conditions', { required: true })
 const dnsChoice = defineModel<string>('dnsChoice', { required: true })
 const dnsSearch = defineModel<string>('dnsSearch', { required: true })
-defineEmits<{ preview: []; cancel: []; apply: []; back: []; createGroup: [event: Event] }>()
+defineEmits<{
+  separate: []
+  preview: []
+  cancel: []
+  apply: []
+  back: []
+  createGroup: [event: Event]
+}>()
 const { t } = useI18n()
+const form = ref<HTMLFormElement>()
+onMounted(() => {
+  if (props.handoff) form.value?.scrollIntoView({ block: 'nearest' })
+})
 const dnsAnchor = ref<HTMLElement>()
 const dnsSelect = ref<InstanceType<typeof Select>>()
 defineExpose({ dnsAnchor, dnsSelect })
 const groupOptions = computed(() => [
-  { id: 'unchanged', name: t('lab.leaveDnsUnchanged') },
+  ...(props.handoff ? [] : [{ id: 'unchanged', name: t('lab.leaveDnsUnchanged') }]),
   ...props.snapshot.groups,
   ...props.snapshot.servers.map((tag) => ({ id: 'server:' + tag, name: tag })),
 ])
@@ -113,6 +130,20 @@ function dnsCreateKeydown(event: KeyboardEvent) {
     dnsAnchor.value?.querySelector<HTMLElement>('[role="combobox"]')?.focus()
   }
 }
+const showResolver = computed(() =>
+  props.handoff ? props.handoff.decision === 'specific' : needsDNS.value || policy.value.dns_match,
+)
+const fallback = computed(() => dnsFallback(props.snapshot))
+const earlyFallback = computed(() => {
+  const p = props.plan?.command.policy
+  return !!(
+    props.handoff &&
+    p?.dns_members?.length &&
+    ['inherit', 'specific'].includes(props.handoff.decision) &&
+    fallback.value.steps.some((s) => s.index < p.dns_index)
+  )
+})
+useWorkspaceDirty(() => !!props.handoff)
 useWorkspaceDraft(
   () => [policy.value, conditions.value, dnsChoice.value],
   () => policy.value.id || 'new',
@@ -123,18 +154,25 @@ useWorkspaceDraft(
   <Card class="scroll-mt-4">
     <div class="grid min-w-0 gap-5">
       <form
-        class="min-w-0 space-y-5"
+        ref="form"
+        :data-policy-handoff="handoff?.tag"
+        class="min-w-0 scroll-mt-4 space-y-5"
         :inert="busy"
         @submit.prevent="$emit('preview')"
       >
         <div class="grid gap-5 md:grid-cols-2">
           <div class="space-y-4">
             <Input
+              v-if="!handoff?.original"
               v-model="policy.name"
               :label="t('managed.policyName')"
               required
             />
-            <template v-if="!policy.dns_only">
+            <HandoffConditions
+              v-if="handoff"
+              :handoff="handoff"
+            />
+            <template v-else-if="!policy.dns_only">
               <Select
                 v-model="policy.mode"
                 :aria-label="t('lab.conditionLogic')"
@@ -189,7 +227,12 @@ useWorkspaceDraft(
                 {{ t('managed.addCondition') }}
               </Button>
             </template>
-            <div v-if="policy.dns_match">
+            <FallbackSummary
+              v-if="handoff && handoff.decision !== 'ip'"
+              :fallback="fallback"
+              :snapshot="snapshot"
+            />
+            <div v-if="!handoff && policy.dns_match">
               <strong>{{ t('managed.dnsMatch') }}</strong>
               <DNSConditionEditor
                 v-model="policy.dns_match"
@@ -203,25 +246,33 @@ useWorkspaceDraft(
           </div>
           <div class="space-y-4">
             <label
-              v-if="!policy.dns_only"
+              v-if="!policy.dns_only && !handoff?.original"
               class="block text-sm font-medium"
             >
               {{ t('lab.outbound') }}
               <Select
                 v-model="policy.outbound"
                 :options="snapshot.outbounds"
+                :placeholder="t('managed.guide.chooseOutbound')"
                 filter
                 :aria-label="t('lab.outbound')"
                 class="mt-2 w-full"
               />
             </label>
             <ProxyLink
-              v-if="!policy.dns_only && policy.outbound"
+              v-if="!handoff?.original && !policy.dns_only && policy.outbound"
               :tag="policy.outbound"
-              class="text-xs"
+              class="block w-fit max-w-full break-words text-xs"
             >
               {{ t('proxies.openFocused', { name: policy.outbound }) }}
             </ProxyLink>
+            <HandoffDNS
+              v-if="handoff"
+              :reliable="fallback.reliable"
+              :snapshot="snapshot"
+              :handoff="handoff"
+              @separate="$emit('separate')"
+            />
             <p
               v-if="tags.some((tag) => ipTags.has(tag))"
               class="text-xs text-text-secondary"
@@ -230,6 +281,7 @@ useWorkspaceDraft(
             </p>
             <details
               v-if="
+                !handoff &&
                 !policy.dns_only &&
                 (policy.dns_match ||
                   customDraft ||
@@ -265,7 +317,7 @@ useWorkspaceDraft(
               </label>
             </details>
             <div
-              v-if="needsDNS || policy.dns_match"
+              v-if="showResolver"
               ref="dnsAnchor"
             >
               <label class="mb-2 block text-sm font-medium">{{ t('managed.resolveWith') }}</label>
@@ -276,6 +328,7 @@ useWorkspaceDraft(
                 :filter-input-label="t('managed.searchGroups')"
                 :filter-keydown="dnsSearchKeydown"
                 :options="groupOptions"
+                :placeholder="t('managed.guide.chooseResolver')"
                 option-label="name"
                 option-value="id"
                 filter
@@ -313,7 +366,7 @@ useWorkspaceDraft(
               </button>
             </div>
             <div
-              v-if="(needsDNS || policy.dns_match) && policy.dns_server"
+              v-if="showResolver && policy.dns_server"
               class="space-y-3"
             >
               <Input
@@ -343,13 +396,13 @@ useWorkspaceDraft(
             </div>
 
             <RulePositionSelect
-              v-if="!policy.dns_only"
+              v-if="!policy.dns_only && !handoff?.original"
               v-model="policy.route_index"
               :placement="placement('route')"
               :label="t('managed.routeOrder')"
             />
             <RulePositionSelect
-              v-if="(needsDNS || policy.dns_match) && (policy.group_id || policy.dns_server)"
+              v-if="showResolver && (policy.group_id || policy.dns_server)"
               v-model="policy.dns_index"
               :placement="placement('dns')"
               :label="t('managed.dnsOrder')"
@@ -382,6 +435,8 @@ useWorkspaceDraft(
       <ManagedPlanPreview
         v-if="plan"
         :plan="plan"
+        :handoff="handoff"
+        :early-fallback="earlyFallback"
         :busy="busy"
         :error="error"
         @apply="$emit('apply')"

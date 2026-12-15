@@ -1,5 +1,13 @@
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { usePolicyLinks } from './usePolicyLinks'
+import {
+  beginHandoff,
+  reloadHandoff,
+  prepareHandoff,
+  verifyHandoff,
+  type PolicyHandoff,
+} from '../policyHandoff'
 import { useRoute } from 'vue-router'
 import Select from '../../../shared/ui/volt/Select.vue'
 import Popover from '../../../shared/ui/volt/Popover.vue'
@@ -12,7 +20,7 @@ import {
   type ManagedPlan,
 } from '../client'
 import { readDNSRuleDraft, writeDNSRuleDraft } from '../../../shared/config/dnsRuleDraft'
-import { refreshResolverCatalog } from '../managedResolverCatalog'
+import { onlyAddedRuleSets, refreshResolverCatalog } from '../managedResolverCatalog'
 import { managedPolicyDraft } from '../managedPolicyDraft'
 import { matchValues } from '../trafficPolicyConfig'
 
@@ -26,6 +34,7 @@ export function useManagedTraffic() {
     error = ref(''),
     feedback = ref('')
   const feedbackPolicyId = ref<string | null>(null)
+  const handoff = ref<PolicyHandoff>()
   const policy = ref<ManagedPolicy | null>(null)
   const conditions = ref<{ kind: string; value: string }[]>([])
   const plan = ref<ManagedPlan | null>(null)
@@ -87,7 +96,10 @@ export function useManagedTraffic() {
     catalogRequest++
     loadingServers.value = false
     try {
-      snapshot.value = await service.list()
+      const current = await service.list()
+      snapshot.value = current
+      error.value = ''
+      return current
     } catch (e) {
       fail(e)
     } finally {
@@ -96,7 +108,9 @@ export function useManagedTraffic() {
   }
   let previewGeneration = 0
   function cancelPolicy() {
+    feedback.value = ''
     policy.value = null
+    handoff.value = undefined
     clearPlan()
   }
   function previewGroup(group: ManagedGroup) {
@@ -108,7 +122,39 @@ export function useManagedTraffic() {
     plan.value = null
     error.value = ''
   }
-  watch([policy, conditions], clearPlan, { deep: true })
+  watch([policy, conditions, handoff], clearPlan, { deep: true })
+  function startHandoff(tag: string, original?: ManagedPolicy) {
+    const result = beginHandoff(snapshot.value!, tag, original)
+    feedback.value = ''
+    feedbackPolicyId.value = null
+    dnsSearch.value = ''
+    handoff.value = result.handoff
+    policy.value = result.draft
+    conditions.value = []
+    clearPlan()
+  }
+  function separate() {
+    if (!handoff.value || !policy.value) return
+    const outbound = policy.value.outbound
+    startHandoff(handoff.value.tag)
+    policy.value!.outbound = outbound
+    if (handoff.value.decision !== 'ip') handoff.value.decision = 'specific'
+  }
+  watch(
+    [
+      () => handoff.value?.row,
+      () => policy.value?.outbound,
+      () =>
+        JSON.stringify([
+          snapshot.value?.dns_default,
+          snapshot.value?.dns_paths,
+          snapshot.value?.dns_rules,
+        ]),
+    ],
+    () => {
+      if (handoff.value?.decision === 'fallback') handoff.value.decision = ''
+    },
+  )
   function openPolicy(p?: ManagedPolicy) {
     if (busy.value) return
     dnsSearch.value = ''
@@ -200,13 +246,61 @@ export function useManagedTraffic() {
     panelOpen.value = true
     panel.value?.showAt(event.currentTarget as HTMLElement)
   }
+  async function refresh() {
+    if (busy.value) return
+    busy.value = true
+    try {
+      if (!handoff.value || !policy.value) return await load()
+      const latest = await service.list()
+      const result = reloadHandoff(latest, handoff.value, policy.value)
+      if ('issue' in result) {
+        error.value = t('managed.guide.' + result.issue)
+        return
+      }
+      snapshot.value = latest
+      handoff.value = result.handoff
+      policy.value = result.draft
+      feedback.value = t('managed.guide.reloaded')
+    } catch (e) {
+      fail(e)
+    } finally {
+      busy.value = false
+    }
+  }
+  async function refreshDraft() {
+    const previous = snapshot.value
+    if (!previous || !policy.value) return
+    const latest = await service.list()
+    if (snapshot.value !== previous) return
+    if (onlyAddedRuleSets(previous, latest)) {
+      snapshot.value = latest
+      return
+    }
+    const tag = handoff.value?.tag
+    if (
+      latest.revision !== previous.revision ||
+      (tag && latest.set_kinds?.[tag] !== previous.set_kinds?.[tag])
+    )
+      throw new Error(t(handoff.value ? 'managed.guide.reload' : 'managed.guide.conflict'))
+  }
   async function preview(command: ManagedCommand) {
     busy.value = true
     clearPlan()
     try {
       const generation = previewGeneration
+      if ((pending.value || handoff.value) && policy.value) await refreshDraft()
+      if (generation !== previewGeneration) return
       const result = await service.plan({ ...command, revision: snapshot.value?.revision })
-      if (generation === previewGeneration) plan.value = result
+      if (generation !== previewGeneration) return
+      if (
+        command.action === 'save_policy' &&
+        handoff.value &&
+        (!result.command.policy || !verifyHandoff(handoff.value, result.command.policy))
+      ) {
+        error.value = t('managed.guide.changedScope')
+        return
+      }
+      plan.value = result
     } catch (e) {
       fail(e)
     } finally {
@@ -226,6 +320,17 @@ export function useManagedTraffic() {
   )
   async function previewPolicy() {
     if (!policy.value) return
+    if (handoff.value && snapshot.value) {
+      const result = prepareHandoff(handoff.value, policy.value, snapshot.value)
+      if ('issue' in result) {
+        error.value = t('managed.guide.' + result.issue)
+        return
+      }
+      return preview({
+        action: 'save_policy',
+        policy: result.policy,
+      })
+    }
     await preview({
       action: 'save_policy',
       policy: {
@@ -268,7 +373,7 @@ export function useManagedTraffic() {
         inlineGroupId.value = undefined
         groupDraft.value = undefined
       }
-      if (command.action === 'save_policy') policy.value = null
+      if (command.action === 'save_policy') cancelPolicy()
       plan.value = null
       panel.value?.hide()
       feedbackPolicyId.value =
@@ -287,25 +392,21 @@ export function useManagedTraffic() {
     error.value = ''
     if (quick.value) dnsAnchor.value?.querySelector<HTMLElement>('[role="combobox"]')?.focus()
   }
-  async function openLinkedPolicy() {
-    const linked = snapshot.value?.policies.find((p) => p.id === route.query.policy)
-    if (!linked) return
-    if (linked.status === 'synced' || linked.status === 'missing_dependency') openPolicy(linked)
-    await nextTick()
-    const row = document.querySelector<HTMLElement>(
-      '[data-policy-id="' + CSS.escape(linked.id) + '"]',
-    )
-    row?.scrollIntoView({ block: 'start' })
-    if (linked.status === 'modified' || linked.status === 'missing')
-      row?.querySelector<HTMLElement>('[data-review-policy]')?.click()
-  }
-  watch(() => route.query.policy, openLinkedPolicy)
-  onMounted(async () => {
-    await load()
-    openLinkedPolicy()
+  const { pending, issue, reading, resume, dismiss } = usePolicyLinks({
+    load,
+    occupied: () =>
+      !!(policy.value || busy.value || panelOpen.value || plan.value || inlineGroupId.value),
+    edit: openPolicy,
+    begin: startHandoff,
   })
-
   return {
+    pending,
+    issue,
+    reading,
+    resume,
+    dismiss,
+    handoff,
+    separate,
     groupsPage,
     snapshot,
     loading,
@@ -335,7 +436,7 @@ export function useManagedTraffic() {
     loadingServers,
     refreshGroupServers,
     serialized,
-    load,
+    refresh,
     cancelPolicy,
     previewGroup,
     clearPlan,

@@ -56,8 +56,8 @@ export const useRouteStore = defineStore('route', () => {
   const addRuleSet = async (ruleSet: RuleSet) => {
     loading.value = true
     try {
-      await routeService.addRuleSet(ruleSet)
-      await fetchRuleSets()
+      const { data } = await routeService.addRuleSet(ruleSet)
+      return data?.tag || ruleSet.tag.trim()
     } catch (err: any) {
       console.error('Failed to add rule set:', err)
       throw err

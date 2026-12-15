@@ -19,6 +19,7 @@ import { useRuleSetEditor } from './internal/useRuleSetEditor'
 import type { RuleSet } from '../../shared/config/routeConfig'
 
 const props = defineProps<{ rename: (before: RuleSet, after: RuleSet) => Promise<void> }>()
+const emit = defineEmits<{ created: [tag: string] }>()
 const formId = useId()
 const loadPresetEditor = () => import('./internal/RuleSetPresets.vue')
 const {
@@ -32,6 +33,8 @@ const {
   tagError,
   localEditor,
   localSavedMessage,
+  refreshFailed,
+  refreshAfterSave,
   currentRuleSetPath,
   localSaved,
   typeOptions,
@@ -57,7 +60,7 @@ const {
   loadRuleSetReferences,
   handleDeleteRuleSet,
   isFocused,
-} = useRuleSetEditor(props.rename)
+} = useRuleSetEditor(props.rename, (tag) => emit('created', tag))
 const client = ref<RuleSetSession['client']>({})
 watch(
   [dialogVisible, () => editingRuleSet.value?.original.tag],
@@ -121,6 +124,21 @@ function addNew() {
       >
         {{ localSavedMessage }}
       </p>
+      <div
+        v-if="refreshFailed"
+        role="alert"
+        class="mb-3 flex flex-wrap items-center gap-2 text-sm text-danger"
+      >
+        {{ t('route.ruleSets.refreshFailed') }}
+        <Button
+          variant="secondary"
+          size="sm"
+          :loading="loading"
+          @click="refreshAfterSave"
+        >
+          {{ t('managed.refresh') }}
+        </Button>
+      </div>
       <RuleSetCollection
         :rule-sets="ruleSets"
         :loading="loading"
