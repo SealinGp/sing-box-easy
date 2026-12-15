@@ -250,9 +250,9 @@ export function useManagedTraffic() {
     if (busy.value) return
     busy.value = true
     try {
-      if (!handoff.value || !policy.value) return await load()
+      if (!handoff.value || !policy.value || !snapshot.value) return await load()
       const latest = await service.list()
-      const result = reloadHandoff(latest, handoff.value, policy.value)
+      const result = reloadHandoff(latest, handoff.value, policy.value, snapshot.value)
       if ('issue' in result) {
         error.value = t('managed.guide.' + result.issue)
         return
@@ -288,14 +288,16 @@ export function useManagedTraffic() {
     clearPlan()
     try {
       const generation = previewGeneration
-      if ((pending.value || handoff.value) && policy.value) await refreshDraft()
+      if (policy.value) await refreshDraft()
       if (generation !== previewGeneration) return
       const result = await service.plan({ ...command, revision: snapshot.value?.revision })
       if (generation !== previewGeneration) return
       if (
         command.action === 'save_policy' &&
         handoff.value &&
-        (!result.command.policy || !verifyHandoff(handoff.value, result.command.policy))
+        (!result.command.policy ||
+          !snapshot.value ||
+          !verifyHandoff(handoff.value, result.command.policy, snapshot.value))
       ) {
         error.value = t('managed.guide.changedScope')
         return
@@ -326,8 +328,11 @@ export function useManagedTraffic() {
         error.value = t('managed.guide.' + result.issue)
         return
       }
+      const tag = handoff.value.tag
+      const kind = snapshot.value.set_kinds?.[tag]
       return preview({
         action: 'save_policy',
+        expected_set_kinds: kind ? { [tag]: kind } : undefined,
         policy: result.policy,
       })
     }

@@ -94,19 +94,23 @@ describe('rule set policy handoff', () => {
       },
     })
     expect(current.conditions[0]?.values).toEqual(['old'])
-    expect(verifyHandoff(handoff, current)).toBe(false)
+    expect(verifyHandoff(handoff, current, s)).toBe(false)
     expect(
-      verifyHandoff(handoff, {
-        ...current,
-        dns_members: [{ action: 'evaluate', rules: [{ rule_set: 'new' }] }],
-      }),
+      verifyHandoff(
+        handoff,
+        {
+          ...current,
+          dns_members: [{ action: 'evaluate', rules: [{ rule_set: 'new' }] }],
+        },
+        s,
+      ),
     ).toBe(true)
     handoff.decision = 'fallback'
     expect(prepareHandoff(handoff, draft, s)).toMatchObject({
       policy: { group_id: 'g', route_only_sets: ['new'] },
     })
-    expect(verifyHandoff(handoff, current)).toBe(true)
-    expect(verifyHandoff(handoff, { ...current, dns_members: [] })).toBe(false)
+    expect(verifyHandoff(handoff, current, s)).toBe(true)
+    expect(verifyHandoff(handoff, { ...current, dns_members: [] }, s)).toBe(false)
   })
   test('keeps explicit DNS matches intact on fallback and adds a disjunction on inheritance', () => {
     const s = snapshot()
@@ -137,7 +141,7 @@ describe('rule set policy handoff', () => {
     const { handoff, draft } = beginHandoff(s, 'ip', current)
     expect(handoff.decision).toBe('ip')
     expect(prepareHandoff(handoff, draft, s)).toMatchObject({ policy: { group_id: 'g' } })
-    expect(verifyHandoff(handoff, current)).toBe(true)
+    expect(verifyHandoff(handoff, current, s)).toBe(true)
   })
   test('AND adds to a selected row and refuses to project required IP constraints', () => {
     const s = snapshot()
@@ -235,7 +239,7 @@ test('an explicit reload requires fresh fallback consent and picks up changed DN
     revision: 'r2',
     dns_default: { source: 'first' as const, tag: 'b', type: 'udp' },
   }
-  expect(reloadHandoff(newer, handoff, draft)).toMatchObject({
+  expect(reloadHandoff(newer, handoff, draft, snap)).toMatchObject({
     draft: { name: 'Custom', outbound: 'proxy' },
     handoff: { decision: '' },
   })
@@ -246,12 +250,63 @@ test('an explicit reload requires fresh fallback consent and picks up changed DN
     group_id: '',
     dns_server: 'b',
   }
-  const updated = reloadHandoff({ ...newer, policies: [latest] }, prior.handoff, prior.draft)
+  const updated = reloadHandoff({ ...newer, policies: [latest] }, prior.handoff, prior.draft, snap)
   expect(updated).toMatchObject({
     draft: { dns_server: 'b', conditions: latest.conditions },
     handoff: { decision: 'inherit', row: -1 },
   })
-  expect(reloadHandoff({ ...newer, policies: [] }, prior.handoff, prior.draft)).toEqual({
+  expect(reloadHandoff({ ...newer, policies: [] }, prior.handoff, prior.draft, snap)).toEqual({
     issue: 'missing',
+  })
+})
+
+test('adding a resolver does not reactivate dormant DNS matches or accept a wider preview', () => {
+  const s = snapshot()
+  const old = { domain: ['old.example'] }
+  const original = { ...current, group_id: '', dns_match: old, dns_members: [] }
+  const extra = { rule_set: ['new'] }
+  const broader = { type: 'logical', mode: 'or', rules: [old, extra] }
+  for (const resolver of [{ group_id: 'g' }, { dns_server: 'a' }]) {
+    const { handoff, draft } = beginHandoff(s, 'new', original)
+    handoff.decision = 'specific'
+    Object.assign(draft, resolver)
+    const result = prepareHandoff(handoff, draft, s)
+    if ('issue' in result) throw Error(result.issue)
+    expect(result.policy.dns_match).toEqual(extra)
+    expect(original.dns_match).toEqual(old)
+    const evaluate = { action: 'evaluate', tag: 'x', timeout: '3s', server: 'a', ...extra }
+    const respond = { action: 'respond', match_response: 'x', response_rcode: 'NOERROR' }
+    const reject = { action: 'reject', method: 'default', no_drop: true, ...extra }
+    const verify = (dns_members: Record<string, unknown>[]) =>
+      verifyHandoff(handoff, { ...result.policy, dns_members }, s)
+    expect(verify([evaluate, respond, reject])).toBe(true)
+    expect(verify([{ ...evaluate, ...broader }])).toBe(false)
+    expect(verify([evaluate, respond, { ...reject, ...broader }])).toBe(false)
+    expect(verify([respond, reject])).toBe(false)
+  }
+})
+
+test('refresh never silently replaces a fallback exception with inherited DNS', () => {
+  const s = snapshot()
+  const { handoff, draft } = beginHandoff(s, 'new', current)
+  handoff.decision = 'fallback'
+  const same = reloadHandoff(snapshot(), handoff, draft, s)
+  if ('issue' in same) throw Error(same.issue)
+  expect(same.handoff.decision).toBe('fallback')
+  expect(prepareHandoff(same.handoff, same.draft, s)).toMatchObject({
+    policy: { group_id: 'g', route_only_sets: ['new'] },
+  })
+  const latest = { ...s, revision: 'r2', dns_default: { ...s.dns_default!, tag: 'b' } }
+  const changed = reloadHandoff(latest, handoff, draft, s)
+  if ('issue' in changed) throw Error(changed.issue)
+  expect(changed.handoff.decision).toBe('')
+  expect(prepareHandoff(changed.handoff, changed.draft, latest)).toEqual({ issue: 'chooseDNS' })
+  expect(reloadHandoff(latest, changed.handoff, changed.draft, latest)).toMatchObject({
+    handoff: { decision: '' },
+  })
+  expect(
+    reloadHandoff({ ...s, set_kinds: { ...s.set_kinds, new: 'domain' } }, handoff, draft, s),
+  ).toMatchObject({
+    handoff: { decision: '' },
   })
 })

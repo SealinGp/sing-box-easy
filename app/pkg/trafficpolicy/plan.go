@@ -93,8 +93,35 @@ func build(raw []byte, state State, c Command) (Plan, error) {
 	if err := guardMetadata(draft.state, raw, p.document); err != nil {
 		return p, err
 	}
-	p.Command.CandidateHash = hash([]any{d, p.state})
+	candidate := []any{d, p.state}
+	if c.Action == "save_policy" {
+		// Local files and the remote cache can change without advancing the
+		// document revision. Bind the DNS decision to the referenced sets
+		// even when the generated policy has no DNS members.
+		kinds := draft.policySetKinds(c.Policy)
+		for tag, expected := range c.ExpectedSetKinds {
+			if kind, ok := kinds[tag]; !ok || kind != expected {
+				return p, fmt.Errorf("rule set %s changed; refresh and preview again", tag)
+			}
+		}
+		if len(kinds) > 0 {
+			candidate = append(candidate, kinds)
+		}
+	}
+	p.Command.CandidateHash = hash(candidate)
 	return p, nil
+}
+
+func (draft *planDraft) policySetKinds(policy *Policy) map[string]string {
+	kinds := make(map[string]string)
+	for _, condition := range policy.Conditions {
+		if condition.Kind == "rule_set" {
+			for _, tag := range condition.Values {
+				kinds[tag] = draft.setKinds()[tag]
+			}
+		}
+	}
+	return kinds
 }
 
 func (draft *planDraft) findPolicy(id string) int {

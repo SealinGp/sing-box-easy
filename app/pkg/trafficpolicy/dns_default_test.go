@@ -8,6 +8,14 @@ func TestDNSDefault(t *testing.T) {
 		want      DNSDefault
 	}{
 		{"explicit", `{"servers":[{"type":"local"},{"tag":"abroad","type":"https","detour":"proxy","password":"hidden"}],"final":"abroad"}`, DNSDefault{"final", "abroad", "https", "proxy"}},
+		{"legacy final", `{"servers":[{"type":"local"},{"tag":"abroad","address":"tls://1.1.1.1","detour":"proxy"}],"final":"abroad"}`, DNSDefault{"final", "abroad", "tls", "proxy"}},
+		{"legacy first", `{"servers":[{"address":"8.8.8.8"},{"type":"local"}]}`, DNSDefault{"first", "0", "udp", ""}},
+		{"legacy type", `{"servers":[{"type":"legacy","tag":"system","address":"local"}]}`, DNSDefault{"first", "system", "local", ""}},
+		{"legacy fakeip", `{"servers":[{"address":"fakeip"}]}`, DNSDefault{Source: "invalid"}},
+		{"legacy rcode", `{"servers":[{"address":"rcode://success"}]}`, DNSDefault{Source: "invalid"}},
+		{"legacy missing address", `{"servers":[{"tag":"bad"}]}`, DNSDefault{Source: "invalid"}},
+		{"legacy invalid address", `{"servers":[{"address":"tls://"}]}`, DNSDefault{Source: "invalid"}},
+		{"legacy invalid scheme", `{"servers":[{"address":"invalid://example.com"}]}`, DNSDefault{Source: "invalid"}},
 		{"first unnamed", `{"servers":[{"type":"local"},{"type":"udp","tag":"other"}]}`, DNSDefault{"first", "0", "local", ""}},
 		{"numeric tag", `{"servers":[{"type":"local"},{"type":"tls"}],"final":"1"}`, DNSDefault{"final", "1", "tls", ""}},
 		{"implicit local", `{}`, DNSDefault{"local", "local", "local", ""}},

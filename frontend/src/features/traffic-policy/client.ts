@@ -47,6 +47,7 @@ export interface ManagedSnapshot {
 }
 export interface ManagedCommand {
   action: string
+  expected_set_kinds?: Record<string, string>
   id?: string
   source_dns?: Record<string, unknown>[]
   dns_selection?: { start: number; count: number }

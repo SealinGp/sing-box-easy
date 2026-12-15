@@ -80,17 +80,18 @@ type RuleSetEdit struct {
 }
 
 type Command struct {
-	RuleSetEdit    *RuleSetEdit `json:"rule_set_edit,omitempty"`
-	CandidateHash  string       `json:"candidate_hash,omitempty"`
-	SourceDNS      []Rule       `json:"source_dns,omitempty"`
-	DNSSelection   *Selection   `json:"dns_selection,omitempty"`
-	RouteSelection *Selection   `json:"route_selection,omitempty"`
-	Action         string       `json:"action"`
-	ID             string       `json:"id"`
-	Replacement    string       `json:"replacement"`
-	Group          *Group       `json:"group,omitempty"`
-	Policy         *Policy      `json:"policy,omitempty"`
-	Revision       string       `json:"revision"`
+	ExpectedSetKinds map[string]string `json:"expected_set_kinds,omitempty"`
+	RuleSetEdit      *RuleSetEdit      `json:"rule_set_edit,omitempty"`
+	CandidateHash    string            `json:"candidate_hash,omitempty"`
+	SourceDNS        []Rule            `json:"source_dns,omitempty"`
+	DNSSelection     *Selection        `json:"dns_selection,omitempty"`
+	RouteSelection   *Selection        `json:"route_selection,omitempty"`
+	Action           string            `json:"action"`
+	ID               string            `json:"id"`
+	Replacement      string            `json:"replacement"`
+	Group            *Group            `json:"group,omitempty"`
+	Policy           *Policy           `json:"policy,omitempty"`
+	Revision         string            `json:"revision"`
 }
 
 type Plan struct {

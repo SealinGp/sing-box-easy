@@ -1,0 +1,134 @@
+import { expect, spyOn, test } from 'bun:test'
+import { createRenderer, nextTick } from 'vue'
+import { createI18n } from 'vue-i18n'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { trafficPolicyService, type ManagedSnapshot } from '../client'
+import { useManagedTraffic } from './useManagedTraffic'
+
+const renderer = createRenderer<object, object>({
+  patchProp() {},
+  insert() {},
+  remove() {},
+  createElement: () => ({}),
+  createText: () => ({}),
+  createComment: () => ({}),
+  setText() {},
+  setElementText() {},
+  parentNode: () => null,
+  nextSibling: () => null,
+})
+
+const path = '/dashboard/route/policies'
+async function withEditor(
+  run: (
+    editor: ReturnType<typeof useManagedTraffic>,
+    router: ReturnType<typeof createRouter>,
+    latest: ManagedSnapshot,
+  ) => Promise<void>,
+) {
+  const initial: ManagedSnapshot = {
+    revision: 'r1',
+    policies: [],
+    outbounds: ['direct'],
+    groups: [],
+    servers: [],
+    rule_sets: [],
+    route_rules: [],
+    dns_rules: [],
+    set_kinds: {},
+    ip_only_sets: [],
+    dns_default: { source: 'local', tag: 'local', type: 'local' },
+  }
+  const latest = { ...initial, revision: 'r2', rule_sets: ['new'], set_kinds: { new: 'domain' } }
+  const list = spyOn(trafficPolicyService, 'list')
+    .mockResolvedValueOnce(initial)
+    .mockResolvedValue(latest)
+  const plan = spyOn(trafficPolicyService, 'plan').mockImplementation(async (command) => ({
+    revision: command.revision!,
+    command,
+    before: {},
+    after: {},
+    affected: [],
+  }))
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path, component: {} }] })
+  let editor!: ReturnType<typeof useManagedTraffic>
+  const app = renderer.createApp({
+    setup() {
+      editor = useManagedTraffic()
+      return () => null
+    },
+  })
+  try {
+    await router.push(path)
+    app.use(router)
+    app.use(
+      createI18n({
+        legacy: false,
+        locale: 'en',
+        messages: { en: { managed: { guide: { conflict: 'conflict' } } } },
+      }),
+    )
+    app.mount({})
+    await nextTick()
+    expect(editor.snapshot.value?.revision).toBe('r1')
+    await run(editor, router, latest)
+  } finally {
+    app.unmount()
+    list.mockRestore()
+    plan.mockRestore()
+  }
+}
+
+test('dismissing a queued handoff still lets the open policy preview against the added set', async () => {
+  await withEditor(async (editor, router) => {
+    editor.openPolicy()
+    editor.policy.value!.name = 'Unfinished'
+    editor.conditions.value[0]!.value = 'draft.example'
+    await router.push({ path, query: { rule_set: 'new' } })
+    await nextTick()
+    expect(editor.pending.value?.tag).toBe('new')
+    editor.dismiss()
+    await nextTick()
+    expect(editor.pending.value).toBeUndefined()
+    await editor.previewPolicy()
+    const command = editor.plan.value?.command
+    expect(command?.revision).toBe('r2')
+    expect(command?.policy?.name).toBe('Unfinished')
+    expect(command?.policy?.conditions).toEqual([
+      { kind: 'domain_suffix', values: ['draft.example'] },
+    ])
+    expect(editor.snapshot.value?.rule_sets).toEqual(['new'])
+    expect(editor.error.value).toBe('')
+  })
+})
+
+test('ordinary drafts refuse a revision that also changed routing rules', async () => {
+  await withEditor(async (editor, _, latest) => {
+    editor.openPolicy()
+    editor.policy.value!.name = 'Unfinished'
+    latest.route_rules = [{ action: 'reject' }]
+    await nextTick()
+    await editor.previewPolicy()
+    expect(editor.plan.value).toBeNull()
+    expect(editor.error.value).toBe('conflict')
+    expect(editor.snapshot.value?.revision).toBe('r1')
+    expect(editor.policy.value?.name).toBe('Unfinished')
+  })
+})
+
+test('an IP-only handoff sends the observed classification with its preview', async () => {
+  await withEditor(async (editor, router, latest) => {
+    latest.set_kinds = { new: 'ip' }
+    latest.ip_only_sets = ['new']
+    await router.push({ path, query: { rule_set: 'new' } })
+    await router.isReady()
+    await nextTick()
+    if (editor.pending.value) await editor.resume()
+    await nextTick()
+    expect(editor.handoff.value?.decision).toBe('ip')
+    editor.policy.value!.outbound = 'direct'
+    await nextTick()
+    await editor.previewPolicy()
+    expect(editor.plan.value?.command.expected_set_kinds).toEqual({ new: 'ip' })
+  })
+})

@@ -1,6 +1,13 @@
 package trafficpolicy
 
-import "strconv"
+import (
+	"context"
+	"strconv"
+
+	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config"
+	C "github.com/sagernet/sing-box/constant"
+	"github.com/sagernet/sing-box/option"
+)
 
 // DNSDefault describes the last resolver if no rule handled a query. Keep the
 // snapshot limited to display fields, never the complete transport options.
@@ -48,7 +55,17 @@ func dnsDefault(dns Rule) DNSDefault {
 			continue
 		}
 		kind, _ := server["type"].(string)
-		if kind == "" || kind == "fakeip" {
+		// Only upgrade legacy transports. A newer core can support typed
+		// resolvers that are absent from the bundled decoder's registry.
+		if kind == "" || kind == C.DNSTypeLegacy {
+			var transport option.DNSServerOptions
+			ctx := config.CreateContext(context.Background())
+			if err := transport.UnmarshalJSONContext(ctx, encoded(server)); err != nil {
+				return invalid
+			}
+			kind = transport.Type
+		}
+		if kind == "" || kind == C.DNSTypeFakeIP || kind == C.DNSTypeLegacyRcode {
 			return invalid
 		}
 		detour, _ := server["detour"].(string)
