@@ -56,6 +56,7 @@ const remote = computed(
 const isSelectable = (tag: string) => remote.value.has(tag)
 const columns = computed(() => [
   { key: 'tag', label: t('route.ruleSets.fields.tag'), class: 'w-56' },
+  { key: 'policy', label: t('managed.ux.policy'), class: 'w-52' },
   { key: 'type', label: t('route.ruleSets.fields.type'), class: 'w-24' },
   { key: 'format', label: t('route.ruleSets.fields.format'), class: 'w-24' },
   { key: 'url', label: t('localRules.location'), class: 'w-64' },
@@ -93,6 +94,14 @@ const columns = computed(() => [
       :class="{ 'focus-target': isFocused(ruleSet.tag) }"
     >
       <td>{{ Array.isArray(ruleSet.tag) ? ruleSet.tag.join(', ') : ruleSet.tag }}</td>
+      <td>
+        <slot
+          v-if="typeof ruleSet.tag === 'string'"
+          name="policy"
+          :tag="ruleSet.tag"
+        />
+        <span v-else>—</span>
+      </td>
       <td>{{ ruleSet.type }}</td>
       <td>{{ ruleSet.format || '—' }}</td>
       <td>

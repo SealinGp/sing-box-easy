@@ -4,6 +4,7 @@ import { taggedRecords } from '../../shared/ui/editor/records'
 
 import RemoteClientEditor from './internal/RemoteClientEditor.vue'
 import ProxyLink from '../../shared/ui/ProxyLink.vue'
+import { useWorkspaceActive } from '../../shared/ui/workspaceContext'
 import { computed, ref, useId, watch } from 'vue'
 import LocalRuleFileEditor from './rulesets/LocalRuleFileEditor.vue'
 import FieldHelp from '../../shared/ui/FieldHelp.vue'
@@ -19,7 +20,7 @@ import { useRuleSetEditor } from './internal/useRuleSetEditor'
 import type { RuleSet } from '../../shared/config/routeConfig'
 
 const props = defineProps<{ rename: (before: RuleSet, after: RuleSet) => Promise<void> }>()
-const emit = defineEmits<{ created: [tag: string] }>()
+const emit = defineEmits<{ created: [tag: string]; ready: [] }>()
 const formId = useId()
 const loadPresetEditor = () => import('./internal/RuleSetPresets.vue')
 const {
@@ -61,6 +62,13 @@ const {
   handleDeleteRuleSet,
   isFocused,
 } = useRuleSetEditor(props.rename, (tag) => emit('created', tag))
+watch(
+  [useWorkspaceActive(), loading],
+  ([active, pending]) => {
+    if (active && !pending) emit('ready')
+  },
+  { flush: 'post' },
+)
 const client = ref<RuleSetSession['client']>({})
 watch(
   [dialogVisible, () => editingRuleSet.value?.original.tag],
@@ -148,7 +156,14 @@ function addNew() {
         @edit-file="(tag) => (localEditor = { initialTag: tag, existing: true })"
         @delete="handleDeleteRuleSet"
         @references="loadRuleSetReferences"
-      />
+      >
+        <template #policy="{ tag }">
+          <slot
+            name="policy"
+            :tag="tag"
+          />
+        </template>
+      </RuleSetCollection>
     </Card>
 
     <LocalRuleFileEditor

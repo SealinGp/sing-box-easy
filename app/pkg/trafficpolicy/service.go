@@ -132,17 +132,18 @@ func (s *Service) Snapshot(ctx context.Context) (Snapshot, error) {
 		}
 		resolvers := dnsResolvers(section(d, "dns"))
 		out = Snapshot{
-			DNSDefault: resolvers.defaultResolver,
-			DNSPaths:   resolvers.paths,
-			DNSRcodes:  resolvers.rcodes,
-			Recovery:   recovery,
-			State:      cloneState(state),
-			Revision:   revision(d, state),
-			Servers:    resolvers.servers,
-			Outbounds:  tags(d["outbounds"]),
-			RuleSets:   tags(section(d, "route")["rule_set"]),
-			RouteRules: rules(d, "route"),
-			DNSRules:   rules(d, "dns"),
+			ConfigRevision: config.Fingerprint(doc.Raw),
+			DNSDefault:     resolvers.defaultResolver,
+			DNSPaths:       resolvers.paths,
+			DNSRcodes:      resolvers.rcodes,
+			Recovery:       recovery,
+			State:          cloneState(state),
+			Revision:       revision(d, state),
+			Servers:        resolvers.servers,
+			Outbounds:      tags(d["outbounds"]),
+			RuleSets:       tags(section(d, "route")["rule_set"]),
+			RouteRules:     rules(d, "route"),
+			DNSRules:       rules(d, "dns"),
 		}
 		out.SetKinds = contentKinds(d)
 		for _, tag := range out.RuleSets {

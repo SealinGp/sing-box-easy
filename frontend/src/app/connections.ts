@@ -1,4 +1,6 @@
 import { computed, provide, ref, defineAsyncComponent } from 'vue'
+import { trafficPolicyService } from '../features/traffic-policy/client'
+import { traceOwner } from '../features/traffic-policy/referenceIndex'
 import { connectionContextKey } from '../features/connections/context'
 import { runtimeService } from '../features/proxies/client'
 import { provideProxies } from './proxies'
@@ -67,5 +69,9 @@ export function provideConnections() {
     saveLabel: labels.save,
     proxyInspector: ProxyInspector,
     connectionChecks,
+    async resolvePolicy(fingerprint, index) {
+      const snapshot = await trafficPolicyService.list()
+      return traceOwner(snapshot, fingerprint, index)
+    },
   })
 }

@@ -8,7 +8,7 @@ import { Button, Input } from '../../shared/ui'
 import { trafficPolicyService, type ManagedSnapshot } from './client'
 import { attachmentIssue, tagIssue } from './policyHandoff'
 
-const props = defineProps<{ tag: string }>()
+const props = defineProps<{ tag: string; created?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 const router = useRouter()
 const { t } = useI18n()
@@ -75,7 +75,7 @@ async function go(id?: string) {
     :visible="true"
     modal
     class="w-full max-w-xl wrap-anywhere"
-    :header="t('managed.guide.created', { tag })"
+    :header="t(created ? 'managed.guide.created' : 'managed.links.title', { tag })"
     @update:visible="emit('close')"
   >
     <div class="space-y-4">

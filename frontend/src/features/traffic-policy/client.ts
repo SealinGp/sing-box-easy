@@ -25,6 +25,7 @@ export interface ManagedPolicy {
   status?: 'synced' | 'modified' | 'missing' | 'missing_dependency'
 }
 export interface ManagedSnapshot {
+  config_revision?: string
   dns_default?: {
     source: 'final' | 'first' | 'local' | 'invalid'
     tag: string

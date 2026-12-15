@@ -2,6 +2,7 @@
 import LogEntries from './LogEntries.vue'
 import IconButton from '../../shared/ui/IconButton.vue'
 
+import { pendingLogSearch } from '../../shared/runtime/logSearch'
 import { useRoute } from 'vue-router'
 import { coreProfile, matchMigration } from '../../shared/config/coreProfile'
 import { useWorkspaceActive } from '../../shared/ui/workspaceContext'
@@ -172,6 +173,17 @@ const LEVEL_OPTIONS: { value: LogLevel; labelKey: string }[] = [
 const query = ref('')
 const route = useRoute()
 const active = useWorkspaceActive()
+watch(
+  [active, pendingLogSearch],
+  ([enabled, text]) => {
+    if (!enabled || !text) return
+    pendingLogSearch.value = undefined
+    selectFeed('singbox')
+    minLevel.value = 'trace'
+    query.value = text
+  },
+  { immediate: true },
+)
 const rules = computed(() => coreProfile.info.value?.compatibility?.rules ?? [])
 const unclassifiedQuery = 'deprecat|migration|will be removed'
 const marker = computed(() => rules.value.find((rule) => rule.id === route.query.feature)?.marker)

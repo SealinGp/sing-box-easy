@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { useFocusTarget } from '../../../shared/ui/useFocusTarget'
 import { useI18n } from 'vue-i18n'
 import Card from '../../../shared/ui/Card.vue'
 import IconButton from '../../../shared/ui/IconButton.vue'
 import type { ManagedSnapshot, ManagedGroup } from '../client'
 
-defineProps<{
+const props = defineProps<{
   snapshot: ManagedSnapshot
   busy: boolean
   editingId?: string
@@ -14,6 +15,7 @@ defineEmits<{
   edit: [event: Event, group: ManagedGroup]
   remove: [event: Event, group: ManagedGroup]
 }>()
+const { isFocused } = useFocusTarget(() => !!props.snapshot.groups.length)
 const { t } = useI18n()
 </script>
 <template>
@@ -25,19 +27,28 @@ const { t } = useI18n()
       class="space-y-3"
       v-for="g in snapshot.groups"
       :key="g.id"
+      :class="{ 'focus-target': isFocused(g.id) }"
     >
       <Card>
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 class="font-semibold">{{ g.name }}</h2>
             <p class="mt-2 text-sm text-text-secondary">
-              {{
-                g.servers
-                  .map(
-                    (tag) => tag + ' → ' + (snapshot?.dns_paths?.[tag] || t('managed.defaultDial')),
-                  )
-                  .join(' · ')
-              }}
+              <template
+                v-for="(tag, i) in g.servers"
+                :key="tag"
+              >
+                <span v-if="i">·</span>
+                <RouterLink
+                  v-if="snapshot.servers.includes(tag)"
+                  :to="{ path: '/dashboard/dns/servers', query: { focus: tag } }"
+                  class="text-primary underline"
+                >
+                  {{ tag }}
+                </RouterLink>
+                <span v-else>{{ tag }}</span>
+                → {{ snapshot.dns_paths?.[tag] || t('managed.defaultDial') }}
+              </template>
               ·
               {{ g.timeout ? t('lab.seconds', { n: g.timeout }) : t('managed.defaultTimeout') }}
             </p>

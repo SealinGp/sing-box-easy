@@ -14,6 +14,10 @@ export interface ConnectionContext {
   refreshLinks(): void
   proxyInspector: Component
   connectionChecks: Component
+  resolvePolicy: (
+    fingerprint: string,
+    index: number,
+  ) => Promise<{ id: string; name: string } | undefined>
 }
 
 export const connectionContextKey: InjectionKey<ConnectionContext> = Symbol('connection-context')

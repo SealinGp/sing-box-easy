@@ -1,4 +1,20 @@
 export default {
+  links: {
+    configure: 'Configure traffic policy',
+    title: 'Configure traffic policy for “{tag}”',
+    count: 'Policies {p} · Other routes {r} · Other DNS {d}',
+    unknown: 'References unavailable · Retry',
+    old: 'This connection predates the current process. The current configuration cannot establish its past routing or DNS behavior.',
+    stale: 'Previous result is stale. Check again.',
+    live: 'Live query',
+    evidence: 'Observed connection',
+    retryDNS: 'Retry DNS query',
+    retryRoute: 'Retry route prediction',
+    viewLogs: 'Inspect logs',
+    failed: 'Service unavailable. Check the controller and logs.',
+    change: 'Related configuration changed. Check again.',
+    timeout: 'Request timed out',
+  },
   ux: {
     pending: 'Restart pending',
     restart: 'Restart service',

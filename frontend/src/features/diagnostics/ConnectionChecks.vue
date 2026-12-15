@@ -1,60 +1,37 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch, onBeforeUnmount } from 'vue'
+import { computed, watch, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { diagnosticsService } from './client'
 import { inputs, compareRoute, compareDns, type ConnectionSample } from './connectionChecks'
-import type { DnsProbeResult } from './dnsprobe'
-import type { RouteProbeResult } from './routeprobe'
+import { createSampleCheck } from './sampleCheck'
+import { activation } from '../../shared/config/activation'
 import Button from '../../shared/ui/Button.vue'
 import Alert from '../../shared/ui/Alert.vue'
 
 const props = defineProps<{ sample: ConnectionSample; pending: boolean }>()
 const { t, locale } = useI18n()
 const request = computed(() => inputs(props.sample))
-const route = shallowRef<RouteProbeResult>()
-const dns = shallowRef<DnsProbeResult>()
+const routeCheck = createSampleCheck(diagnosticsService.probeRoute.bind(diagnosticsService))
+const dnsCheck = createSampleCheck(diagnosticsService.probeDns.bind(diagnosticsService))
+const { result: route, failure: routeError, busy: checkingRoute, stale: oldRoute } = routeCheck
+const { result: dns, failure: dnsError, busy: checkingDns, stale: oldDns } = dnsCheck
 const answers = computed(() => (dns.value ? compareDns(props.sample, dns.value) : undefined))
-const busy = ref<'dns' | 'route'>()
-const failure = ref(false)
-const checked = ref<Partial<Record<'dns' | 'route', number>>>({})
-const time = (ms?: number) => (ms ? new Date(ms).toLocaleTimeString(locale.value) : '')
-let controller: AbortController | undefined
-
-function reset() {
-  controller?.abort()
-  route.value = undefined
-  dns.value = undefined
-  checked.value = {}
-  failure.value = false
-  busy.value = undefined
+const time = (ms: number) => (ms ? new Date(ms).toLocaleTimeString(locale.value) : '')
+function invalidate() {
+  routeCheck.invalidate()
+  dnsCheck.invalidate()
 }
-watch(() => props.sample, reset, { flush: 'sync' })
-onBeforeUnmount(reset)
-
-async function run(kind: 'dns' | 'route') {
-  const data = request.value
-  if (busy.value || !data[kind]) return
-  const active = new AbortController()
-  controller = active
-  busy.value = kind
-  failure.value = false
-  try {
-    if (kind === 'dns' && data.dns) {
-      dns.value = undefined
-      const result = await diagnosticsService.probeDns(data.dns, active.signal)
-      if (!active.signal.aborted) dns.value = result
-    } else if (kind === 'route' && data.route) {
-      route.value = undefined
-      const result = await diagnosticsService.probeRoute(data.route, active.signal)
-      if (!active.signal.aborted) route.value = result
-    }
-    if (!active.signal.aborted) checked.value[kind] = Date.now()
-  } catch {
-    if (!active.signal.aborted) failure.value = true
-  } finally {
-    if (!active.signal.aborted) busy.value = undefined
-  }
-}
+watch(
+  [
+    () => props.sample,
+    () => JSON.stringify(request.value),
+    () => activation.current.value?.saved,
+    () => activation.current.value?.started,
+  ],
+  invalidate,
+  { flush: 'sync' },
+)
+onBeforeUnmount(invalidate)
 </script>
 
 <template>
@@ -75,28 +52,32 @@ async function run(kind: 'dns' | 'route') {
         v-if="request.dns"
         size="sm"
         variant="secondary"
-        :loading="busy === 'dns'"
-        :disabled="!!busy"
-        @click="run('dns')"
+        :loading="checkingDns"
+        @click="dnsCheck.run(request.dns)"
       >
-        {{ t('checks.dns', { type: request.dns.type }) }}
+        {{ dnsError ? t('managed.links.retryDNS') : t('checks.dns', { type: request.dns.type }) }}
       </Button>
       <Button
         v-if="request.route"
         size="sm"
         variant="secondary"
-        :loading="busy === 'route'"
-        :disabled="!!busy"
-        @click="run('route')"
+        :loading="checkingRoute"
+        @click="routeCheck.run(request.route)"
       >
-        {{ t('checks.route') }}
+        {{ routeError ? t('managed.links.retryRoute') : t('checks.route') }}
       </Button>
     </div>
     <Alert
-      v-if="failure"
+      v-if="dnsError"
       type="error"
     >
-      {{ t('checks.failure') }}
+      DNS · {{ t('managed.links.' + dnsError) }}
+    </Alert>
+    <Alert
+      v-if="routeError"
+      type="error"
+    >
+      {{ t('checks.route') }} · {{ t('managed.links.' + routeError) }}
     </Alert>
     <div
       aria-live="polite"
@@ -107,7 +88,8 @@ async function run(kind: 'dns' | 'route') {
         class="space-y-1 border-t border-border pt-2"
       >
         <p class="text-xs text-text-secondary">
-          DNS · {{ time(checked.dns) }} · {{ dns.domain }} · {{ dns.query_type }}
+          {{ t('managed.links.live') }} DNS · {{ time(dnsCheck.checked.value) }} ·
+          {{ dns.domain }} · {{ dns.query_type }}
         </p>
         <p>{{ answers.records.join(', ') || t('checks.noAnswer') }}</p>
         <p
@@ -116,17 +98,26 @@ async function run(kind: 'dns' | 'route') {
         >
           {{ t('lifecycle.predicted') }} · {{ dns.attribution.server }}
         </p>
-        <p class="font-medium">{{ t('checks.' + answers.verdict) }}</p>
+        <p
+          v-if="oldDns"
+          class="text-warning"
+        >
+          {{ t('managed.links.stale') }}
+        </p>
+        <p
+          v-else
+          class="font-medium"
+        >
+          {{ t('checks.' + answers.verdict) }}
+        </p>
       </div>
       <div
         v-if="route"
         class="space-y-1 border-t border-border pt-2"
       >
         <p class="text-xs text-text-secondary">
-          {{ t('lifecycle.predicted') }} · {{ time(checked.route) }} · {{ route.network }}/{{
-            route.port
-          }}
-          · {{ route.destination }}
+          {{ t('lifecycle.predicted') }} · {{ time(routeCheck.checked.value) }} ·
+          {{ route.network }}/{{ route.port }} · {{ route.destination }}
           <span v-if="route.ip && route.domain">· {{ route.ip }}</span>
         </p>
         <p>
@@ -134,7 +125,18 @@ async function run(kind: 'dns' | 'route') {
           <code v-else>{{ route.outbound_source }}</code>
           → {{ route.outbound || route.action }}
         </p>
-        <p class="font-medium">{{ t('checks.' + compareRoute(sample, route)) }}</p>
+        <p
+          v-if="oldRoute"
+          class="text-warning"
+        >
+          {{ t('managed.links.stale') }}
+        </p>
+        <p
+          v-else
+          class="font-medium"
+        >
+          {{ t('checks.' + compareRoute(sample, route)) }}
+        </p>
         <p
           v-if="!route.exact || route.resolve_error"
           class="text-xs text-warning"

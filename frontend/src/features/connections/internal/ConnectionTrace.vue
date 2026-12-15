@@ -4,7 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { Dialog } from '../../../shared/ui/volt'
 import Button from '../../../shared/ui/Button.vue'
 import Alert from '../../../shared/ui/Alert.vue'
-import { useWorkspaceActive } from '../../../shared/ui/workspaceContext'
+import { activation } from '../../../shared/config/activation'
+import { pendingLogSearch } from '../../../shared/runtime/logSearch'
+import { focusLink, FOCUS_PAGES } from '../../../shared/focusTarget'
 import RevisionSummary from '../../../shared/config/downloads/RevisionSummary.vue'
 import { useConnectionContext } from '../context'
 import { traceConnection } from '../client'
@@ -13,9 +15,24 @@ import { traceSteps, type TraceEvidence } from '../trace'
 
 defineExpose({ open })
 const { t, locale } = useI18n()
-const { connectionChecks } = useConnectionContext()
+const { connectionChecks, resolvePolicy } = useConnectionContext()
 const visible = ref(false)
-const active = useWorkspaceActive()
+const owner = shallowRef<{ id: string; name: string }>()
+const old = computed(
+  () =>
+    !!sample.value?.start &&
+    !!result.value?.revisions.started &&
+    sample.value.start < result.value.revisions.started * 1000,
+)
+const changed = computed(
+  () =>
+    result.value &&
+    activation.current.value?.saved &&
+    activation.current.value.saved !== result.value.revisions.saved,
+)
+function searchLogs() {
+  pendingLogSearch.value = sample.value?.host || sample.value?.destination_ip
+}
 const sample = shallowRef<ConnectionRow>()
 const device = ref('')
 const result = shallowRef<TraceEvidence>()
@@ -43,18 +60,29 @@ async function load() {
   loading.value = true
   failed.value = false
   result.value = undefined
+  owner.value = undefined
   try {
     const data = await traceConnection(sample.value, request.signal)
-    if (!request.signal.aborted) result.value = data
+    if (request.signal.aborted) return
+    result.value = data
+    if (
+      data.rule_index !== undefined &&
+      data.matches === 1 &&
+      data.revisions.state === 'applied' &&
+      data.revisions.active &&
+      !old.value
+    ) {
+      const linked = await resolvePolicy(data.revisions.active, data.rule_index).catch(
+        () => undefined,
+      )
+      if (!request.signal.aborted) owner.value = linked
+    }
   } catch {
     if (!request.signal.aborted) failed.value = true
   } finally {
     if (!request.signal.aborted) loading.value = false
   }
 }
-watch(active, (value) => {
-  if (!value) visible.value = false
-})
 watch(visible, (value) => {
   if (!value) controller?.abort()
 })
@@ -85,6 +113,54 @@ onBeforeUnmount(() => controller?.abort())
           {{ t('compatibility.refresh') }}
         </Button>
       </div>
+      <section class="space-y-1 rounded-control bg-bg-tertiary p-3">
+        <h4 class="font-semibold">
+          {{ t('managed.links.evidence') }} · {{ sample.host || sample.destination_ip }}
+        </h4>
+        <p>{{ sample.inbound || '—' }} → {{ sample.chains.join(' → ') || '—' }}</p>
+        <p
+          v-if="result?.revisions.started"
+          class="text-xs text-text-secondary"
+        >
+          {{ t('lifecycle.started') }} · {{ time(result.revisions.started * 1000) }}
+        </p>
+        <p
+          v-if="old"
+          class="text-warning"
+        >
+          {{ t('managed.links.old') }}
+        </p>
+        <p
+          v-if="changed"
+          class="text-warning"
+        >
+          {{ t('managed.links.change') }}
+        </p>
+        <div class="flex flex-wrap gap-3 text-primary underline">
+          <RouterLink
+            v-if="owner && !changed"
+            :to="{ path: '/dashboard/route/policies', query: { policy: owner.id } }"
+          >
+            {{ owner.name }}
+          </RouterLink>
+          <template v-if="!changed">
+            <RouterLink
+              v-for="tag in result?.sets"
+              :key="tag"
+              :to="focusLink(FOCUS_PAGES.ruleSets, tag)"
+            >
+              {{ tag }}
+            </RouterLink>
+          </template>
+          <RouterLink
+            v-if="sample.host || sample.destination_ip"
+            to="/dashboard/logs"
+            @click="searchLogs"
+          >
+            {{ t('managed.links.viewLogs') }}
+          </RouterLink>
+        </div>
+      </section>
       <p
         v-if="loading"
         role="status"
@@ -182,7 +258,16 @@ onBeforeUnmount(() => controller?.abort())
           </template>
           <p v-else-if="step.id === 'chain'">{{ sample.chains.join(' → ') || '—' }}</p>
           <template v-else>
-            <p>{{ result?.subscription || '—' }}</p>
+            <p>
+              <RouterLink
+                v-if="result?.subscription && !result.ownership_changed"
+                class="text-primary underline"
+                :to="focusLink(FOCUS_PAGES.subscriptions, result.subscription)"
+              >
+                {{ result.subscription }}
+              </RouterLink>
+              <template v-else>{{ result?.subscription || '—' }}</template>
+            </p>
             <p
               v-if="result?.subscription"
               class="text-xs text-text-secondary"

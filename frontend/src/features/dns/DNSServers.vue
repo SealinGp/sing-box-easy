@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFocusTarget } from '../../shared/ui/useFocusTarget'
 import SplitEditor from '../../shared/ui/editor/SplitEditor.vue'
 import { taggedRecords } from '../../shared/ui/editor/records'
 
@@ -34,6 +35,7 @@ const toast = useToast()
 const { t, te } = useI18n()
 const dnsStore = useDNSStore()
 const { dnsServers, loading } = storeToRefs(dnsStore)
+const { isFocused } = useFocusTarget(() => dnsServers.value.length > 0)
 
 // Modal state
 const saveError = ref('')
@@ -301,6 +303,7 @@ const editorItems = computed(() => taggedRecords(dnsServers.value, openEditServe
           <tr
             v-for="server in dnsServers"
             :key="server.tag"
+            :class="{ 'focus-target': isFocused(server.tag) }"
           >
             <td class="font-medium text-gray-900 dark:text-gray-100">{{ server.tag }}</td>
             <td>

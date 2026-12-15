@@ -1,4 +1,20 @@
 export default {
+  links: {
+    configure: '配置流量策略',
+    title: '为「{tag}」配置流量策略',
+    count: '策略 {p} · 独立路由 {r} · 独立 DNS {d}',
+    unknown: '引用未知 · 重试',
+    old: '该连接早于当前核心启动时间，当前配置无法证明当时的路由或 DNS 行为。',
+    stale: '上次结果已过期，请重新检查。',
+    live: '主动查询',
+    evidence: '连接记录',
+    retryDNS: '重试 DNS 查询',
+    retryRoute: '重试路由预测',
+    viewLogs: '查看相关日志',
+    failed: '服务暂时不可用，请检查控制器和日志。',
+    change: '关联配置已变化，请重新检查。',
+    timeout: '请求超时',
+  },
   ux: {
     pending: '待重启',
     restart: '重启服务',

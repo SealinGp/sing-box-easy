@@ -55,9 +55,10 @@ type State struct {
 }
 
 type Snapshot struct {
-	DNSDefault DNSDefault `json:"dns_default"`
-	DNSRepairs []string   `json:"dns_repairs,omitempty"`
-	Recovery   bool       `json:"recovery"`
+	ConfigRevision string     `json:"config_revision"`
+	DNSDefault     DNSDefault `json:"dns_default"`
+	DNSRepairs     []string   `json:"dns_repairs,omitempty"`
+	Recovery       bool       `json:"recovery"`
 	State
 	Revision   string            `json:"revision"`
 	SetKinds   map[string]string `json:"set_kinds"`

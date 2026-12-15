@@ -72,7 +72,14 @@ const conditionLabel = (kind: string) =>
                   :key="value"
                   class="max-w-full break-all rounded bg-bg-tertiary px-1.5 py-0.5"
                 >
-                  {{ value }}
+                  <RouterLink
+                    v-if="condition.kind === 'rule_set' && snapshot.rule_sets.includes(value)"
+                    class="text-primary underline"
+                    :to="{ path: '/dashboard/route/rule-sets', query: { focus: value } }"
+                  >
+                    {{ value }}
+                  </RouterLink>
+                  <template v-else>{{ value }}</template>
                 </span>
               </div>
             </template>
@@ -99,7 +106,24 @@ const conditionLabel = (kind: string) =>
                 DNS
               </dt>
               <dd class="min-w-0 break-words">
-                <span class="font-medium">
+                <RouterLink
+                  v-if="p.group_id && snapshot.groups.some((g) => g.id === p.group_id)"
+                  class="text-primary underline"
+                  :to="{ path: '/dashboard/dns/groups', query: { focus: p.group_id } }"
+                >
+                  {{ snapshot.groups.find((g) => g.id === p.group_id)?.name }}
+                </RouterLink>
+                <RouterLink
+                  v-else-if="p.dns_server && snapshot.servers.includes(p.dns_server)"
+                  class="text-primary underline"
+                  :to="{ path: '/dashboard/dns/servers', query: { focus: p.dns_server } }"
+                >
+                  {{ p.dns_server }}
+                </RouterLink>
+                <span
+                  v-else
+                  class="font-medium"
+                >
                   {{
                     snapshot.groups.find((g) => g.id === p.group_id)?.name ||
                     p.dns_server ||
