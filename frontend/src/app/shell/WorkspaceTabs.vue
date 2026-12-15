@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActivationNotice from '../../shared/config/ActivationNotice.vue'
 import { nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { XMarkIcon, ChevronDownIcon, BookmarkIcon } from '@heroicons/vue/24/outline'
@@ -127,6 +128,7 @@ function move(event: KeyboardEvent, index: number) {
         </button>
       </div>
     </nav>
+    <ActivationNotice global />
     <button
       type="button"
       class="workspace-tab-menu"

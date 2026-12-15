@@ -38,6 +38,7 @@ func build(raw []byte, state State, c Command) (Plan, error) {
 	// Before/after must be independent; mutation helpers reuse section maps.
 	var before Rule
 	_ = json.Unmarshal(encoded(ruleView(d)), &before)
+	beforeHash := hash(d)
 	draft := planDraft{
 		document: d,
 		state:    cloneState(state),
@@ -87,6 +88,7 @@ func build(raw []byte, state State, c Command) (Plan, error) {
 	p.After = ruleView(d)
 	p.state = draft.state
 	p.document = encoded(d)
+	p.ConfigChanged = beforeHash != hash(d)
 	if err := dependency.Check(raw, p.document); err != nil {
 		return p, err
 	}
@@ -101,7 +103,7 @@ func build(raw []byte, state State, c Command) (Plan, error) {
 		kinds := draft.policySetKinds(c.Policy)
 		for tag, expected := range c.ExpectedSetKinds {
 			if kind, ok := kinds[tag]; !ok || kind != expected {
-				return p, fmt.Errorf("rule set %s changed; refresh and preview again", tag)
+				return p, fmt.Errorf("%w: %s", ErrRuleSetChanged, tag)
 			}
 		}
 		if len(kinds) > 0 {

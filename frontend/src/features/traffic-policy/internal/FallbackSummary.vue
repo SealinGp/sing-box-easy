@@ -14,6 +14,12 @@ const terminal = computed(() =>
 <template>
   <section class="space-y-2 rounded-control border border-border bg-bg-tertiary p-4 text-sm">
     <h3 class="font-semibold">{{ t('managed.guide.current') }}</h3>
+    <p
+      v-if="terminal"
+      class="text-sm font-medium text-warning"
+    >
+      {{ t('managed.guide.terminal') }}
+    </p>
     <div
       v-for="step in fallback.steps"
       :key="step.index"
@@ -38,7 +44,7 @@ const terminal = computed(() =>
       </p>
     </div>
     <div
-      v-if="final && final.source !== 'invalid'"
+      v-if="!terminal && final && final.source !== 'invalid'"
       class="break-words"
     >
       <p class="text-xs text-text-secondary">{{ t('managed.guide.' + final.source) }}</p>
@@ -47,8 +53,11 @@ const terminal = computed(() =>
         {{ final.detour || t('managed.defaultDial') }}
       </p>
     </div>
-    <p class="text-xs text-text-secondary">
-      {{ t(terminal ? 'managed.guide.terminal' : 'managed.guide.earlier') }}
+    <p
+      v-if="!terminal"
+      class="text-xs text-text-secondary"
+    >
+      {{ t('managed.guide.earlier') }}
     </p>
     <p
       v-if="!fallback.reliable"

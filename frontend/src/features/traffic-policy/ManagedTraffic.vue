@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActivationNotice from '../../shared/config/ActivationNotice.vue'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Button, Card, Skeleton } from '../../shared/ui'
@@ -14,6 +15,10 @@ import { useManagedTraffic } from './internal/useManagedTraffic'
 
 const { t } = useI18n()
 const {
+  uncertain,
+  sections,
+  conflicts,
+  reason,
   pending,
   issue,
   reading,
@@ -87,8 +92,8 @@ function createGroup(event: Event) {
       <div class="flex gap-2">
         <Button
           variant="ghost"
-          :disabled="busy || reading || (!!policy && !handoff) || panelOpen || !!plan"
-          @click="refresh"
+          :disabled="busy || reading || panelOpen || !!plan"
+          @click="refresh()"
         >
           {{ t('managed.refresh') }}
         </Button>
@@ -132,13 +137,10 @@ function createGroup(event: Event) {
         {{ t('managed.guide.later') }}
       </Button>
     </div>
-    <p
+    <ActivationNotice
       v-if="feedback && !feedbackPolicyId"
-      role="status"
-      class="text-sm text-success"
-    >
-      {{ feedback }}
-    </p>
+      :message="feedback"
+    />
     <p
       v-if="error && !policy && !panelOpen && !inlineGroupId"
       role="alert"
@@ -253,6 +255,8 @@ function createGroup(event: Event) {
               :busy="busy"
               :error="error"
               :plan="panelOpen ? null : plan"
+              v-bind="{ sections, conflicts, reason, uncertain }"
+              @refresh="refresh"
               @preview="previewPolicy"
               @cancel="cancelPolicy"
               @apply="commit"
@@ -274,6 +278,8 @@ function createGroup(event: Event) {
               :busy="busy"
               :error="error"
               :plan="panelOpen ? null : plan"
+              v-bind="{ sections, conflicts, reason, uncertain }"
+              @refresh="refresh"
               @preview="previewPolicy"
               @cancel="cancelPolicy"
               @apply="commit"
@@ -291,6 +297,7 @@ function createGroup(event: Event) {
       </template>
       <ManagedPlanPreview
         v-if="plan && !panelOpen && !policy"
+        :uncertain="uncertain"
         :plan="plan"
         :busy="busy"
         :error="error"
@@ -475,7 +482,15 @@ function createGroup(event: Event) {
               :disabled="busy"
               @click="commit"
             >
-              {{ t('managed.apply') }}
+              {{
+                t(
+                  uncertain
+                    ? 'managed.ux.compare'
+                    : plan.config_changed === false
+                      ? 'managed.ux.saveMetadata'
+                      : 'managed.apply',
+                )
+              }}
             </Button>
           </div>
         </template>

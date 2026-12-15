@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ActivationNotice from '../../../shared/config/ActivationNotice.vue'
 import ProxyLink from '../../../shared/ui/ProxyLink.vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowRightIcon, ServerStackIcon } from '@heroicons/vue/24/outline'
@@ -150,13 +151,10 @@ const conditionLabel = (kind: string) =>
           </div>
         </div>
       </Card>
-      <p
+      <ActivationNotice
         v-if="feedback && feedbackPolicyId === p.id"
-        role="status"
-        class="text-sm text-success"
-      >
-        {{ feedback }}
-      </p>
+        :message="feedback"
+      />
       <Transition
         name="ui-row"
         appear

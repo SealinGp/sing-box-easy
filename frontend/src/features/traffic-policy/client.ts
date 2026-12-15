@@ -59,7 +59,14 @@ export interface ManagedCommand {
   policy?: ManagedPolicy
   revision?: string
 }
+export interface ManagedReceipt {
+  saved: boolean
+  config_changed?: boolean
+  restart_required: boolean
+}
 export interface ManagedPlan {
+  config_changed?: boolean
+  result_revision?: string
   revision: string
   command: ManagedCommand
   before: Record<string, unknown>
@@ -75,7 +82,9 @@ export const trafficPolicyService = {
       .data.data
   },
   async commit(command: ManagedCommand) {
-    await apiService.post('/traffic-policies/commit', command)
+    return (
+      await apiService.post<BasicResponse<ManagedReceipt>>('/traffic-policies/commit', command)
+    ).data.data
   },
   async impact(config: unknown) {
     return (

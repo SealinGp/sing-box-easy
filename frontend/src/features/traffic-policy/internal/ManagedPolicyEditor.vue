@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PolicyActions from './PolicyActions.vue'
 import ProxyLink from '../../../shared/ui/ProxyLink.vue'
 import FallbackSummary from './FallbackSummary.vue'
 import HandoffDNS from './HandoffDNS.vue'
@@ -25,6 +26,10 @@ const props = defineProps<{
   snapshot: ManagedSnapshot
   busy: boolean
   error: string
+  uncertain: boolean
+  reason: string
+  sections: string[]
+  conflicts: string[]
   plan: ManagedPlan | null
 }>()
 const policy = defineModel<ManagedPolicy>({ required: true })
@@ -37,6 +42,7 @@ const conditions = defineModel<ConditionDraft[]>('conditions', { required: true 
 const dnsChoice = defineModel<string>('dnsChoice', { required: true })
 const dnsSearch = defineModel<string>('dnsSearch', { required: true })
 defineEmits<{
+  refresh: [keep?: boolean]
   separate: []
   preview: []
   cancel: []
@@ -144,8 +150,14 @@ const earlyFallback = computed(() => {
   )
 })
 useWorkspaceDirty(() => !!props.handoff)
-useWorkspaceDraft(
-  () => [policy.value, conditions.value, dnsChoice.value],
+const { dirty } = useWorkspaceDraft(
+  () => [
+    policy.value,
+    conditions.value,
+    dnsChoice.value,
+    props.handoff?.decision,
+    props.handoff?.row,
+  ],
   () => policy.value.id || 'new',
 )
 </script>
@@ -409,34 +421,20 @@ useWorkspaceDraft(
             />
           </div>
         </div>
-        <p
-          v-if="error"
-          role="alert"
-          class="text-sm text-danger"
-        >
-          {{ error }}
-        </p>
-        <div class="flex justify-end gap-2">
-          <Button
-            variant="ghost"
-            :disabled="busy"
-            @click="$emit('cancel')"
-          >
-            {{ t('lab.cancel') }}
-          </Button>
-          <Button
-            type="submit"
-            :loading="busy"
-          >
-            {{ t('managed.preview') }}
-          </Button>
-        </div>
+        <PolicyActions
+          :dirty="dirty"
+          v-bind="{ busy, error, sections, conflicts, reason }"
+          @refresh="$emit('refresh', $event)"
+          @cancel="$emit('cancel')"
+        />
       </form>
       <ManagedPlanPreview
         v-if="plan"
         :plan="plan"
         :handoff="handoff"
         :early-fallback="earlyFallback"
+        :snapshot="snapshot"
+        :uncertain="uncertain"
         :busy="busy"
         :error="error"
         @apply="$emit('apply')"

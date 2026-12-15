@@ -95,12 +95,20 @@ type Command struct {
 	Revision         string            `json:"revision"`
 }
 
+type CommitReceipt struct {
+	Saved           bool `json:"saved"`
+	ConfigChanged   bool `json:"config_changed"`
+	RestartRequired bool `json:"restart_required"`
+}
+
 type Plan struct {
-	Revision string   `json:"revision"`
-	Command  Command  `json:"command"`
-	Before   Rule     `json:"before"`
-	After    Rule     `json:"after"`
-	Affected []string `json:"affected"`
+	ConfigChanged  bool     `json:"config_changed"`
+	ResultRevision string   `json:"result_revision"`
+	Revision       string   `json:"revision"`
+	Command        Command  `json:"command"`
+	Before         Rule     `json:"before"`
+	After          Rule     `json:"after"`
+	Affected       []string `json:"affected"`
 	// Internal candidate; only rule arrays are exposed, never unrelated secrets.
 	state    State
 	document []byte

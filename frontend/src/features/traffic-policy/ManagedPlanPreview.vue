@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import ProxyLink from '../../shared/ui/ProxyLink.vue'
+import FallbackSummary from './internal/FallbackSummary.vue'
+import { dnsFallback } from './policyFallback'
+import { ruleDelta, technicalRules as serialized } from './policyReview'
 import { earlierDNSRules } from './policyDnsOrder'
 import { ref, computed } from 'vue'
 import RoutingConditionNode from '../../shared/config/rules/RoutingConditionNode.vue'
@@ -10,10 +13,12 @@ import Button from '../../shared/ui/Button.vue'
 import Dialog from '../../shared/ui/volt/Dialog.vue'
 import MonacoDiffEditor from '../../shared/ui/MonacoDiffEditor.vue'
 import type { PolicyHandoff } from './policyHandoff'
-import type { ManagedPlan } from './client'
+import type { ManagedPlan, ManagedSnapshot } from './client'
 
 const props = defineProps<{
   handoff?: PolicyHandoff
+  snapshot?: ManagedSnapshot
+  uncertain?: boolean
   earlyFallback?: boolean
   plan: ManagedPlan
   busy: boolean
@@ -30,7 +35,24 @@ const overlaps = computed(() =>
     : [],
 )
 const technical = ref(false)
-const serialized = (value: unknown) => JSON.stringify(value, null, 2)
+const deltas = computed(() =>
+  (['route', 'dns'] as const).map((section) => ({ section, ...ruleDelta(props.plan, section) })),
+)
+const copyStatus = ref('')
+async function copy() {
+  try {
+    await navigator.clipboard.writeText(serialized(props.plan.after))
+    copyStatus.value = t('managed.ux.copied')
+  } catch {
+    copyStatus.value = t('managed.ux.copyFailed')
+  }
+}
+const resolver = computed(() =>
+  props.plan.command.policy?.dns_members
+    ?.filter((r) => r.action === 'evaluate')
+    .map((r) => r.server)
+    .join(' + '),
+)
 </script>
 
 <template>
@@ -47,19 +69,40 @@ const serialized = (value: unknown) => JSON.stringify(value, null, 2)
       }
     "
   >
-    <p class="mb-3 text-sm">
-      {{ t('managed.affected') }} · {{ plan.affected.join(', ') || t('managed.metadataOnly') }}
-    </p>
     <section
-      v-if="handoff"
-      class="space-y-1 rounded-control bg-bg-tertiary p-3 text-sm"
+      v-if="handoff && plan.command.policy"
+      class="space-y-2 rounded-control bg-bg-tertiary p-4 text-sm break-words"
     >
-      <strong class="break-words">
-        {{ handoff.tag }} · {{ t('managed.guide.result.' + handoff.decision) }}
-      </strong>
-      <p v-if="handoff.original">
-        {{ t('managed.guide.preserved', { name: handoff.original.name }) }}
+      <h3 class="text-xs font-medium text-text-secondary">{{ t('managed.ux.added') }}</h3>
+      <strong class="block text-base">{{ handoff.tag }} → {{ plan.command.policy.name }}</strong>
+      <p>
+        {{ t('lab.outbound') }} ·
+        <ProxyLink :tag="plan.command.policy.outbound" />
       </p>
+      <p>
+        DNS · {{ t('managed.guide.result.' + handoff.decision) }}
+        <strong v-if="['specific', 'inherit'].includes(handoff.decision)">· {{ resolver }}</strong>
+      </p>
+      <p v-if="handoff.decision === 'fallback'">{{ t('managed.ux.noDNS') }}</p>
+      <p
+        v-if="handoff.original && ['ip', 'fallback'].includes(handoff.decision)"
+        class="text-success"
+      >
+        {{ t('managed.ux.unchanged') }}
+      </p>
+      <p
+        v-if="handoff.original?.mode === 'and' && handoff.row === -1"
+        class="font-medium text-warning"
+      >
+        {{ t('managed.ux.narrow') }}
+      </p>
+      <details v-if="snapshot && handoff.decision === 'fallback'">
+        <summary class="cursor-pointer text-primary">{{ t('managed.ux.path') }}</summary>
+        <FallbackSummary
+          :snapshot="snapshot"
+          :fallback="dnsFallback(snapshot)"
+        />
+      </details>
       <p
         v-if="earlyFallback"
         role="alert"
@@ -68,10 +111,35 @@ const serialized = (value: unknown) => JSON.stringify(value, null, 2)
         {{ t('managed.guide.priority') }}
       </p>
     </section>
+    <p
+      v-else
+      class="mb-3 text-sm break-words"
+    >
+      {{ t('managed.affected') }} · {{ plan.affected.join(', ') || t('managed.metadataOnly') }}
+    </p>
     <div
+      v-if="!handoff"
+      class="mt-3 flex flex-wrap gap-3 text-xs"
+    >
+      <template
+        v-for="delta in deltas"
+        :key="delta.section"
+      >
+        <p v-if="delta.added || delta.removed || delta.reordered">
+          {{ t('managed.ux.' + delta.section) }} · {{ t('managed.ux.inserted') }}
+          {{ delta.added }} · {{ t('managed.ux.removed') }} {{ delta.removed }}
+          <span v-if="delta.reordered">
+            {{ t(delta.section === 'dns' ? 'managed.dnsOrder' : 'managed.routeOrder') }}
+          </span>
+        </p>
+      </template>
+    </div>
+    <details
       v-if="plan.command.policy"
+      :open="!handoff"
       class="space-y-3 py-3 text-sm"
     >
+      <summary class="cursor-pointer font-medium">{{ t('managed.ux.details') }}</summary>
       <div
         v-for="rule in plan.command.policy.route_members"
         :key="String(rule.outbound)"
@@ -103,7 +171,7 @@ const serialized = (value: unknown) => JSON.stringify(value, null, 2)
           label-prefix="dns.rules.form.fields"
         />
       </div>
-    </div>
+    </details>
     <details
       v-if="overlaps.length"
       class="my-2 text-sm"
@@ -130,6 +198,19 @@ const serialized = (value: unknown) => JSON.stringify(value, null, 2)
       {{ t('managed.diffTitle') }} · JSON
     </button>
     <template v-if="technical">
+      <Button
+        size="sm"
+        variant="ghost"
+        @click="copy"
+      >
+        {{ t('managed.ux.copy') }}
+      </Button>
+      <span
+        role="status"
+        class="text-xs"
+      >
+        {{ copyStatus }}
+      </span>
       <div class="flex justify-between gap-4 text-xs text-text-secondary">
         <span>{{ t('managed.before') }}</span>
         <span>{{ t('managed.after') }}</span>
@@ -161,7 +242,15 @@ const serialized = (value: unknown) => JSON.stringify(value, null, 2)
         :loading="busy"
         @click="emit('apply')"
       >
-        {{ t('managed.apply') }}
+        {{
+          t(
+            uncertain
+              ? 'managed.ux.compare'
+              : plan.config_changed === false
+                ? 'managed.ux.saveMetadata'
+                : 'managed.apply',
+          )
+        }}
       </Button>
     </template>
   </Dialog>

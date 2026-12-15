@@ -165,6 +165,13 @@ func (s *Service) Snapshot(ctx context.Context) (Snapshot, error) {
 	return out, err
 }
 
+var (
+	ErrRevisionChanged  = errors.New("configuration or dependencies changed; refresh and preview again")
+	ErrCandidateChanged = errors.New("proposed rules changed; preview again before saving")
+	ErrRuleSetChanged   = errors.New("rule set changed; refresh and preview again")
+	ErrUnsupportedCore  = errors.New("installed core does not support parallel DNS evaluation")
+)
+
 // Plan previews a command against the current managed policy revision.
 func (s *Service) Plan(ctx context.Context, c Command) (Plan, error) {
 	var p Plan
@@ -184,22 +191,37 @@ func (s *Service) Plan(ctx context.Context, c Command) (Plan, error) {
 				return err
 			}
 			if revision(current, state) != c.Revision {
-				return fmt.Errorf("configuration changed; refresh before previewing")
+				return ErrRevisionChanged
 			}
 		}
 		p, err = build(doc.Raw, state, c)
 		return err
 	})
+	if err == nil {
+		next, decodeErr := decode(p.document)
+		if decodeErr != nil {
+			return Plan{}, decodeErr
+		}
+		p.ResultRevision = revision(next, p.state)
+	}
 	return p, err
 }
 
 // Commit saves the previewed change and journals metadata so an interrupted
 // write can be reconciled when the service opens the configuration again.
 func (s *Service) Commit(ctx context.Context, c Command) error {
+	_, err := s.CommitWithReceipt(ctx, c)
+	return err
+}
+
+// CommitWithReceipt reports only this operation's effect, independently of older pending edits.
+func (s *Service) CommitWithReceipt(ctx context.Context, c Command) (CommitReceipt, error) {
 	if isRecovery(c) {
-		return s.commitRecovery(ctx, c)
+		err := s.commitRecovery(ctx, c)
+		return CommitReceipt{Saved: err == nil}, err
 	}
-	return s.manager.WithDocumentLock(ctx, func(doc config.ConfigDocument, save func(config.ConfigDocument) error) error {
+	changed := false
+	err := s.manager.WithDocumentLock(ctx, func(doc config.ConfigDocument, save func(config.ConfigDocument) error) error {
 		state, err := s.load(doc.Raw)
 		if err != nil {
 			return err
@@ -209,17 +231,18 @@ func (s *Service) Commit(ctx context.Context, c Command) error {
 			return err
 		}
 		if c.Revision == "" || c.Revision != revision(d, state) {
-			return fmt.Errorf("configuration or dependencies changed; refresh and preview again")
+			return ErrRevisionChanged
 		}
 		p, err := build(doc.Raw, state, c)
 		if err != nil {
 			return err
 		}
 		if c.CandidateHash == "" || c.CandidateHash != p.Command.CandidateHash {
-			return fmt.Errorf("proposed rules changed; preview again before saving")
+			return ErrCandidateChanged
 		}
 		next, _ := decode(p.document)
-		if hash(d) == hash(next) {
+		changed = p.ConfigChanged
+		if !changed {
 			r, err := s.record()
 			if err != nil {
 				return err
@@ -234,7 +257,7 @@ func (s *Service) Commit(ctx context.Context, c Command) error {
 			return err
 		}
 		if len(rules(next, "dns")) > 0 && addsDNS(p) && (!caps.DNSEvaluate || !caps.DNSRespond || !caps.DNSRace || !caps.DNSMatchResponse) {
-			return fmt.Errorf("installed core does not support parallel DNS evaluation")
+			return ErrUnsupportedCore
 		}
 		r, err := s.record()
 		if err != nil {
@@ -259,10 +282,14 @@ func (s *Service) Commit(ctx context.Context, c Command) error {
 			return err
 		}
 		if err = s.recover(p.document); err != nil {
-			return fmt.Errorf("configuration saved; metadata finalization pending, retry to recover: %w", err)
+			return fmt.Errorf("%w: configuration saved; metadata finalization pending: %w", ErrRecovery, err)
 		}
 		return nil
 	})
+	if err != nil {
+		return CommitReceipt{}, err
+	}
+	return CommitReceipt{Saved: true, ConfigChanged: changed, RestartRequired: changed}, nil
 }
 
 func addsDNS(p Plan) bool {

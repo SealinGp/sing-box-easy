@@ -1,3 +1,4 @@
+import { activation } from '../shared/config/activation'
 import { coreProfile } from '../shared/config/coreProfile'
 import { reportConfigProblem } from './useConfigProblem'
 import { installTransportPolicy } from '../shared/runtime/policy'
@@ -11,6 +12,7 @@ export function installAppTransport() {
       if (/^\/(users?|auth|runtime|diagnostics|login|logout)(\/|$)/.test(url)) return
       if (/\/(probe|validate|plan|test|preview|impact)(\/|$)/.test(url)) return
       coreProfile.schedule()
+      activation.schedule()
     },
     onConfigProblem: reportConfigProblem,
   })

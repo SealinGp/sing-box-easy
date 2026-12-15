@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
+import { activation, restartKey } from '../../shared/config/activation'
+import { serviceControlService } from '../../features/service/client'
+import { provide, computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { GlobeAltIcon, MapIcon, BeakerIcon, UserCircleIcon } from '@heroicons/vue/24/outline'
 import Sidebar from './Sidebar.vue'
@@ -11,6 +13,7 @@ import { useDeployment } from '../useDeployment'
 import { createMenu, type MenuItem } from '../navigation/menu'
 import '../../style/navigation.css'
 
+provide(restartKey, () => serviceControlService.restartService())
 const { t } = useI18n()
 const { prefersTopbar, authEnabled } = useDeployment()
 // Share the dev-only lab entry across sidebar, mobile navigation and search.
@@ -93,9 +96,11 @@ function shortcut(event: KeyboardEvent) {
 }
 let timer: ReturnType<typeof setInterval>
 function checkDrift() {
+  if (!document.hidden) void activation.refresh()
   if (!document.hidden && !coreProfile.loading.value) void coreProfile.refresh()
 }
 onMounted(() => {
+  void activation.refresh()
   void coreProfile.ensure()
   timer = setInterval(checkDrift, 60000)
   document.addEventListener('visibilitychange', checkDrift)
@@ -105,6 +110,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   clearInterval(timer)
   document.removeEventListener('visibilitychange', checkDrift)
+  activation.reset()
   coreProfile.reset()
   media.removeEventListener('change', resize)
   window.removeEventListener('keydown', shortcut)

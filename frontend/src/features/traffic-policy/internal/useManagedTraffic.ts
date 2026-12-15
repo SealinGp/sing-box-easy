@@ -1,13 +1,11 @@
+import { usePolicyRecovery } from './usePolicyRecovery'
+import { ApiError, Code } from '../../../shared/runtime/envelope'
+import { activation } from '../../../shared/config/activation'
+import { saveOnce } from '../saveOnce'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usePolicyLinks } from './usePolicyLinks'
-import {
-  beginHandoff,
-  reloadHandoff,
-  prepareHandoff,
-  verifyHandoff,
-  type PolicyHandoff,
-} from '../policyHandoff'
+import { beginHandoff, prepareHandoff, verifyHandoff, type PolicyHandoff } from '../policyHandoff'
 import { useRoute } from 'vue-router'
 import Select from '../../../shared/ui/volt/Select.vue'
 import Popover from '../../../shared/ui/volt/Popover.vue'
@@ -75,8 +73,21 @@ export function useManagedTraffic() {
   const missingServers = (g: ManagedGroup) =>
     g.servers.filter((tag) => !snapshot.value?.servers.includes(tag))
   const serialized = (v: unknown) => JSON.stringify(v, null, 2)
-  function fail(e: unknown) {
-    error.value = e instanceof Error ? e.message : String(e)
+  const recovery = usePolicyRecovery(
+    snapshot,
+    policy,
+    conditions,
+    handoff,
+    busy,
+    error,
+    feedback,
+    clearPlan,
+  )
+  const { fail, sections, reason, conflicts } = recovery
+  const uncertain = ref(false)
+  function refresh(keep?: boolean) {
+    if (!policy.value) return load()
+    return recovery.refresh(keep)
   }
   const loadingServers = ref(false)
   let catalogRequest = 0
@@ -122,6 +133,8 @@ export function useManagedTraffic() {
     void preview({ action: 'save_group', group })
   }
   function clearPlan() {
+    recovery.reset()
+    uncertain.value = false
     previewGeneration++
     plan.value = null
     error.value = ''
@@ -251,27 +264,6 @@ export function useManagedTraffic() {
     panelOpen.value = true
     panel.value?.showAt(event.currentTarget as HTMLElement)
   }
-  async function refresh() {
-    if (busy.value) return
-    busy.value = true
-    try {
-      if (!handoff.value || !policy.value || !snapshot.value) return await load()
-      const latest = await service.list()
-      const result = reloadHandoff(latest, handoff.value, policy.value, snapshot.value)
-      if ('issue' in result) {
-        error.value = t('managed.guide.' + result.issue)
-        return
-      }
-      snapshot.value = latest
-      handoff.value = result.handoff
-      policy.value = result.draft
-      feedback.value = t('managed.guide.reloaded')
-    } catch (e) {
-      fail(e)
-    } finally {
-      busy.value = false
-    }
-  }
   async function refreshDraft(expected?: Record<string, string>) {
     const previous = snapshot.value
     if (!previous || !policy.value) return
@@ -282,12 +274,12 @@ export function useManagedTraffic() {
       return
     }
     if (latest.revision !== previous.revision)
-      throw new Error(t(handoff.value ? 'managed.guide.reload' : 'managed.guide.conflict'))
+      throw new ApiError(Code.Conflict, '', { reason: 'revision_changed' })
     const tags = new Set(Object.keys(expected ?? {}))
     if (handoff.value) tags.add(handoff.value.tag)
     for (const tag of tags) {
       if (latest.set_kinds?.[tag] === previous.set_kinds?.[tag]) continue
-      if (handoff.value) throw new Error(t('managed.guide.reload'))
+      if (handoff.value) throw new ApiError(Code.Conflict, '', { reason: 'rule_set_changed' })
       // The document is unchanged. Keep the draft and expose the latest
       // DNS controls before the user requests a new preview.
       snapshot.value = latest
@@ -368,14 +360,24 @@ export function useManagedTraffic() {
     })
   }
   async function commit() {
-    if (!plan.value) return
+    if (!plan.value || busy.value) return
+    const submitted = plan.value
     busy.value = true
     error.value = ''
     const command = plan.value.command
     const creatingPolicy = command.action === 'save_policy' && !policy.value?.id
     try {
-      await service.commit(command)
-      await load()
+      const receipt = await saveOnce(service, submitted, uncertain.value)
+      if (!receipt.saved) {
+        uncertain.value = true
+        error.value = t(receipt.recovery ? 'managed.guide.recovery' : 'managed.ux.retry')
+        return
+      }
+      const saved = t(receipt.label)
+      if (receipt.snapshot) snapshot.value = receipt.snapshot
+      else await load()
+      uncertain.value = false
+      void activation.refresh(true)
       if (command.action === 'save_group' && quick.value && policy.value) {
         policy.value.group_id = command.group!.id
         policy.value.dns_server = ''
@@ -385,7 +387,7 @@ export function useManagedTraffic() {
         creatingReplacement.value = false
         panelKind.value = 'deleteGroup'
         plan.value = null
-        feedback.value = t('managed.saved')
+        feedback.value = saved
         return
       }
       if (command.action === 'save_group' && inlineGroupId.value) {
@@ -397,7 +399,7 @@ export function useManagedTraffic() {
       panel.value?.hide()
       feedbackPolicyId.value =
         command.action === 'save_policy' && !creatingPolicy ? command.policy!.id : null
-      feedback.value = t('managed.saved')
+      feedback.value = saved
     } catch (e) {
       fail(e)
       plan.value = null
@@ -406,6 +408,7 @@ export function useManagedTraffic() {
     }
   }
   function panelClosed() {
+    uncertain.value = false
     panelOpen.value = false
     plan.value = null
     error.value = ''
@@ -419,6 +422,10 @@ export function useManagedTraffic() {
     begin: startHandoff,
   })
   return {
+    reason,
+    sections,
+    conflicts,
+    uncertain,
     pending,
     issue,
     reading,

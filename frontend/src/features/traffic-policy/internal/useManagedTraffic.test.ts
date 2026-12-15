@@ -66,7 +66,7 @@ async function withEditor(
         legacy: false,
         locale: 'en',
         messages: {
-          en: { managed: { guide: { conflict: 'conflict', setChanged: 'review DNS' } } },
+          en: { managed: { ux: { conflict: 'conflict' }, guide: { setChanged: 'review DNS' } } },
         },
       }),
     )
