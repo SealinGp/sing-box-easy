@@ -12,7 +12,7 @@ import RevisionSummary from '../../../shared/config/downloads/RevisionSummary.vu
 import { useConnectionContext } from '../context'
 import { traceConnection } from '../client'
 import type { ConnectionRow } from '../model'
-import { traceSteps, type TraceEvidence } from '../trace'
+import { traceRevisions, traceSteps, type TraceEvidence } from '../trace'
 
 defineExpose({ open })
 const { t, locale } = useI18n()
@@ -20,18 +20,22 @@ const { connectionChecks, resolvePolicy } = useConnectionContext()
 const visible = ref(false)
 const owner = shallowRef<{ id: string; name: string }>()
 const active = useWorkspaceActive()
-const current = computed(() => activation.current.value ?? result.value?.revisions)
+const current = computed(() =>
+  result.value && sample.value
+    ? traceRevisions(sample.value.start, result.value.revisions, activation.current.value)
+    : undefined,
+)
 const old = computed(
   () =>
     !!sample.value?.start &&
     !!current.value?.started &&
     sample.value.start < current.value.started * 1000,
 )
-const changed = computed(
+const unverified = computed(
   () => !!result.value && !sameRevisions(result.value.revisions, activation.current.value),
 )
-watch([active, visible], ([onPage, shown]) => {
-  if (onPage && shown) void activation.refresh()
+watch(active, (onPage) => {
+  if (onPage && visible.value) void activation.refresh()
 })
 function searchLogs() {
   pendingLogSearch.value = sample.value?.host || sample.value?.destination_ip
@@ -72,6 +76,7 @@ async function load() {
     if (
       data.rule_index !== undefined &&
       data.matches === 1 &&
+      sample.value.start > 0 &&
       data.revisions.state === 'applied' &&
       data.revisions.active &&
       !old.value
@@ -135,19 +140,19 @@ onBeforeUnmount(() => controller?.abort())
           {{ t('managed.links.old') }}
         </p>
         <p
-          v-if="changed"
+          v-if="unverified && !activation.checking.value"
           class="text-warning"
         >
-          {{ t('managed.links.change') }}
+          {{ t(activation.current.value ? 'managed.links.change' : 'managed.links.unverified') }}
         </p>
         <div class="flex flex-wrap gap-3 text-primary underline">
           <RouterLink
-            v-if="owner && !changed && !old"
+            v-if="owner && !unverified && !old"
             :to="{ path: '/dashboard/route/policies', query: { policy: owner.id } }"
           >
             {{ owner.name }}
           </RouterLink>
-          <template v-if="!changed">
+          <template v-if="!unverified">
             <RouterLink
               v-for="tag in result?.sets"
               :key="tag"

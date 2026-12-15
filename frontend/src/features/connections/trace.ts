@@ -22,6 +22,18 @@ export interface TraceEvidence {
   ownership_changed?: boolean
 }
 
+// Current process details can change while the tab is hidden. History stays
+// bounded by the connection's start, including when the trace has no records.
+export function traceRevisions(start: number, observed: Revisions, current?: Revisions): Revisions {
+  const history = (event?: Revisions['change']) =>
+    event && start > 0 && event.at <= start ? event : undefined
+  return {
+    ...(current ?? observed),
+    change: history(observed.change),
+    launch: history(observed.launch),
+  }
+}
+
 export type Confidence = 'observed' | 'predicted' | 'ambiguous' | 'unavailable'
 
 export function traceSteps(row: ConnectionRow, evidence?: TraceEvidence) {

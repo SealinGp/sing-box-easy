@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { traceSteps, type TraceEvidence } from './trace'
+import { traceRevisions, traceSteps, type TraceEvidence } from './trace'
 import type { ConnectionRow } from './model'
 
 const row = {
@@ -38,4 +38,24 @@ describe('connection evidence', () => {
       traceSteps({ ...row, chains: [] }, evidence).steps.find((s) => s.id === 'chain')?.confidence,
     ).toBe('unavailable')
   })
+})
+
+test('new launches and saves refresh current status without rewriting pre-connection history', () => {
+  const observed = { ...evidence.revisions, change: { at: 1200, kind: 'save' } }
+  const latest = {
+    ...observed,
+    state: 'applied' as const,
+    started: 10,
+    active: 'new',
+    saved: 'new',
+    launch: { at: 10000, kind: 'restart' },
+    change: { at: 9000, kind: 'save' },
+  }
+  const current = traceRevisions(row.start, observed, latest)
+  expect(current.started).toBe(10)
+  expect(current.saved).toBe('new')
+  expect(current.change).toEqual(observed.change)
+  expect(current.launch).toBeUndefined()
+  expect(traceRevisions(0, observed, latest).change).toBeUndefined()
+  expect(traceRevisions(row.start, latest).launch).toBeUndefined()
 })

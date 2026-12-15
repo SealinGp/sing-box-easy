@@ -42,6 +42,7 @@ export default {
     retryRoute: '重试路由预测',
     viewLogs: '查看相关日志',
     failed: '服务暂时不可用，请检查控制器和日志。',
+    unverified: '暂时无法核实当前服务状态，请刷新后重试。',
     change: '配置或服务状态已变化，请重新检查。',
     timeout: '请求超时',
   },
