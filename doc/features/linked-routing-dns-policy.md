@@ -186,6 +186,9 @@ Authenticated endpoints (available under both API prefixes):
   the frontend. Nothing is silently regenerated after a manual edit.
 
 The policy editor reads `set_kinds` and `dns_default` from the snapshot.
+Legacy `rcode://` entries appear in `dns_rcodes` as predefined answers.
+The editor uses them to describe fallback behavior and keeps the original
+`dns_rules` intact for ownership checks.
 For `save_policy`, it sends `expected_set_kinds`, a map from each rule-set
 tag in the route conditions to its observed classification.
 This optional field lets the server reject a stale DNS decision before preview.

@@ -35,6 +35,7 @@ export interface ManagedSnapshot {
   set_kinds?: Record<string, string>
   ip_only_sets?: string[]
   dns_paths?: Record<string, string>
+  dns_rcodes?: Record<string, string>
   recovery?: boolean
   revision: string
   groups: ManagedGroup[]

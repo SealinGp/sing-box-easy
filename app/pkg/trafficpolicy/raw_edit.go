@@ -7,6 +7,22 @@ import (
 	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config"
 )
 
+// Decode legacy DNS transports once per document, even when many policies
+// depend on the same servers.
+func changedPolicies(state State, current, candidate Rule) []Policy {
+	before := dnsResolvers(section(current, "dns")).servers
+	after := dnsResolvers(section(candidate, "dns")).servers
+	affected := []Policy{}
+	for _, p := range state.Policies {
+		status := reportedStatus(p, state, candidate, after)
+		if status != reportedStatus(p, state, current, before) {
+			p.Status = status
+			affected = append(affected, p)
+		}
+	}
+	return affected
+}
+
 // Impact compares the candidate raw edit against current managed ownership.
 // It is read-only; reconciliation is derived from the next snapshot, including
 // after rollbacks and changes made outside the panel.
@@ -22,13 +38,7 @@ func (s *Service) Impact(ctx context.Context, raw []byte) ([]Policy, error) {
 			return err
 		}
 		current, _ := decode(doc.Raw)
-		for _, p := range state.Policies {
-			status := reportedStatus(p, state, candidate)
-			if status != reportedStatus(p, state, current) {
-				p.Status = status
-				result = append(result, p)
-			}
-		}
+		result = changedPolicies(state, current, candidate)
 		return nil
 	})
 	return result, err
@@ -53,10 +63,8 @@ func (s *Service) SaveRaw(ctx context.Context, raw []byte, expected string) erro
 		if expected != "" && expected != revision(current, state) {
 			return fmt.Errorf("configuration changed; review the raw edit again")
 		}
-		for _, p := range state.Policies {
-			if reportedStatus(p, state, current) != reportedStatus(p, state, candidate) && expected == "" {
-				return fmt.Errorf("raw edit affects managed traffic policies; review its impact before saving")
-			}
+		if expected == "" && len(changedPolicies(state, current, candidate)) > 0 {
+			return fmt.Errorf("raw edit affects managed traffic policies; review its impact before saving")
 		}
 		if err := guardMetadata(state, doc.Raw, raw); err != nil {
 			return err
@@ -78,14 +86,7 @@ func (s *Service) ImpactPlan(ctx context.Context, raw []byte) (map[string]any, e
 			return err
 		}
 		current, _ := decode(doc.Raw)
-		affected := []Policy{}
-		for _, p := range state.Policies {
-			status := reportedStatus(p, state, candidate)
-			if status != reportedStatus(p, state, current) {
-				p.Status = status
-				affected = append(affected, p)
-			}
-		}
+		affected := changedPolicies(state, current, candidate)
 		out = map[string]any{"revision": revision(current, state), "policies": affected}
 		return nil
 	})

@@ -1,6 +1,9 @@
 package trafficpolicy
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+)
 
 func TestDNSDefault(t *testing.T) {
 	for _, tt := range []struct {
@@ -33,7 +36,7 @@ func TestDNSDefault(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got := dnsDefault(d); got != tt.want {
+			if got := dnsResolvers(d).defaultResolver; got != tt.want {
 				t.Fatalf("got %+v, want %+v", got, tt.want)
 			}
 		})
@@ -84,5 +87,64 @@ func TestRuleSetFallbackPreservesEarlierDedicatedDNS(t *testing.T) {
 		} else if hash(result.DNS[0]["rule_set"]) != hash([]string{"old", "new"}) || result.DNS[0]["server"] != "dedicated" {
 			t.Fatalf("failed to inherit resolver: %+v", result.DNS)
 		}
+	}
+}
+
+func TestLegacyRcodeIsAnAnswerNotAResolver(t *testing.T) {
+	s, m, _ := setup(t)
+	err := m.UpdateConfigSection(ctx, "dns", func(json.RawMessage) (json.RawMessage, error) {
+		return json.RawMessage(`{
+			"servers":[
+				{"tag":"blocked","address":"rcode://refused"},
+				{"tag":"empty","address":"rcode://success"},
+				{"tag":"normal","address":"8.8.8.8"}
+			],
+			"final":"normal",
+			"rules":[{"action":"route","server":"blocked"}]
+		}`), nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Snapshot(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Servers) != 1 || got.Servers[0] != "normal" || len(got.DNSPaths) != 1 || got.DNSDefault.Tag != "normal" {
+		t.Fatalf("invalid resolver catalog: %+v", got)
+	}
+	if got.DNSRcodes["blocked"] != "REFUSED" || got.DNSRcodes["empty"] != "NOERROR" {
+		t.Fatalf("missing predefined responses: %+v", got.DNSRcodes)
+	}
+	if len(got.DNSRules) != 1 || got.DNSRules[0]["server"] != "blocked" || got.DNSRules[0]["action"] != "route" {
+		t.Fatal("rewrote the source rule used for ownership checks")
+	}
+	_, err = s.Plan(ctx, Command{Action: "save_group", Group: &Group{
+		Name: "invalid", Servers: []string{"normal", "blocked"}, Timeout: 3, Fallback: "strict",
+	}})
+	if err == nil {
+		t.Fatal("allowed legacy response in a resolver group")
+	}
+}
+
+func TestRawResolverReplacedByLegacyResponse(t *testing.T) {
+	s, m, _ := setup(t)
+	addPolicy(t, s, addGroup(t, s, "Group"))
+	doc, err := m.GetConfigDocument()
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := decode(doc.Raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	array(section(d, "dns")["servers"])[0] = Rule{"tag": "a", "address": "rcode://refused"}
+	candidate := encoded(d)
+	affected, err := s.Impact(ctx, candidate)
+	if err != nil || len(affected) != 1 || affected[0].Status != "missing_dependency" {
+		t.Fatalf("unchanged tag hid the missing resolver: %+v, %v", affected, err)
+	}
+	if err := s.SaveRaw(ctx, candidate, ""); err == nil {
+		t.Fatal("saved an unreviewed resolver change")
 	}
 }

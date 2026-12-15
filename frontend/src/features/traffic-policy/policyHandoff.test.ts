@@ -324,3 +324,20 @@ test('an intervening IP-only refresh cannot undo a fallback exception', () => {
   expect(restored.handoff.decision).toBe('')
   expect(prepareHandoff(restored.handoff, restored.draft, s)).toEqual({ issue: 'chooseDNS' })
 })
+
+test('legacy rcode routes describe a terminal answer without changing the raw rule or dialing a server', () => {
+  const s = snapshot()
+  s.dns_rcodes = { blocked: 'REFUSED', empty: 'NOERROR' }
+  const original = { action: 'route', server: 'blocked' }
+  s.dns_rules = [{ domain_suffix: ['.test'], server: 'empty' }, original, { server: 'b' }]
+  const fallback = dnsFallback(s)
+  expect(fallback.reliable).toBe(true)
+  expect(fallback.steps).toEqual([
+    { index: 1, rule: { action: 'predefined', rcode: 'REFUSED' }, servers: [], outcome: 'stop' },
+  ])
+  expect(s.dns_rules[1]).toEqual({ action: 'route', server: 'blocked' })
+  s.dns_rules = [{ server: 'empty' }]
+  expect(dnsFallback(s).steps[0]?.rule).toEqual({ action: 'predefined', rcode: 'NOERROR' })
+  s.dns_rules = [{ action: 'evaluate', server: 'blocked', tag: 'test' }]
+  expect(dnsFallback(s).reliable).toBe(false)
+})

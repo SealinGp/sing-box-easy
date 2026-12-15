@@ -23,6 +23,20 @@ export function dnsFallback(snapshot: ManagedSnapshot) {
       continue
     const action = rule.action || 'route'
     if (action === 'route-options') continue
+    // Old cores turn routes to rcode:// entries into predefined responses.
+    // Keep the raw rule intact for ownership checks and diff previews.
+    if (action === 'route' && typeof rule.server === 'string') {
+      const rcode = snapshot.dns_rcodes?.[rule.server]
+      if (typeof rcode === 'string') {
+        steps.push({
+          index: row.index,
+          rule: { action: 'predefined', rcode },
+          servers: [],
+          outcome: 'stop',
+        })
+        break
+      }
+    }
     const servers =
       action === 'route' && typeof rule.server === 'string' ? [rule.server] : row.servers
     let outcome: FallbackStep['outcome'] = 'unknown'

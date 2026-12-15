@@ -62,6 +62,7 @@ type Snapshot struct {
 	Revision   string            `json:"revision"`
 	SetKinds   map[string]string `json:"set_kinds"`
 	DNSPaths   map[string]string `json:"dns_paths"`
+	DNSRcodes  map[string]string `json:"dns_rcodes,omitempty"`
 	IPOnlySets []string          `json:"ip_only_sets"`
 	Servers    []string          `json:"servers"`
 	Outbounds  []string          `json:"outbounds"`

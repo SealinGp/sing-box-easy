@@ -130,23 +130,19 @@ func (s *Service) Snapshot(ctx context.Context) (Snapshot, error) {
 		if err != nil {
 			return err
 		}
+		resolvers := dnsResolvers(section(d, "dns"))
 		out = Snapshot{
-			DNSDefault: dnsDefault(section(d, "dns")),
+			DNSDefault: resolvers.defaultResolver,
+			DNSPaths:   resolvers.paths,
+			DNSRcodes:  resolvers.rcodes,
 			Recovery:   recovery,
 			State:      cloneState(state),
 			Revision:   revision(d, state),
-			Servers:    tags(section(d, "dns")["servers"]),
+			Servers:    resolvers.servers,
 			Outbounds:  tags(d["outbounds"]),
 			RuleSets:   tags(section(d, "route")["rule_set"]),
 			RouteRules: rules(d, "route"),
 			DNSRules:   rules(d, "dns"),
-		}
-		out.DNSPaths = map[string]string{}
-		for _, item := range array(section(d, "dns")["servers"]) {
-			server, _ := item.(map[string]any)
-			tag, _ := server["tag"].(string)
-			detour, _ := server["detour"].(string)
-			out.DNSPaths[tag] = detour
 		}
 		out.SetKinds = contentKinds(d)
 		for _, tag := range out.RuleSets {
@@ -155,7 +151,7 @@ func (s *Service) Snapshot(ctx context.Context) (Snapshot, error) {
 			}
 		}
 		for i := range out.Policies {
-			out.Policies[i].Status = reportedStatus(out.Policies[i], state, d)
+			out.Policies[i].Status = reportedStatus(out.Policies[i], state, d, out.Servers)
 			if out.Policies[i].Status == "synced" && hasLegacyIPMatch(out.Policies[i], out.SetKinds) {
 				out.DNSRepairs = append(out.DNSRepairs, out.Policies[i].Name)
 			}

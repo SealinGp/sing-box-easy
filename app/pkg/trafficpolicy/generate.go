@@ -20,7 +20,7 @@ func validateGroup(g *Group, d Rule, s State) error {
 		return fmt.Errorf("choose between 2 and 16 DNS servers")
 	}
 	seen := map[string]bool{}
-	available := tags(section(d, "dns")["servers"])
+	available := dnsResolvers(section(d, "dns")).servers
 	for _, server := range g.Servers {
 		if seen[server] || !has(available, server) {
 			return fmt.Errorf("duplicate or missing DNS server: %s", server)
@@ -41,7 +41,7 @@ func generate(p *Policy, g Group, d Rule, metadata ...map[string]string) error {
 		if p.GroupID != "" {
 			return fmt.Errorf("choose either a DNS group or a single server")
 		}
-		if !has(tags(section(d, "dns")["servers"]), p.DNSServer) {
+		if !has(dnsResolvers(section(d, "dns")).servers, p.DNSServer) {
 			return fmt.Errorf("DNS server does not exist")
 		}
 		if p.Timeout < 1 || p.Timeout > 30 {
@@ -319,7 +319,7 @@ func insert(d Rule, p Policy) error {
 
 // Ownership may be intact while a manually removed dependency makes a policy
 // unusable. Report that separately so the UI can offer an ordinary repair edit.
-func reportedStatus(p Policy, state State, d Rule) string {
+func reportedStatus(p Policy, state State, d Rule, servers []string) string {
 	status := policyStatus(p, d)
 	if status != "synced" {
 		return status
@@ -333,12 +333,12 @@ func reportedStatus(p Policy, state State, d Rule) string {
 			return "missing_dependency"
 		}
 		for _, server := range g.Servers {
-			if !has(tags(section(d, "dns")["servers"]), server) {
+			if !has(servers, server) {
 				return "missing_dependency"
 			}
 		}
 	}
-	if p.DNSServer != "" && !has(tags(section(d, "dns")["servers"]), p.DNSServer) {
+	if p.DNSServer != "" && !has(servers, p.DNSServer) {
 		return "missing_dependency"
 	}
 	for _, c := range p.Conditions {

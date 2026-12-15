@@ -152,6 +152,7 @@ export function useManagedTraffic() {
         JSON.stringify([
           snapshot.value?.dns_default,
           snapshot.value?.dns_paths,
+          snapshot.value?.dns_rcodes,
           snapshot.value?.dns_rules,
         ]),
     ],
