@@ -17,6 +17,7 @@ export interface TraceEvidence {
     delay_ms?: number
   }
   subscription?: string
+  subscription_id?: string
   refreshed?: number
   ownership_changed?: boolean
 }

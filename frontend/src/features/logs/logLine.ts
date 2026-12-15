@@ -250,17 +250,21 @@ export function filterLogEntries(
   entries: readonly LogEntry[],
   minimum: LogLevel,
   query: string,
+  literal = false,
 ): number[] {
   const floor = LOG_LEVELS.indexOf(minimum)
   const trimmed = query.trim()
   let matches: ((text: string) => boolean) | null = null
   if (trimmed !== '') {
-    try {
-      const pattern = new RegExp(trimmed, 'i')
-      matches = (text) => pattern.test(text)
-    } catch {
-      const needle = trimmed.toLowerCase()
-      matches = (text) => text.toLowerCase().includes(needle)
+    const needle = trimmed.toLowerCase()
+    matches = (text) => text.toLowerCase().includes(needle)
+    if (!literal) {
+      try {
+        const pattern = new RegExp(trimmed, 'i')
+        matches = (text) => pattern.test(text)
+      } catch {
+        // An incomplete expression still has a literal match.
+      }
     }
   }
 

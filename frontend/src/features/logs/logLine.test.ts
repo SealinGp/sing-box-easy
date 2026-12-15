@@ -234,3 +234,9 @@ describe('filterLogEntries', () => {
     expect(filterLogEntries(entries, 'trace', 'match[1')).toEqual([0])
   })
 })
+
+it('matches diagnostic targets literally and keeps regular expressions for manual searches', () => {
+  const entries = ['a.example', 'axexample'].map(splitLogLine)
+  expect(filterLogEntries(entries, 'trace', 'a.example', true)).toEqual([0])
+  expect(filterLogEntries(entries, 'trace', 'a.example')).toEqual([0, 1])
+})

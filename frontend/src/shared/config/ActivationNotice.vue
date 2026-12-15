@@ -20,7 +20,8 @@ function recheck() {
 }
 async function requestRestart() {
   if (!restart || busy.value) return
-  const saved = current.value?.saved
+  const expected = current.value
+  if (expected?.state !== 'pending') return
   const accepted = await confirm({
     title: t('managed.ux.restart'),
     message: t('managed.ux.restartWarning'),
@@ -28,11 +29,7 @@ async function requestRestart() {
     cancelLabel: t('managed.ux.later'),
   })
   if (!accepted) return
-  if (current.value?.saved !== saved) {
-    issue.value = 'changed'
-    return
-  }
-  await activation.restart(restart)
+  await activation.restart(expected, restart)
 }
 </script>
 <template>

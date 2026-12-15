@@ -94,7 +94,7 @@ func (traceSources) List() ([]*model.Subscription, error) {
 func TestTraceCurrentOwnershipIsNotHistoricalProof(t *testing.T) {
 	tr := (&Service{}).Trace(context.Background(), TraceRequest{Host: "test", Start: 1000, Exit: "name | sub_1"}, traceSources{}, traceSources{})
 	b, _ := json.Marshal(tr)
-	if tr.Health == nil || tr.Health.DelayMS != 45 || tr.Subscription != "one" || !tr.OwnershipChanged || tr.Refreshed != 1200 || strings.Contains(string(b), "private-token") {
+	if tr.Health == nil || tr.Health.DelayMS != 45 || tr.Subscription != "one" || tr.SubscriptionID != "sub_1" || !tr.OwnershipChanged || tr.Refreshed != 1200 || strings.Contains(string(b), "private-token") {
 		t.Fatal(string(b))
 	}
 }

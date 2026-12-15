@@ -4,7 +4,6 @@ import {
   inject,
   nextTick,
   onBeforeUnmount,
-  onUpdated,
   provide,
   reactive,
   ref,
@@ -131,16 +130,32 @@ watch([view, generation], ([next, id], [previous, lastId]) => {
       body.value.scrollTop = positions.get(next) ?? 0
   })
 })
+const form = ref<HTMLElement>()
 const canLocate = ref(false)
 function firstError() {
-  return body.value?.querySelector<HTMLElement>(
+  return form.value?.querySelector<HTMLElement>(
     'input[aria-invalid="true"],textarea[aria-invalid="true"],[role="combobox"][aria-invalid="true"]',
   )
 }
 function checkErrors() {
   canLocate.value = !!firstError()
 }
-onUpdated(checkErrors)
+// Slot fields can report validation asynchronously without updating this shell.
+watch(
+  form,
+  (element, _, onCleanup) => {
+    checkErrors()
+    if (!element) return
+    const observer = new MutationObserver(checkErrors)
+    observer.observe(element, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ['aria-invalid'],
+    })
+    onCleanup(() => observer.disconnect())
+  },
+  { flush: 'post' },
+)
 async function locateError() {
   view.value = 'form'
   await nextTick()
@@ -312,8 +327,7 @@ async function copy() {
                 v-show="view === 'form'"
                 :inert="busy || stale"
                 @submit.capture="guardSubmit"
-                @invalid.capture="checkErrors"
-                @input="nextTick(checkErrors)"
+                ref="form"
               >
                 <slot />
               </div>

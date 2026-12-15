@@ -151,10 +151,7 @@ const sourceNote = computed(() => {
  */
 const transportNote = computed(() => (transport.value === 'poll' ? t('logs.transport.poll') : ''))
 
-/**
- * Lines are split once here rather than per-render: a burst re-renders the
- * whole window.
- */
+// Split once per batch so rendering reuses the parsed lines.
 const entries = computed(() => lines.value.map(splitLogLine))
 
 /**
@@ -171,6 +168,7 @@ const LEVEL_OPTIONS: { value: LogLevel; labelKey: string }[] = [
   { value: 'error', labelKey: 'logs.level.error' },
 ]
 const query = ref('')
+const literal = ref(false)
 const route = useRoute()
 const active = useWorkspaceActive()
 watch(
@@ -180,6 +178,7 @@ watch(
     pendingLogSearch.value = undefined
     selectFeed('singbox')
     minLevel.value = 'trace'
+    literal.value = true
     query.value = text
   },
   { immediate: true },
@@ -193,6 +192,7 @@ watch(
     if (!enabled || !feature) return
     selectFeed('singbox')
     minLevel.value = 'warn'
+    literal.value = false
     query.value = text ?? (feature === 'unclassified' ? unclassifiedQuery : '')
   },
   { immediate: true },
@@ -201,7 +201,8 @@ watch(
 /** Rows on screen, each with the stable key of its line (see `received`). */
 const rows = computed(() => {
   const first = received.value - entries.value.length + 1
-  return filterLogEntries(entries.value, minLevel.value, query.value).flatMap((index) => {
+  const indices = filterLogEntries(entries.value, minLevel.value, query.value, literal.value)
+  return indices.flatMap((index) => {
     const entry = entries.value[index]
     if (!entry) return []
     const migration =
@@ -390,6 +391,7 @@ onMounted(async () => {
       </select>
       <input
         v-model="query"
+        @input="literal = false"
         type="search"
         :placeholder="$t('logs.searchPlaceholder')"
         :aria-label="$t('logs.searchPlaceholder')"

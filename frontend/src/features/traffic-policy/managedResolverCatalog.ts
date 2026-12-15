@@ -7,7 +7,7 @@ export function observedSetKinds(policy: ManagedPolicy, snapshot: ManagedSnapsho
 }
 
 function editorContext(snapshot: ManagedSnapshot) {
-  const { revision, servers, dns_paths, ...context } = snapshot
+  const { revision, config_revision, servers, dns_paths, ...context } = snapshot
   return JSON.stringify(context)
 }
 
@@ -22,12 +22,13 @@ export function refreshResolverCatalog(previous: ManagedSnapshot, latest: Manage
 // Only advance the revision for an additive catalog change. Rule order,
 // ownership, resolver defaults and the old sets' DNS scope must stay intact.
 export function onlyAddedRuleSets(previous: ManagedSnapshot, latest: ManagedSnapshot) {
-  const { revision, rule_sets, set_kinds, ip_only_sets, ...context } = latest
+  const { revision, config_revision, rule_sets, set_kinds, ip_only_sets, ...context } = latest
   const tags = new Set(rule_sets)
   if (tags.size <= previous.rule_sets.length || !previous.rule_sets.every((tag) => tags.has(tag)))
     return false
   const {
     revision: oldRevision,
+    config_revision: oldFile,
     rule_sets: oldSets,
     set_kinds: oldKinds,
     ip_only_sets: oldIPs,

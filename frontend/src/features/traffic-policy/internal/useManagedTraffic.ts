@@ -85,9 +85,15 @@ export function useManagedTraffic() {
   )
   const { fail, sections, reason, conflicts } = recovery
   const uncertain = ref(false)
-  function refresh(keep?: boolean) {
-    if (!policy.value) return load()
-    return recovery.refresh(keep)
+  async function refresh(keep?: boolean) {
+    if (busy.value || reading.value || panelOpen.value || inlineGroupId.value || plan.value) return
+    if (policy.value) return recovery.refresh(keep)
+    busy.value = true
+    try {
+      await load()
+    } finally {
+      busy.value = false
+    }
   }
   const loadingServers = ref(false)
   let catalogRequest = 0
@@ -197,6 +203,7 @@ export function useManagedTraffic() {
       : [{ kind: 'domain_suffix', value: '' }]
   }
   function openGroup(event: Event, g?: ManagedGroup, isQuick = false) {
+    if (busy.value || reading.value) return
     clearPlan()
     quick.value = isQuick
     groupDraft.value = g

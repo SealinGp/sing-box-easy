@@ -1,5 +1,6 @@
 import { test, expect } from 'bun:test'
-import { createSampleCheck } from './sampleCheck'
+import type { DnsProbeResult } from './dnsprobe'
+import { createDnsCheck, createSampleCheck } from './sampleCheck'
 test('independent probes keep prior evidence after failure, ignore late replies and do not duplicate', async () => {
   let calls = 0
   let finish!: (r: string) => void
@@ -26,4 +27,40 @@ test('independent probes keep prior evidence after failure, ignore late replies 
   expect(dns.result.value).toBe('new')
   expect(calls).toBe(4)
   expect(dns.failure.value).toBe('')
+})
+
+test('a successful transport with a failed live lookup keeps the previous answer and time', async () => {
+  const valid: DnsProbeResult = {
+    domain: 'sample.test',
+    query_type: 'A',
+    live: { status: 0, answers: [], elapsed_ms: 1 },
+    attribution: {
+      rules: [],
+      matched_index: -1,
+      server: 'local',
+      strategy: '',
+      final_used: true,
+      exact: true,
+      unevaluated_before: 0,
+    },
+    logged_matches: [],
+    servers: [],
+    disagreement: false,
+  }
+  let response = valid
+  const check = createDnsCheck(async () => response)
+  const request = { domain: 'sample.test', type: 'A' as const, compare_servers: false }
+  await check.run(request)
+  const time = check.checked.value
+  for (const error of [
+    { ...valid, live_error: 'offline' },
+    { ...valid, live: undefined },
+  ]) {
+    response = error
+    await check.run(request)
+    expect(check.failure.value).toBe('failed')
+    expect(check.stale.value).toBeTrue()
+    expect(check.result.value).toBe(valid)
+    expect(check.checked.value).toBe(time)
+  }
 })

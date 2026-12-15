@@ -3,6 +3,15 @@ import { changes, type Revisions } from './downloads/client'
 
 export const restartKey: InjectionKey<() => Promise<unknown>> = Symbol('restartCore')
 
+export function sameRevisions(expected: Revisions, current?: Revisions) {
+  return (
+    current?.state === expected.state &&
+    current.saved === expected.saved &&
+    current.active === expected.active &&
+    current.started === expected.started
+  )
+}
+
 export function createActivation(read: () => Promise<Revisions>) {
   const current = shallowRef<Revisions>()
   const checking = ref(false)
@@ -42,21 +51,15 @@ export function createActivation(read: () => Promise<Revisions>) {
     busy.value = checking.value = false
     issue.value = ''
   }
-  async function restart(run: () => Promise<unknown>) {
-    const expected = current.value
-    if (busy.value || expected?.state !== 'pending') return
+  async function restart(expected: Revisions, run: () => Promise<unknown>) {
+    if (busy.value || expected.state !== 'pending' || !current.value) return
     const id = session
     busy.value = true
     issue.value = ''
     try {
       const latest = await refresh(true)
       if (id !== session) return
-      if (
-        latest?.state !== 'pending' ||
-        latest.saved !== expected.saved ||
-        latest.active !== expected.active ||
-        latest.started !== expected.started
-      ) {
+      if (!sameRevisions(expected, latest)) {
         issue.value = 'changed'
         return
       }

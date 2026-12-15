@@ -92,14 +92,14 @@ function createGroup(event: Event) {
       <div class="flex gap-2">
         <Button
           variant="ghost"
-          :disabled="busy || reading || panelOpen || !!plan"
+          :disabled="busy || reading || panelOpen || !!plan || !!inlineGroupId"
           @click="refresh()"
         >
           {{ t('managed.refresh') }}
         </Button>
         <Button
           v-if="groupsPage"
-          :disabled="busy || !!inlineGroupId"
+          :disabled="busy || reading || !!inlineGroupId || !snapshot || snapshot.recovery"
           @click="openGroup($event)"
         >
           {{ t('lab.createDnsGroup') }}
@@ -194,7 +194,7 @@ function createGroup(event: Event) {
         <ManagedGroupList
           :snapshot="snapshot"
           :editing-id="inlineGroupId"
-          :busy="busy"
+          :busy="busy || reading"
           :missing-servers="missingServers"
           @edit="openGroup"
           @remove="deleteGroup"

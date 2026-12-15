@@ -9,7 +9,7 @@ import { trafficPolicyService, type ManagedSnapshot } from './client'
 import { attachmentIssue, tagIssue } from './policyHandoff'
 
 const props = defineProps<{ tag: string; created?: boolean }>()
-const emit = defineEmits<{ close: [] }>()
+const emit = defineEmits<{ close: [navigated?: boolean] }>()
 const router = useRouter()
 const { t } = useI18n()
 const joining = ref(false)
@@ -62,7 +62,7 @@ async function go(id?: string) {
       path: '/dashboard/route/policies',
       query: { rule_set: props.tag, policy: id },
     })
-    if (!failure) emit('close')
+    if (!failure) emit('close', true)
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e)
   } finally {

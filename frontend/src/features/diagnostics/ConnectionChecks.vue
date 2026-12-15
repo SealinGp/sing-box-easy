@@ -3,7 +3,7 @@ import { computed, watch, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { diagnosticsService } from './client'
 import { inputs, compareRoute, compareDns, type ConnectionSample } from './connectionChecks'
-import { createSampleCheck } from './sampleCheck'
+import { createDnsCheck, createSampleCheck } from './sampleCheck'
 import { activation } from '../../shared/config/activation'
 import Button from '../../shared/ui/Button.vue'
 import Alert from '../../shared/ui/Alert.vue'
@@ -12,7 +12,7 @@ const props = defineProps<{ sample: ConnectionSample; pending: boolean }>()
 const { t, locale } = useI18n()
 const request = computed(() => inputs(props.sample))
 const routeCheck = createSampleCheck(diagnosticsService.probeRoute.bind(diagnosticsService))
-const dnsCheck = createSampleCheck(diagnosticsService.probeDns.bind(diagnosticsService))
+const dnsCheck = createDnsCheck(diagnosticsService.probeDns.bind(diagnosticsService))
 const { result: route, failure: routeError, busy: checkingRoute, stale: oldRoute } = routeCheck
 const { result: dns, failure: dnsError, busy: checkingDns, stale: oldDns } = dnsCheck
 const answers = computed(() => (dns.value ? compareDns(props.sample, dns.value) : undefined))
@@ -27,6 +27,8 @@ watch(
     () => JSON.stringify(request.value),
     () => activation.current.value?.saved,
     () => activation.current.value?.started,
+    () => activation.current.value?.active,
+    () => activation.current.value?.state,
   ],
   invalidate,
   { flush: 'sync' },

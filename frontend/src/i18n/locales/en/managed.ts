@@ -44,7 +44,7 @@ export default {
     retryRoute: 'Retry route prediction',
     viewLogs: 'Inspect logs',
     failed: 'Service unavailable. Check the controller and logs.',
-    change: 'Related configuration changed. Check again.',
+    change: 'The configuration or service state changed. Check again.',
     timeout: 'Request timed out',
   },
   ux: {

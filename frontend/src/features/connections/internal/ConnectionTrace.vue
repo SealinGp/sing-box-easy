@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { Dialog } from '../../../shared/ui/volt'
 import Button from '../../../shared/ui/Button.vue'
 import Alert from '../../../shared/ui/Alert.vue'
-import { activation } from '../../../shared/config/activation'
+import { useWorkspaceActive } from '../../../shared/ui/workspaceContext'
+import { activation, sameRevisions } from '../../../shared/config/activation'
 import { pendingLogSearch } from '../../../shared/runtime/logSearch'
 import { focusLink, FOCUS_PAGES } from '../../../shared/focusTarget'
 import RevisionSummary from '../../../shared/config/downloads/RevisionSummary.vue'
@@ -18,18 +19,20 @@ const { t, locale } = useI18n()
 const { connectionChecks, resolvePolicy } = useConnectionContext()
 const visible = ref(false)
 const owner = shallowRef<{ id: string; name: string }>()
+const active = useWorkspaceActive()
+const current = computed(() => activation.current.value ?? result.value?.revisions)
 const old = computed(
   () =>
     !!sample.value?.start &&
-    !!result.value?.revisions.started &&
-    sample.value.start < result.value.revisions.started * 1000,
+    !!current.value?.started &&
+    sample.value.start < current.value.started * 1000,
 )
 const changed = computed(
-  () =>
-    result.value &&
-    activation.current.value?.saved &&
-    activation.current.value.saved !== result.value.revisions.saved,
+  () => !!result.value && !sameRevisions(result.value.revisions, activation.current.value),
 )
+watch([active, visible], ([onPage, shown]) => {
+  if (onPage && shown) void activation.refresh()
+})
 function searchLogs() {
   pendingLogSearch.value = sample.value?.host || sample.value?.destination_ip
 }
@@ -55,6 +58,7 @@ function open(row: ConnectionRow, label: string) {
 async function load() {
   if (!sample.value) return
   controller?.abort()
+  void activation.refresh()
   const request = new AbortController()
   controller = request
   loading.value = true
@@ -119,10 +123,10 @@ onBeforeUnmount(() => controller?.abort())
         </h4>
         <p>{{ sample.inbound || '—' }} → {{ sample.chains.join(' → ') || '—' }}</p>
         <p
-          v-if="result?.revisions.started"
+          v-if="current?.started"
           class="text-xs text-text-secondary"
         >
-          {{ t('lifecycle.started') }} · {{ time(result.revisions.started * 1000) }}
+          {{ t('lifecycle.started') }} · {{ time(current.started * 1000) }}
         </p>
         <p
           v-if="old"
@@ -138,7 +142,7 @@ onBeforeUnmount(() => controller?.abort())
         </p>
         <div class="flex flex-wrap gap-3 text-primary underline">
           <RouterLink
-            v-if="owner && !changed"
+            v-if="owner && !changed && !old"
             :to="{ path: '/dashboard/route/policies', query: { policy: owner.id } }"
           >
             {{ owner.name }}
@@ -194,7 +198,7 @@ onBeforeUnmount(() => controller?.abort())
         :is="connectionChecks"
         v-if="visible"
         :sample="sample"
-        :pending="result?.revisions.state === 'pending'"
+        :pending="current?.state === 'pending'"
       />
       <ol class="divide-y divide-border rounded-surface border border-border bg-bg-secondary px-3">
         <li
@@ -260,9 +264,9 @@ onBeforeUnmount(() => controller?.abort())
           <template v-else>
             <p>
               <RouterLink
-                v-if="result?.subscription && !result.ownership_changed"
+                v-if="result?.subscription && result.subscription_id && !result.ownership_changed"
                 class="text-primary underline"
-                :to="focusLink(FOCUS_PAGES.subscriptions, result.subscription)"
+                :to="focusLink(FOCUS_PAGES.subscriptions, result.subscription_id)"
               >
                 {{ result.subscription }}
               </RouterLink>
@@ -302,8 +306,8 @@ onBeforeUnmount(() => controller?.abort())
         </li>
       </ol>
       <RevisionSummary
-        v-if="result"
-        :value="result.revisions"
+        v-if="current"
+        :value="current"
         historical
       />
       <RouterLink

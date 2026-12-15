@@ -4,6 +4,7 @@ import { refreshResolverCatalog } from './managedResolverCatalog'
 
 const original: ManagedSnapshot = {
   revision: 'before',
+  config_revision: 'file-before',
   servers: ['google'],
   groups: [{ id: 'g', name: 'oversea_dns', servers: ['google'], timeout: 3, fallback: 'strict' }],
   policies: [],
@@ -12,7 +13,12 @@ const original: ManagedSnapshot = {
   rule_sets: [],
   outbounds: [],
 }
-const added = { ...original, revision: 'after', servers: ['google', 'cloudflare'] }
+const added = {
+  ...original,
+  revision: 'after',
+  config_revision: 'file-after',
+  servers: ['google', 'cloudflare'],
+}
 
 test('new resolvers are selectable and can be previewed at the current revision', () => {
   expect(refreshResolverCatalog(original, added)).toEqual(added)

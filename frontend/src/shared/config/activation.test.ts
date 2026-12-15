@@ -1,5 +1,5 @@
 import { test, expect } from 'bun:test'
-import { createActivation } from './activation'
+import { createActivation, sameRevisions } from './activation'
 import type { Revisions } from './downloads/client'
 const pending: Revisions = { saved: 'a', active: 'b', state: 'pending' }
 test('revision checks coalesce, stale responses cannot restore pending after reset', async () => {
@@ -27,10 +27,13 @@ test('restart rechecks the saved revision and never retries a failed command', a
     calls++
     throw Error('lost')
   }
-  await state.restart(run)
+  await state.restart(state.current.value!, run)
   expect(calls).toBe(0)
   expect(state.issue.value).toBe('changed')
-  await Promise.all([state.restart(run), state.restart(run)])
+  await Promise.all([
+    state.restart(state.current.value!, run),
+    state.restart(state.current.value!, run),
+  ])
   expect(calls).toBe(1)
   expect(state.issue.value).toBe('restartFailed')
 })
@@ -40,7 +43,7 @@ test('service states other than pending never run the restart operation', async 
     const service = createActivation(async () => ({ ...pending, state }))
     let count = 0
     await service.refresh()
-    await service.restart(async () => count++)
+    await service.restart(service.current.value!, async () => count++)
     expect(count).toBe(0)
   }
 })
@@ -65,13 +68,31 @@ test('restart confirmation covers only the reviewed file and process lifetime', 
   const service = createActivation(async () => current)
   await service.refresh()
   let calls = 0
+  const reviewed = service.current.value!
   current = { ...current, started: 101 }
-  await service.restart(async () => calls++)
+  // The dashboard polls while the original confirmation is still visible.
+  await service.refresh(true)
+  await service.restart(reviewed, async () => calls++)
+  expect(service.issue.value).toBe('changed')
   expect(calls).toBe(0)
-  await service.restart(async () => {
+  await service.restart(service.current.value!, async () => {
     calls++
     current = { ...current, state: 'applied', active: pending.saved, started: 102 }
   })
   expect(calls).toBe(1)
   expect(service.current.value?.state).toBe('applied')
+})
+
+test('a trace is current only for the same service state, launch, file and active configuration', () => {
+  const observed = { ...pending, started: 20 }
+  expect(sameRevisions(observed, { ...observed })).toBeTrue()
+  for (const change of [
+    { started: 21 },
+    { active: 'new' },
+    { saved: 'new' },
+    { state: 'stopped' as const },
+  ]) {
+    expect(sameRevisions(observed, { ...observed, ...change })).toBeFalse()
+  }
+  expect(sameRevisions(observed, undefined)).toBeFalse()
 })

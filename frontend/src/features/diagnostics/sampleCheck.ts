@@ -1,4 +1,16 @@
 import { ref, shallowRef } from 'vue'
+import type { DnsProbeRequest, DnsProbeResult } from './dnsprobe'
+
+export function createDnsCheck(
+  probe: (input: DnsProbeRequest, signal: AbortSignal) => Promise<DnsProbeResult>,
+) {
+  return createSampleCheck(async (input: DnsProbeRequest, signal) => {
+    const response = await probe(input, signal)
+    // The controller can return predictions even when the live lookup failed.
+    if (response.live_error || !response.live) throw new Error('No live DNS evidence')
+    return response
+  })
+}
 
 export function createSampleCheck<Input, Result>(
   probe: (input: Input, signal: AbortSignal) => Promise<Result>,

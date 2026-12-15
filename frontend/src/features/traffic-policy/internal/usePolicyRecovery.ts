@@ -1,6 +1,7 @@
 import { ref, shallowRef, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError, Code } from '../../../shared/runtime/envelope'
+import { observedSetKinds } from '../managedResolverCatalog'
 import { reloadHandoff, type PolicyHandoff } from '../policyHandoff'
 import {
   trafficPolicyService as service,
@@ -81,10 +82,11 @@ export function usePolicyRecovery(
           reset()
           return
         }
+        const tags = [handoff.value.tag, ...Object.keys(observedSetKinds(mine, before) ?? {})]
+        const changedKind = tags.some((tag) => before.set_kinds?.[tag] !== latest.set_kinds?.[tag])
         if (
           result.handoff.decision !== 'ip' &&
-          (before.revision !== latest.revision ||
-            before.set_kinds?.[handoff.value.tag] !== latest.set_kinds?.[handoff.value.tag])
+          (before.revision !== latest.revision || changedKind)
         )
           result.handoff.decision = ''
         handoff.value = result.handoff

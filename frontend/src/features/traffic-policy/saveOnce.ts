@@ -13,15 +13,16 @@ export async function saveOnce(
   if (!verifyOnly) {
     try {
       const result = await service.commit(plan.command)
-      return {
-        saved: true,
-        label:
-          result?.config_changed === false
-            ? 'managed.ux.metadata'
-            : result?.config_changed
-              ? 'managed.ux.saved'
-              : 'managed.saved',
-      }
+      if (result?.saved === true)
+        return {
+          saved: true,
+          label:
+            result.config_changed === false
+              ? 'managed.ux.metadata'
+              : result.config_changed
+                ? 'managed.ux.saved'
+                : 'managed.saved',
+        }
     } catch (e) {
       if (
         e instanceof ApiError &&

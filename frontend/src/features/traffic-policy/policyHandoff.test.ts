@@ -177,10 +177,11 @@ describe('rule set policy handoff', () => {
     ).toBe('narrowDNS')
   })
   test('a pending second rule set is additive only if DNS, routes and existing classifications still match', () => {
-    const s = snapshot()
+    const s = { ...snapshot(), config_revision: 'original' }
     const next = {
       ...s,
       revision: 'r2',
+      config_revision: 'modified',
       rule_sets: [...s.rule_sets, 'another'],
       set_kinds: { ...s.set_kinds, another: 'domain' },
     }

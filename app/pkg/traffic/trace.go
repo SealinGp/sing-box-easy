@@ -31,6 +31,7 @@ type Trace struct {
 	RuleIndex        *int              `json:"rule_index,omitempty"`
 	Matches          int               `json:"matches"`
 	Sets             []string          `json:"sets"`
+	SubscriptionID   string            `json:"subscription_id,omitempty"`
 	Subscription     string            `json:"subscription,omitempty"`
 	Refreshed        int64             `json:"refreshed,omitempty"`
 	OwnershipChanged bool              `json:"ownership_changed,omitempty"`
@@ -236,6 +237,7 @@ func (t *Trace) owner(r TraceRequest, subs subscriptions) {
 		return
 	}
 	t.Subscription = owner.Name
+	t.SubscriptionID = owner.ID
 	if !owner.LastUpdate.IsZero() {
 		t.Refreshed = owner.LastUpdate.UnixMilli()
 	}

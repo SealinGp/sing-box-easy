@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test'
 import { mergePolicy, changedSections, ruleDelta, technicalRules } from './policyReview'
 import { saveOnce } from './saveOnce'
-import type { ManagedPlan, ManagedSnapshot, ManagedPolicy } from './client'
+import type { ManagedReceipt, ManagedPlan, ManagedSnapshot, ManagedPolicy } from './client'
 const p: ManagedPolicy = {
   id: 'a',
   name: 'A',
@@ -66,4 +66,19 @@ test('preview respects multiplicity and redacts credentials', () => {
       .added,
   ).toBe(1)
   expect(technicalRules({ items: [{ password: 'sensitive' }] })).not.toContain('sensitive')
+})
+
+test('missing or negative receipts require independent read-back evidence', async () => {
+  for (const receipt of [undefined, {}, { saved: false }, { saved: 'yes' }]) {
+    const service = {
+      commit: async () => receipt as ManagedReceipt,
+      list: async () => before,
+    }
+    expect((await saveOnce(service, plan, false)).saved).toBeFalse()
+    service.list = async () => latest
+    expect(await saveOnce(service, plan, true)).toMatchObject({
+      saved: true,
+      label: 'managed.ux.recovered',
+    })
+  }
 })

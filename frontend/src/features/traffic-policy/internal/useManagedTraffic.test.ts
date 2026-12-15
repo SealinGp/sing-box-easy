@@ -77,6 +77,8 @@ async function withEditor(
     )
     app.mount({})
     await nextTick()
+    await nextTick()
+    expect(editor.reading.value).toBe(false)
     expect(editor.snapshot.value?.revision).toBe('r1')
     await run(editor, router, latest)
   } finally {
@@ -237,5 +239,73 @@ test('handoff invalidates the old fallback after a resolver change', async () =>
     expect(editor.snapshot.value!.revision).toBe(latest.revision)
     expect(String(editor.handoff.value?.decision)).toBe('')
     expect(editor.policy.value?.outbound).toBe('direct')
+  })
+})
+
+test('the old list cannot start an edit while a manual refresh replaces its baseline', async () => {
+  await withEditor(async (editor, _, latest) => {
+    let finish!: (value: ManagedSnapshot) => void
+    spyOn(trafficPolicyService, 'list').mockImplementationOnce(
+      () =>
+        new Promise<ManagedSnapshot>((resolve) => {
+          finish = resolve
+        }),
+    )
+    const refreshing = editor.refresh()
+    editor.openPolicy()
+    editor.openGroup(new Event('click'))
+    expect(editor.policy.value).toBeNull()
+    expect(editor.groupDraft.value).toBeUndefined()
+    finish(latest)
+    await refreshing
+    expect(editor.snapshot.value?.revision).toBe('r2')
+    expect(editor.busy.value).toBe(false)
+  })
+})
+
+test('manual refresh never moves the baseline under an inline DNS group draft', async () => {
+  await withEditor(async (editor) => {
+    editor.inlineGroupId.value = 'group-id'
+    await editor.refresh()
+    expect(editor.snapshot.value?.revision).toBe('r1')
+  })
+})
+
+test('classification changes in an existing set require fresh DNS consent even at the same revision', async () => {
+  await withEditor(async (editor, router, latest) => {
+    latest.rule_sets.push('prior')
+    latest.set_kinds = { new: 'domain', prior: 'domain' }
+    latest.policies.push({
+      id: 'target',
+      status: 'synced',
+      name: 'Policy',
+      dns_server: 'dedicated',
+      group_id: '',
+      mode: 'or',
+      outbound: 'direct',
+      route_index: 0,
+      dns_index: 0,
+      conditions: [
+        { kind: 'domain', values: ['example.test'] },
+        { kind: 'rule_set', values: ['prior'] },
+      ],
+    })
+    await router.push({ path, query: { rule_set: 'new', policy: 'target' } })
+    await nextTick()
+    if (editor.pending.value) await editor.resume()
+    await nextTick()
+    editor.snapshot.value = {
+      ...latest,
+      ip_only_sets: ['prior'],
+      set_kinds: { new: 'domain', prior: 'ip' },
+    }
+    await nextTick()
+    expect(editor.handoff.value?.decision).toBe('inherit')
+    await editor.previewPolicy()
+    expect(editor.plan.value).toBeNull()
+    await editor.refresh()
+    expect(editor.sections.value).toContain('sets')
+    await editor.refresh()
+    expect(editor.handoff.value?.decision).toBe('')
   })
 })

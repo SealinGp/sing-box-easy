@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useRoute } from 'vue-router'
 import { useWorkspaceActive } from '../shared/ui/workspaceContext'
 import { coreProfile } from '../shared/config/coreProfile'
 import RuleSetPolicyLinks from '../features/traffic-policy/RuleSetPolicyLinks.vue'
@@ -10,6 +11,7 @@ import { trafficPolicyService } from '../features/traffic-policy/client'
 import type { RuleSet } from '../shared/config/routeConfig'
 
 const active = useWorkspaceActive()
+const route = useRoute()
 const links = shallowRef<ReturnType<typeof ruleSetReferences>>()
 const loading = ref(false)
 const selected = ref('')
@@ -32,36 +34,39 @@ async function refresh() {
   }
 }
 function configure(tag: string, event?: MouseEvent) {
+  returning = false
   created.value = !event
   trigger = event?.currentTarget as HTMLElement | undefined
   paneTop = trigger?.closest('.workspace-pane')?.scrollTop ?? 0
   listTop = trigger?.closest('.scroll-region')?.scrollTop ?? 0
   selected.value = tag
 }
-function close() {
+function close(navigated = false) {
   selected.value = ''
+  returning = navigated && !!trigger
+  if (returning) return
   if (active.value) trigger?.focus({ preventScroll: true })
+  trigger = undefined
 }
 watch(
   [active, () => coreProfile.info.value?.compatibility?.revision],
   ([visible]) => {
-    if (!visible) {
-      returning = !!trigger
-      return
-    }
-    void refresh()
+    if (visible) void refresh()
   },
   { immediate: true },
 )
 
 async function restoreSource() {
   if (!active.value || !returning || !trigger) return
-  await nextTick()
-  const target = document.querySelector<HTMLElement>(
-    '[data-configure-set="' + CSS.escape(trigger.dataset.configureSet ?? '') + '"]:not([inert] *)',
-  )
-  if (!target || !active.value) return
+  const tag = trigger.dataset.configureSet
   returning = false
+  trigger = undefined
+  await nextTick()
+  if (!active.value || !tag || route.query.focus) return
+  const target = document.querySelector<HTMLElement>(
+    '[data-configure-set="' + CSS.escape(tag) + '"]:not([inert] *)',
+  )
+  if (!target) return
   const pane = target.closest('.workspace-pane')
   const list = target.closest('.scroll-region')
   if (pane) pane.scrollTop = paneTop
