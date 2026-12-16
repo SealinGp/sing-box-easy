@@ -1,31 +1,82 @@
-# Repository Guidelines
+# sing-box-easy
 
-## Project Structure & Module Organization
+> `CLAUDE.md` holds the same rules for Claude agents; change both files together.
 
-This repository contains a Go backend and a Vue 3 frontend for managing sing-box configuration. Backend entrypoint code is in `main.go`; server setup and routes live under `app/`, with reusable packages in `app/pkg/` and API handlers in `app/routes/v1_12_12/`. Frontend source is in `frontend/src/`, organized by application composition in `app/`, capability-owned pages, clients and stores in `features/`, and reusable controls, configuration models and transport in `shared/`. Generated inventories remain in `schemas/` and locales in `i18n/`. Static frontend assets are in `frontend/src/assets/` and `frontend/public/`. API and migration docs are in `doc/`; install/update scripts are in `scripts/`; runtime examples include `app.yml.example` and `init_state.json.example`.
+See [onboarding](doc/ONBOARDING.md) for first-run setup and a complete settings
+request. The current handler directory is `app/routes/apiv1/`. See the
+[implementation notes](doc/architecture/claude-reference.md) for the original
+design rationale, compatibility cases and protocol details.
 
-## Build, Test, and Development Commands
+## Build and run
 
-Use `scripts/dev-local.sh` from the repository root to manage local development
-services. Run `scripts/dev-local.sh up` for development and interactive UI
-checks. Open `http://localhost:5179`; Vite proxies API requests to the backend
-on port 5100. Use `status` to check both services, `logs backend` or
-`logs frontend` to follow logs, `restart backend` after Go changes, and
-`down` to stop the stack.
+Use Go 1.25.3 and Bun (CI uses 1.3.10). Use Bun exclusively in `frontend/`.
+Keep `bun.lock` and use `bun install --frozen-lockfile` for a reproducible checkout.
+Never commit local YAML, credentials, generated databases or build output.
 
-- `go test ./...`: run all Go unit and integration tests.
-- `go build -o bin/sing-box-easy ./main.go`: build the backend binary.
-- `cd frontend && bun install`: install frontend dependencies.
-- `cd frontend && bun run build`: type-check with `vue-tsc` and build the frontend bundle.
-- `cd frontend && bun run preview`: preview the production frontend build.
-- `cd frontend && bun test`: run frontend tests.
-- `cd frontend && bun run format:check`: check source and Vite configuration formatting.
-- `cd frontend && bun run format`: apply the repository's Prettier configuration.
+- From the root, use `scripts/dev-local.sh up` for both services. It needs `bin/app.yml` and the ignored `frontend/dev.sh`. See [first local run](doc/ONBOARDING.md#first-local-run).
+- Open http://localhost:5179. Vite proxies `/api` to port 5100. Check `scripts/dev-local.sh status` and `curl -fsS http://localhost:5100/health`.
+- Use `scripts/dev-local.sh logs backend` or `scripts/dev-local.sh logs frontend` for logs, `scripts/dev-local.sh restart backend` after Go edits and `scripts/dev-local.sh down` to stop.
+- Build the panel with `go build -o bin/sing-box-easy ./main.go`. Hertz prefers the root `dist/` built by Vite. Release packaging embeds the UI through `app/webui/`.
 
-The frontend uses **bun**, not npm — `bun.lock` is the lockfile and there is no
-`package-lock.json`. Do not run `npm`/`npx`/`yarn`/`pnpm` here.
+## Architecture
 
-## Coding Style & Naming Conventions
+The Go panel manages a separate sing-box process. `main.go` reads YAML and calls
+`app.Run` in `app/svr.go`. [Bootstrap](app/bootstrap/modules.go) wires services
+to a shared SQLite engine, starts workers and stops them before database closure.
+
+- Keep HTTP decoding, authentication and response mapping in `app/routes/apiv1/`. Put business logic in the owning service in `app/pkg/`. Respect [backend layer tests](app/architecture/).
+- Register routes once in [routes.go](app/routes/apiv1/routes.go) on the public, authenticated or admin group. Clients use `/api/v1`. The router mirrors `/api/1.12.12` for compatibility.
+- SQLite uses XORM and modernc.org/sqlite. Keep models in the owning package. Append ordered migrations in [migrations.go](app/pkg/database/migrations.go).
+- [Vue entry](frontend/src/main.ts) installs Pinia, Vue Router and app plugins. Compose features in `frontend/src/app/`. Each `features/<name>/` owns its pages, clients and stores. Keep imports inside the feature or shared layers. Only the owner imports its `internal/` modules.
+- See the [frontend module map](doc/architecture/frontend-modules-plan.md) and [backend module map](doc/architecture/backend-modules-plan.md) for ownership.
+
+## Response envelope reference
+
+Use `respOK`, `respErr` and `respondOperationError`. Business errors normally return
+HTTP 200 with `{code, data, msg}`. [Axios](frontend/src/shared/runtime/http.ts)
+throws `ApiError` for nonzero codes. SSE carries one envelope per event. Use
+[stream.ts](frontend/src/shared/runtime/stream.ts) so Bearer tokens stay in headers.
+
+## Configuration safety
+
+- Route config changes through the appropriate service and [config.Manager](app/pkg/singbox/config/document.go). Preserve unknown JSON fields. Use `UpdateConfigSection` for raw section edits, `UpdateOutboundsConfig` for outbound edits and `config.Service.Save` for whole documents.
+- Keep the mutation lock, reference checks, same-directory staging, installed core validation, history snapshot and atomic rename. Keep `sections` and `outbounds` independent. Use the [DNS decoder](app/pkg/singbox/config/sections/dns_validation.go) for registry-backed options.
+- The Go module pins sing-box 1.12.12. Gate version-sensitive controls on the installed core. Regenerate inventories with `go generate ./app/pkg/singbox/config/` and curate fields in `frontend/src/schemas/`.
+- Keep runtime queries in `app/pkg/singbox/clashapi/`. For OpenWrt lifecycle changes, review [network restoration](app/pkg/platform/openwrtnet/) and [installation notes](openwrt_install.md).
+
+## Subscription outbound tags
+
+Preserve the full `<name> <fingerprint> | <subID>` identity and legacy matching.
+Use [nodetag](app/pkg/singbox/config/outbounds/nodetag/) when importing nodes.
+Review [tag migration](doc/architecture/claude-reference.md#subscription-outbound-tags)
+and [probe settings](doc/architecture/claude-reference.md#subscription-probe-settings)
+before changing refresh, reconciliation or persistence.
+
+## Code style and testing
+
+- Keep each non-test code file within 500 physical lines. Extract cohesive modules. Use `gofmt`, short lowercase packages and adjacent `*_test.go` tests.
+- Use Vue 3.5, TypeScript 5.9, PascalCase components and typed `useX.ts` composables. Reuse shared controls, Tailwind 4 tokens and localized labels. Follow [interaction guidelines](frontend/INTERACTION_GUIDELINES.md). Preserve pane drafts through selector creation and cancellation.
+- Run `go vet ./...` and `go test ./...` from the root. Add focused tests for behavior changes.
+- In `frontend/`, add adjacent `*.test.ts` tests. Run `bun run check:architecture`, `bun run format:check`, `bun test`, `bun run build` and `bun run build:demo`. Use `bun run preview` for production UI checks.
+- Exercise changed flows in a browser. For shared styles or bundling, follow the [production preview checklist](#production-preview-checklist) below. Review the diff, file lengths and `git diff --check`.
+- Use Conventional Commits. Include test results, UI screenshots and relevant migration or deployment effects in PRs. Treat install, update and release changes as deployment-sensitive.
+
+## Project layout
+
+The Go entry point is `main.go`; server setup, bootstrap and routes live in
+`app/`, services in `app/pkg/` and API handlers in `app/routes/apiv1/`. Frontend
+source is in `frontend/src/`: composition in `app/`, capability-owned pages,
+clients and stores in `features/`, reusable controls, configuration models and
+transport in `shared/`, generated inventories in `schemas/` and locales in
+`i18n/`. Static assets are in `frontend/src/assets/` and `frontend/public/`.
+API and migration docs are in `doc/`; install and update scripts are in
+`scripts/`; runtime examples are `app.yml.example` and `init_state.json.example`.
+
+Use Bun, never `npm`, `npx`, `yarn` or `pnpm`, in `frontend/`. Run
+`bun run format` to apply the Prettier configuration and `bun run preview` to
+preview the production build.
+
+## Detailed frontend rules
 
 ### Frontend styling and readability (required)
 
@@ -47,7 +98,7 @@ The frontend uses **bun**, not npm — `bun.lock` is the lockfile and there is n
   access to utilities; do not redundantly reference the theme from files already
   imported by the main stylesheet. Verify default and dark theme variables in
   the production build after changing style imports.
-- Follow `frontend/.prettierrc.json` and `.prettierignore`. Write readable,
+- Follow `frontend/.prettierrc.json` and `frontend/.prettierignore`. Write readable,
   expanded templates and control flow: separate attributes, statements and
   logical sections instead of packing a component or handler onto one line.
   Do not compress formatting to satisfy the 500-line limit. Extract substantial
@@ -123,17 +174,19 @@ For frontend interaction work, follow `frontend/INTERACTION_GUIDELINES.md`.
 When a workflow requires a missing entity, provide creation at its selector and
 preserve the originating draft through creation, cancellation, and return.
 
-Format Go code with `gofmt`; keep package names short, lowercase, and domain-focused. Go tests should use `_test.go` files beside the code they exercise. Vue components use PascalCase filenames such as `NodeList.vue`; composables use `useX.ts`; keep stores and clients with their features, for example `features/routing/store.ts` and `features/subscriptions/client.ts`. Prefer TypeScript interfaces and typed service wrappers for API calls.
+Keep stores and clients with their features, for example
+`features/routing/store.ts` and `features/subscriptions/client.ts`. Prefer
+TypeScript interfaces and typed service wrappers for API calls.
 
-## Testing Guidelines
+## Detailed testing rules
 
-The backend uses Go's standard `testing` package. Add focused tests for config mutation, subscriptions, node rules, routes, and storage behavior when changing those areas. Run `go test ./...` before submitting backend changes.
+Add focused Go tests for config mutation, subscriptions, node rules, routes and
+storage behavior when changing those areas. Add focused frontend behavior tests
+when changing state or data handling. Review the diff for unintended behavior
+changes, especially after extraction or bulk formatting, and fix review
+findings before delivery.
 
-For frontend changes, run `bun test`, `bun run format:check` and `bun run build`
-from `frontend/`. Add focused behavior tests when changing state or data handling.
-Review the diff for unintended behavior changes, especially after extraction or
-bulk formatting, and fix review findings before delivery. Check physical line
-counts of changed non-test code files and run `git diff --check`.
+### Production preview checklist
 
 Manually exercise affected flows in the browser. Shared styling or bundling
 changes also require production-preview checks: light and dark themes, narrow
@@ -142,10 +195,15 @@ layout overflow. For tables, verify sticky headers, scrolling and row actions;
 for animation, verify interruption and reduced motion. Report what was actually
 verified and any remaining limitations; a successful build alone is not UI QA.
 
-## Commit & Pull Request Guidelines
+## Commits, pull requests and security
 
-Recent history follows Conventional Commits, especially `feat:`, `fix:`, `docs:`, and `style:`. Use concise imperative subjects, for example `fix: parse Shadowsocks URI query parameters`. Pull requests should include a summary, test/build results, linked issues when applicable, screenshots for UI changes, and notes about config, migration, or install-script impacts.
+Recent history uses Conventional Commits such as `feat:`, `fix:`, `docs:` and
+`style:` with concise imperative subjects, for example
+`fix: parse Shadowsocks URI query parameters`. Pull requests should include a
+summary, test and build results, linked issues when applicable, screenshots for
+UI changes, and config, migration or install-script impacts.
 
-## Security & Configuration Tips
-
-Do not commit real credentials, generated local databases, or machine-specific `app.yml` changes. Use `app.yml.example` for documented defaults. Treat `scripts/` and release packaging changes as deployment-sensitive; test them in a disposable environment when possible.
+Do not commit real credentials, generated local databases or machine-specific
+`app.yml` changes; use `app.yml.example` for documented defaults. Treat
+`scripts/` and release packaging changes as deployment-sensitive and test them
+in a disposable environment when possible.
