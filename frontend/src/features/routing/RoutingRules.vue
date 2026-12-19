@@ -208,6 +208,12 @@ const editorItems = computed(() =>
           />
         </List>
       </div>
+      <!-- Rows are grouped by policy ownership, so the real list waits for it;
+           hold its place with the skeleton instead of an empty card. -->
+      <List
+        v-else-if="!ownersError"
+        loading
+      />
     </Card>
 
     <!-- Add/Edit Rule Dialog -->
