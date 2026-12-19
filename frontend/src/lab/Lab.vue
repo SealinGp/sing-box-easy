@@ -8,6 +8,7 @@ import Toast from '../shared/ui/volt/Toast.vue'
 import LabFoundationsSection from './LabFoundationsSection.vue'
 import LabFeedbackSection from './LabFeedbackSection.vue'
 import LabMotionSection from './LabMotionSection.vue'
+import LabNavTransitionSection from './LabNavTransitionSection.vue'
 import LabComponentsSection from './LabComponentsSection.vue'
 import LabWorkspaceSection from './LabWorkspaceSection.vue'
 import { provideLabWorkspace } from './useLabWorkspace'
@@ -92,6 +93,8 @@ const {
         >
           {{ t('lab.theSameSurfacesContrastLoadingStatesAndMotionUsedBy') }}
         </p>
+
+        <LabNavTransitionSection />
 
         <PaletteStudio />
 

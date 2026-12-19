@@ -3,6 +3,43 @@
 .workspace {
   @apply flex flex-col h-full min-h-0;
 }
+/* Pages stack in one cell so a leaving page overlays, never displaces, the next. */
+.workspace-stack {
+  @apply grid flex-1 min-h-0 min-w-0;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+.workspace-stack > * {
+  grid-area: 1 / 1;
+}
+/* Sibling sub-tabs: the pane itself stays put and keeps Vue's timing through a
+ * property that never changes visibly; the shared tab bar does not blink and
+ * only the content runs the out-then-in swap from motion.css. Panes without a
+ * TabNav fall back to the whole-pane swap. */
+.workspace-stack.is-sibling-swap
+  > :is(.ui-swap-enter-active, .ui-swap-leave-active):has(.tab-nav-shell) {
+  opacity: 1;
+  transform: none;
+  transition-property: outline-color;
+}
+.is-sibling-swap > .ui-swap-leave-active .tab-nav-shell > .tab-nav-bar {
+  visibility: hidden;
+}
+.is-sibling-swap > .ui-swap-leave-active .tab-nav-shell > .ui-page-stack {
+  transition: opacity var(--motion-swap-out) var(--motion-exit);
+}
+.is-sibling-swap > .ui-swap-leave-to .tab-nav-shell > .ui-page-stack {
+  opacity: 0;
+}
+.is-sibling-swap > .ui-swap-enter-active .tab-nav-shell > .ui-page-stack {
+  transition:
+    opacity 240ms var(--motion-enter) var(--motion-swap-out),
+    transform var(--motion-page) var(--motion-enter) var(--motion-swap-out);
+}
+.is-sibling-swap > .ui-swap-enter-from .tab-nav-shell > .ui-page-stack {
+  opacity: 0;
+  transform: translateY(8px);
+}
 .workspace-tabs {
   @apply flex shrink-0 min-w-0 h-[41px];
   border-bottom: 1px solid var(--color-border);
@@ -40,9 +77,14 @@
 .workspace-tab-menu {
   @apply w-[40px];
 }
-.workspace-tab button:hover,
+/* One tab, one hover: the label and its close button highlight together. The
+ * close button only adds a faint mark of its own so its target stays visible. */
+.workspace-tab:not(.is-active):hover,
 .workspace-tab-menu:hover {
-  @apply bg-bg-tertiary;
+  @apply bg-bg-tertiary text-text-primary;
+}
+.workspace-tab-close:hover {
+  background: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
 }
 .workspace button:focus-visible {
   outline: 2px solid var(--color-primary);

@@ -10,11 +10,6 @@ function beforeLeave(element: Element) {
     stack.value.style.minHeight = `${stack.value.getBoundingClientRect().height}px`
   }
 }
-function leave(_element: Element, done: () => void) {
-  // Remove the previous view in this render, rather than delaying the next
-  // page's mount and data requests until an exit animation has finished.
-  done()
-}
 function entered() {
   stack.value?.style.removeProperty('min-height')
 }
@@ -26,12 +21,13 @@ function entered() {
     class="ui-page-stack"
     :class="{ 'ui-page-fill': fill }"
   >
-    <!-- Only the incoming view animates. Synchronous removal prevents a paint
-         with overlapping pages; the height guard keeps loading content stable. -->
+    <!-- Out, then in (.ui-swap-* in style/motion.css): both views share one
+         grid cell and the new one mounts at once, so its data requests start
+         immediately, but it stays invisible until the old view has faded out.
+         The height guard keeps loading content stable. -->
     <Transition
-      name="ui-route"
+      name="ui-swap"
       @before-leave="beforeLeave"
-      @leave="leave"
       @after-enter="entered"
       @enter-cancelled="entered"
     >

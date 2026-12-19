@@ -215,6 +215,34 @@ export default {
   mediumButton: 'Medium button',
   metadata: 'Metadata',
   motionNavigation: 'Motion & navigation',
+  navTransitions: {
+    title: 'Menu transitions',
+    intro:
+      'Switch pages with the menu above to compare four transitions. Turn on slow motion to see each step.',
+    options: 'Transition style',
+    recommended: 'Recommended',
+    slow: 'Slow motion (4x)',
+    modes: {
+      current: {
+        name: 'Current',
+        detail: 'The page swaps instantly; only the menu background changes.',
+      },
+      fade: {
+        name: 'A Crossfade',
+        detail: 'Old and new pages dissolve into each other. No movement, the calmest.',
+      },
+      glide: {
+        name: 'B Glide and settle',
+        detail:
+          'The highlight slides to the new item. The old page fades out in 90ms; only then does the new one fade in and rise 8px. The two never overlap.',
+      },
+      direction: {
+        name: 'C Directional slide',
+        detail:
+          'Pages slide in following the menu order. Strongest sense of place, and the most motion.',
+      },
+    },
+  },
   multiValueControls: 'Multi-value controls',
   mutedCard: 'Muted / card',
   name: 'Name',

@@ -33,6 +33,12 @@ export interface NavIndicatorOptions {
   selector: string
 }
 
+export interface IndicatorPlacement {
+  transform: string
+  width: string
+  height: string
+}
+
 export function useNavIndicator(options: NavIndicatorOptions) {
   const { scroller, content, indicator, selector } = options
 
@@ -102,6 +108,30 @@ export function useNavIndicator(options: NavIndicatorOptions) {
     frame = requestAnimationFrame(paint)
   }
 
+  /** Current pill geometry, so another bar showing the same tabs can continue from it. */
+  const snapshot = (): IndicatorPlacement | null => {
+    const pill = indicator.value
+    if (!pill || pill.style.opacity !== '1') return null
+    const { transform, width, height } = pill.style
+    return { transform, width, height }
+  }
+
+  /**
+   * Start from where an identical bar left off, then slide to this bar's own
+   * active entry. Used when a sibling page replaces this one: the user sees one
+   * underline travel instead of one vanishing and another appearing.
+   */
+  const slideFrom = (from: IndicatorPlacement) => {
+    const pill = indicator.value
+    if (!pill) return
+    pill.classList.remove('is-animated')
+    Object.assign(pill.style, from, { opacity: '1' })
+    placed = true
+    void pill.offsetWidth // commit the start position before the transition is enabled
+    pill.classList.add('is-animated')
+    measure()
+  }
+
   onMounted(() => {
     measure()
 
@@ -122,5 +152,5 @@ export function useNavIndicator(options: NavIndicatorOptions) {
     window.removeEventListener('resize', measure)
   })
 
-  return { measure }
+  return { measure, snapshot, slideFrom }
 }

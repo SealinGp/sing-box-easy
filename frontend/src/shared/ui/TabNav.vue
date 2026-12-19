@@ -1,6 +1,13 @@
+<script lang="ts">
+import type { IndicatorPlacement as Placement } from './useNavIndicator'
+/** Last underline position per tab set, shared by every bar showing that set. */
+const lastPlacement = new Map<string, Placement>()
+</script>
+
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { useNavIndicator } from './useNavIndicator'
+import { useWorkspaceActive } from './workspaceContext'
 import { useRoute } from 'vue-router'
 import PageTransition from './PageTransition.vue'
 
@@ -18,13 +25,33 @@ const props = defineProps<{
 const route = useRoute()
 const nav = ref<HTMLElement | null>(null)
 const indicator = ref<HTMLElement | null>(null)
-const { measure } = useNavIndicator({
+const { measure, snapshot, slideFrom } = useNavIndicator({
   scroller: nav,
   content: nav,
   indicator,
   selector: '[aria-current="page"]',
 })
 watch([() => route.path, () => props.tabs], measure, { deep: true, flush: 'post' })
+
+// Each sub-tab is its own workspace page, so a switch replaces this bar with an
+// identical one. Hand the underline over: the hidden bar records where it was,
+// the shown bar starts there and slides to its own tab.
+const group = () => props.tabs.map((tab) => tab.path).join('|')
+const active = useWorkspaceActive()
+watch(
+  active,
+  (shown) => {
+    const placement = shown ? null : snapshot()
+    if (placement) lastPlacement.set(group(), placement)
+  },
+  { flush: 'sync' },
+)
+function continueUnderline() {
+  const from = lastPlacement.get(group())
+  if (from) slideFrom(from)
+}
+watch(active, (shown) => shown && continueUnderline(), { flush: 'post' })
+onMounted(() => active.value && continueUnderline())
 
 // Check if a tab is active based on current route
 const isActiveTab = (path: string) => {
@@ -33,10 +60,10 @@ const isActiveTab = (path: string) => {
 </script>
 
 <template>
-  <div class="page-shell space-y-5">
+  <div class="tab-nav-shell page-shell space-y-5">
     <!-- Keep the navigation separate from the page's heading and actions. -->
     <div
-      class="border-b border-gray-200 dark:border-gray-700"
+      class="tab-nav-bar border-b border-gray-200 dark:border-gray-700"
       :class="
         sidebarNavigation
           ? 'sidebar-section-tabs [.dashboard-shell:not(.horizontal-shell)_&]:hidden'

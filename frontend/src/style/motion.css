@@ -9,6 +9,8 @@
   --motion-page: 260ms;
   --motion-iris-ms: 420;
   --motion-view: 140ms;
+  /* Menu swaps run out, then in: the old page is gone before the new one shows. */
+  --motion-swap-out: 90ms;
   --motion-enter: cubic-bezier(0.22, 0.8, 0.3, 1);
   /* Time reverse of (.22, .8, .3, 1). */
   --motion-exit: cubic-bezier(0.7, 0, 0.78, 0.2);
@@ -78,17 +80,7 @@
   height: 100%;
   min-height: 0;
 }
-/* Navigation responds immediately; no full-page slide or blank fade midpoint.
- * Keep panel/disclosure motion separate from replacing an entire route. */
-.ui-route-enter-active {
-  transition: opacity var(--motion-view) var(--motion-enter);
-}
-.ui-route-enter-from {
-  opacity: 0.65;
-}
-.ui-route-enter-to {
-  opacity: 1;
-}
+/* Panel and row motion. Route replacement uses .ui-swap-* below. */
 .ui-page-enter-from,
 .ui-page-leave-to,
 .ui-row-enter-from,
@@ -215,6 +207,27 @@ tr.ui-row-leave-active {
   }
 }
 
+/* Menu and sub-tab switches. Sequential, never overlapping: the leaving page fades
+ * for --motion-swap-out, and the entering page waits exactly that long before
+ * it fades in and settles up 8px. Both share one grid cell (.workspace-stack, .ui-page-stack),
+ * so the leaving page never pushes the new one down. */
+.ui-swap-leave-active {
+  transition: opacity var(--motion-swap-out) var(--motion-exit);
+  pointer-events: none;
+}
+.ui-swap-leave-to {
+  opacity: 0;
+}
+.ui-swap-enter-active {
+  transition:
+    opacity 240ms var(--motion-enter) var(--motion-swap-out),
+    transform var(--motion-page) var(--motion-enter) var(--motion-swap-out);
+}
+.ui-swap-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ui-skeleton::after {
     animation: none;
@@ -226,7 +239,8 @@ tr.ui-row-leave-active {
   .ui-dialog-leave-active,
   .ui-page-enter-active,
   .ui-page-leave-active,
-  .ui-route-enter-active,
+  .ui-swap-enter-active,
+  .ui-swap-leave-active,
   .ui-row-enter-active,
   .ui-row-leave-active,
   .ui-row-move,
@@ -239,7 +253,7 @@ tr.ui-row-leave-active {
     transition: none !important;
     transform: none !important;
   }
-  .ui-route-enter-from {
+  .ui-swap-enter-from {
     opacity: 1;
   }
 }

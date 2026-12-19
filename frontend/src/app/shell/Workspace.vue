@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import { markRaw, nextTick, onBeforeUnmount, reactive, shallowReactive, watch } from 'vue'
+import {
+  markRaw,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  reactive,
+  ref,
+  shallowReactive,
+  watch,
+} from 'vue'
 import { useRoute, useRouter, type RouteLocationNormalizedLoaded } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useConfirm } from '../../shared/ui/useConfirm'
@@ -127,6 +136,24 @@ const removeGuard = router.beforeEach(async (to) => {
   }
   return true
 })
+// Sub-tabs of one section (/dashboard/dns/servers -> /dashboard/dns/rules) share
+// a tab bar; for those only the content swaps. Set before the panes re-render.
+const section = (path: string) => {
+  const matched = router.resolve(path).matched
+  return matched.length > 2 ? matched.at(-2)?.path : undefined
+}
+const siblingSwap = ref(false)
+watch(
+  () => route.path,
+  (to, from) => {
+    siblingSwap.value = !!section(to) && section(to) === section(from)
+  },
+)
+// A newly opened tab mounts its pane, which Vue treats as an appear, not an
+// enter. Animate those too, but only after the first render so the initial
+// page load is not delayed.
+const animateNewTabs = ref(false)
+onMounted(() => (animateNewTabs.value = true))
 onBeforeUnmount(() => {
   window.removeEventListener('beforeunload', beforeUnload)
   removeGuard()
@@ -147,19 +174,29 @@ onBeforeUnmount(() => {
       @close-all="close(tabs.map((tab) => tab.path))"
       @reorder="reorder"
     />
-    <template
-      v-for="(tab, index) in ordered"
-      :key="tab.path"
+    <div
+      class="workspace-stack"
+      :class="{ 'is-sibling-swap': siblingSwap }"
     >
-      <WorkspacePane
-        v-if="pages.has(tab.path)"
-        :id="`work-pane-${index}`"
-        role="tabpanel"
-        :aria-labelledby="`work-tab-${index}`"
-        :route="pages.get(tab.path)!"
-        :active="route.path === tab.path"
-        @dirty="setDirty(tab.path, $event)"
-      />
-    </template>
+      <template
+        v-for="(tab, index) in ordered"
+        :key="tab.path"
+      >
+        <Transition
+          name="ui-swap"
+          :appear="animateNewTabs"
+        >
+          <WorkspacePane
+            v-if="pages.has(tab.path)"
+            :id="`work-pane-${index}`"
+            role="tabpanel"
+            :aria-labelledby="`work-tab-${index}`"
+            :route="pages.get(tab.path)!"
+            :active="route.path === tab.path"
+            @dirty="setDirty(tab.path, $event)"
+          />
+        </Transition>
+      </template>
+    </div>
   </div>
 </template>

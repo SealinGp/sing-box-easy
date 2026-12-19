@@ -176,7 +176,7 @@
   @apply flex items-center gap-[8px] shrink-0;
 }
 .topbar-desktop-nav {
-  @apply min-w-0;
+  @apply relative isolate min-w-0;
 }
 .topbar-mobile-toggle {
   @apply hidden;
@@ -192,6 +192,10 @@
 }
 .navigation-topbar .nav-destination.selected {
   @apply bg-[var(--nav-active)];
+}
+/* In the bar the sliding .nav-active-indicator is the highlight. */
+.topbar-destinations > li > .nav-destination.selected {
+  @apply bg-transparent;
 }
 .topbar-more {
   @apply relative;

@@ -1,0 +1,126 @@
+/* Menu-transition candidates. The bar reuses the production topbar classes so
+ * the pill and colours are the real ones; only the page swap differs per mode. */
+.lab-navfx {
+  --navfx-scale: 1;
+  --navfx-shift: 24px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-bg-primary);
+}
+.lab-navfx.is-slow {
+  --navfx-scale: 4;
+}
+.lab-navfx.is-back {
+  --navfx-shift: -24px;
+}
+
+.lab-navfx-option {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  padding: 10px 12px;
+  text-align: left;
+  transition:
+    border-color var(--motion-feedback) var(--motion-continuous),
+    background-color var(--motion-feedback) var(--motion-continuous);
+}
+.lab-navfx-option:hover {
+  background: var(--color-bg-tertiary);
+}
+.lab-navfx-option[aria-checked='true'] {
+  border-color: var(--color-primary);
+  background: var(--color-bg-tertiary);
+}
+.lab-navfx-option:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.lab-navfx-bar {
+  position: relative;
+  isolation: isolate;
+  padding: 8px 12px;
+  overflow-x: auto;
+}
+.lab-navfx-bar .nav-active-indicator.is-animated {
+  transition:
+    transform calc(240ms * var(--navfx-scale)) var(--motion-enter),
+    width calc(240ms * var(--navfx-scale)) var(--motion-enter),
+    height calc(240ms * var(--navfx-scale)) var(--motion-enter),
+    opacity var(--motion-feedback) var(--motion-continuous);
+}
+.lab-navfx-bar .nav-destination.lab-navfx-current {
+  color: var(--nav-active-ink);
+  font-weight: 600;
+}
+
+/* Outgoing and incoming pages share one grid cell, so nothing reflows mid-swap. */
+.lab-navfx-stage {
+  display: grid;
+  min-height: 15rem;
+  padding: 16px;
+}
+.lab-navfx-page {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+[class*='navfx-'][class*='-leave-active'] {
+  pointer-events: none;
+}
+
+/* A — crossfade: both pages dissolve, nothing moves. */
+.navfx-fade-enter-active {
+  transition: opacity calc(180ms * var(--navfx-scale)) var(--motion-continuous);
+}
+.navfx-fade-leave-active {
+  transition: opacity calc(120ms * var(--navfx-scale)) var(--motion-continuous);
+}
+.navfx-fade-enter-from,
+.navfx-fade-leave-to {
+  opacity: 0;
+}
+
+/* B — glide: the pill carries the eye. Out, then in — never both at once:
+ * the old page fades for 90ms, and only then does the new one fade in and
+ * settle up 8px. Same timing as .ui-swap-* in style/motion.css. */
+.navfx-glide-leave-active {
+  transition: opacity calc(var(--motion-swap-out) * var(--navfx-scale)) var(--motion-exit);
+}
+.navfx-glide-leave-to {
+  opacity: 0;
+}
+.navfx-glide-enter-active {
+  transition:
+    opacity calc(240ms * var(--navfx-scale)) var(--motion-enter)
+      calc(var(--motion-swap-out) * var(--navfx-scale)),
+    transform calc(var(--motion-page) * var(--navfx-scale)) var(--motion-enter)
+      calc(var(--motion-swap-out) * var(--navfx-scale));
+}
+.navfx-glide-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+/* C — direction: pages slide the way the menu moved, so left/right in the bar
+ * reads as left/right on screen. */
+.navfx-direction-enter-active,
+.navfx-direction-leave-active {
+  transition:
+    opacity calc(220ms * var(--navfx-scale)) var(--motion-continuous),
+    transform calc(260ms * var(--navfx-scale)) var(--motion-enter);
+}
+.navfx-direction-enter-from {
+  opacity: 0;
+  transform: translateX(var(--navfx-shift));
+}
+.navfx-direction-leave-to {
+  opacity: 0;
+  transform: translateX(calc(var(--navfx-shift) * -1));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-navfx-bar .nav-active-indicator.is-animated,
+  [class*='navfx-'][class*='-active'] {
+    transition: none;
+  }
+}

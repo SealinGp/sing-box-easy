@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import {
   ArrowRightIcon,
+  ArrowsRightLeftIcon,
   BeakerIcon,
   CubeTransparentIcon,
   PlusIcon,
@@ -202,6 +203,13 @@ function createLabWorkspace() {
   }
 
   const sections = [
+    {
+      id: 'nav-transitions',
+      get label() {
+        return t('lab.navTransitions.title')
+      },
+      icon: ArrowsRightLeftIcon,
+    },
     {
       id: 'palettes',
       get label() {

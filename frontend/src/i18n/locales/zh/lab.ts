@@ -202,6 +202,26 @@ export default {
   mediumButton: '中号按钮',
   metadata: '描述信息',
   motionNavigation: '动效与导航',
+  navTransitions: {
+    title: '菜单切换动效',
+    intro: '点上方菜单切换页面，比较四种切换方式。勾选慢放可以看清每一步。',
+    options: '切换方式',
+    recommended: '推荐',
+    slow: '慢放 4 倍',
+    modes: {
+      current: { name: '现状', detail: '页面直接替换，只有菜单底色变化。' },
+      fade: { name: 'A 交叉淡化', detail: '新旧页面同时淡入淡出，没有位移，最安静。' },
+      glide: {
+        name: 'B 胶囊滑动 + 轻抬',
+        detail:
+          '选中底色滑到新菜单；旧页先在 90ms 内淡出，之后新页才淡入并上移 8px 落位，两页不会重叠。',
+      },
+      direction: {
+        name: 'C 方向横移',
+        detail: '页面按菜单左右顺序横向滑入，位置感最强，动作也最多。',
+      },
+    },
+  },
   multiValueControls: '多值控件',
   mutedCard: '次要文字 / 卡片',
   name: '名称',

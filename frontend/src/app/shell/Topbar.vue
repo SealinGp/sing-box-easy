@@ -11,6 +11,7 @@ import type { MenuGroup } from '../navigation/menu'
 import { isMenuActive } from '../navigation/menu'
 import NavUtilities from './NavUtilities.vue'
 import Popover from '../../shared/ui/volt/Popover.vue'
+import { useNavIndicator } from '../../shared/ui/useNavIndicator'
 
 const props = defineProps<{ menuItems: MenuGroup[] }>()
 defineEmits<{ search: [] }>()
@@ -43,6 +44,16 @@ function closeNavigation() {
   drawerOpen.value = false
 }
 watch(() => route.path, closeNavigation)
+// One highlight slides between destinations instead of two items swapping colour.
+const destinations = ref<HTMLElement | null>(null)
+const indicator = ref<HTMLElement | null>(null)
+const { measure } = useNavIndicator({
+  scroller: destinations,
+  content: destinations,
+  indicator,
+  selector: '.topbar-destinations > li > [aria-current="page"], .topbar-destinations .has-current',
+})
+watch([() => route.path, () => props.menuItems], measure, { flush: 'post' })
 </script>
 
 <template>
@@ -73,9 +84,15 @@ watch(() => route.path, closeNavigation)
         </router-link>
       </div>
       <nav
+        ref="destinations"
         class="topbar-desktop-nav"
         :aria-label="$t('nav.navigation')"
       >
+        <span
+          ref="indicator"
+          class="nav-active-indicator"
+          aria-hidden="true"
+        />
         <ul class="topbar-destinations">
           <li
             v-for="item in primaryItems"
