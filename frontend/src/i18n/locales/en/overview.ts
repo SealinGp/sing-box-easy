@@ -1,7 +1,7 @@
 // Dashboard Overview page (Overview.vue).
 export default {
   networkChecks: {
-    latency: 'Latency',
+    latency: 'Browser latency',
     networkInfo: 'Network information',
     refreshLatency: 'Refresh latency measurements',
     refreshNetwork: 'Refresh network information',
@@ -65,6 +65,8 @@ export default {
     unknown: 'unknown',
   },
   subscriptions: {
+    reachability:
+      'Latest probes · {reachable}/{total} reachable ({percent}) · {sampled}/{count} subscriptions tested',
     title: 'Subscriptions',
     manage: 'Manage',
     count: 'subscription | subscriptions',

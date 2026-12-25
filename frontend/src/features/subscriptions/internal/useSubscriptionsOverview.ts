@@ -1,4 +1,6 @@
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
+import { overviewQuality } from './overviewQuality'
+import { formatAvailability } from '../../../shared/ui/probe/probeChart'
 import { useI18n } from 'vue-i18n'
 import { subProbeService } from '../probeClient'
 import { subscriptionService } from '../client'
@@ -81,7 +83,12 @@ export function useSubscriptionsOverview() {
     }
   }
 
+  let timer: ReturnType<typeof setInterval> | undefined
+  onBeforeUnmount(() => clearInterval(timer))
   onMounted(() => {
+    timer = setInterval(() => {
+      if (!document.hidden) void loadProbe()
+    }, 60000)
     void load()
     void loadProbe()
   })
@@ -132,10 +139,27 @@ export function useSubscriptionsOverview() {
         healthDetail: healthDetail(subscription),
         plan,
         status: rowStatus.value[subscription.id] ?? null,
-        probe: probeLatest.value[subscription.id] ?? null,
+        probe:
+          subscription.probe_enabled === false
+            ? null
+            : (probeLatest.value[subscription.id] ?? null),
       }
     }),
   )
+
+  const summary = computed(() => {
+    const quality = overviewQuality(rows.value)
+    if (!quality) return ''
+    return t('overview.subscriptions.reachability', {
+      ...quality,
+      count: rows.value.length,
+      percent: formatAvailability(quality),
+    })
+  })
+  function sampleTime(at: string) {
+    const date = new Date(at)
+    return Number.isFinite(date.getTime()) ? date.toLocaleString(locale.value) : ''
+  }
 
   const healthDotClass = (health: SubscriptionHealth) => {
     switch (health) {
@@ -233,6 +257,8 @@ export function useSubscriptionsOverview() {
     failed,
     loaded,
     rows,
+    summary,
+    sampleTime,
     SUBSCRIPTIONS_ROUTE,
     loadProbe,
     updateOne,

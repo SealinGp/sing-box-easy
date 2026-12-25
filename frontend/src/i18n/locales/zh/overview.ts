@@ -1,7 +1,7 @@
 // 仪表盘概览页（Overview.vue）。
 export default {
   networkChecks: {
-    latency: '延迟',
+    latency: '浏览器延迟',
     networkInfo: '网络信息',
     refreshLatency: '重新测量延迟',
     refreshNetwork: '刷新网络信息',
@@ -62,6 +62,7 @@ export default {
     unknown: '未知',
   },
   subscriptions: {
+    reachability: '最近探测可达 {reachable}/{total}（{percent}） · 已测 {sampled}/{count} 个订阅',
     title: '订阅',
     manage: '管理',
     count: '个订阅',

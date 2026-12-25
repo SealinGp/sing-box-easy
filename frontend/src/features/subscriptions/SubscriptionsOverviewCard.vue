@@ -23,6 +23,8 @@ const {
   failed,
   loaded,
   rows,
+  summary,
+  sampleTime,
   SUBSCRIPTIONS_ROUTE,
   loadProbe,
   updateOne,
@@ -91,6 +93,12 @@ const {
       </div>
     </div>
 
+    <p
+      v-if="summary"
+      class="mb-2 text-sm tabular-nums text-text-primary"
+    >
+      {{ summary }}
+    </p>
     <SubscriptionProgress
       compact
       :subscriptions="subscriptions"
@@ -300,6 +308,12 @@ const {
                 size="small"
                 @refresh="loadProbe"
               />
+              <time
+                :datetime="row.probe.at"
+                class="text-xs text-text-secondary"
+              >
+                {{ sampleTime(row.probe.at) }}
+              </time>
             </div>
 
             <!--

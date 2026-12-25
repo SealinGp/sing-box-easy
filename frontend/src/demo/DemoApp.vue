@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { createSubscriptionJobs, jobsKey } from '../features/subscriptions/subscriptionJobs'
+import { computed, onBeforeUnmount, provide, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useServiceStore } from '../features/service/store'
@@ -15,6 +16,10 @@ import {
   AdjustmentsHorizontalIcon,
   ArrowTopRightOnSquareIcon,
 } from '@heroicons/vue/24/outline'
+const jobs = createSubscriptionJobs()
+provide(jobsKey, jobs)
+onBeforeUnmount(jobs.dispose)
+
 const { locale } = useI18n()
 const zh = computed(() => locale.value.startsWith('zh'))
 const route = useRoute()
