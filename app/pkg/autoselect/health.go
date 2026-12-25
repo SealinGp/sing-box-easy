@@ -14,6 +14,12 @@ import (
 
 // probe records only confirmed results. Controller failures abort the decision.
 func (m *Manager) probe(ctx context.Context, runtime Runtime, tag string) (int, error) {
+	select {
+	case m.probes <- struct{}{}:
+		defer func() { <-m.probes }()
+	case <-ctx.Done():
+		return 0, ctx.Err()
+	}
 	delay, err := runtime.Delay(ctx, tag, clashapi.DefaultDelayURL, 5*time.Second)
 	if err != nil && !errors.Is(err, clashapi.ErrDelayFailed) {
 		return 0, err
@@ -63,13 +69,16 @@ func (m *Manager) chooseLive(
 		}
 	}
 	if current == 0 {
-		delete(m.pending, group.Name)
+		m.pending.Delete(group.Name)
 		return m.failover(ctx, runtime, group, list)
 	}
 
+	if maxAge == 0 {
+		return group.Now, "healthy", nil
+	}
 	selected, reason := Decide(group, list, history, rules, now, maxAge)
 	if !isSwitch(reason) {
-		delete(m.pending, group.Name)
+		m.pending.Delete(group.Name)
 		return group.Now, reason, nil
 	}
 
@@ -77,8 +86,8 @@ func (m *Manager) chooseLive(
 	if now.Sub(state.LastSwitched) < 5*time.Minute {
 		return group.Now, "cooldown", nil
 	}
-	if m.pending[group.Name] != selected {
-		m.pending[group.Name] = selected
+	if prior, _ := m.pending.Load(group.Name); prior != selected {
+		m.pending.Store(group.Name, selected)
 		return group.Now, "confirming", nil
 	}
 
@@ -86,7 +95,7 @@ func (m *Manager) chooseLive(
 	if err != nil {
 		return "", "", err
 	}
-	delete(m.pending, group.Name)
+	m.pending.Delete(group.Name)
 	// Require both an absolute and a relative improvement to reduce churn.
 	if delay <= 0 || current-delay < 50 || delay*100 > current*80 {
 		return group.Now, "no_improvement", nil
@@ -97,10 +106,12 @@ func (m *Manager) chooseLive(
 // failover probes members concurrently with a bounded fan-out. A fresh successful result
 // allows emergency recovery even when a node has insufficient or stale history.
 func (m *Manager) failover(ctx context.Context, runtime Runtime, group clashapi.Proxy, list []clashapi.Proxy) (string, string, error) {
-	members := map[string]bool{}
-	for _, tag := range group.All {
-		members[tag] = true
+	eligible := map[string]bool{}
+	for _, p := range list {
+		eligible[p.Name] = isCandidateProxy(p)
 	}
+	g := m.control(group.Name)
+	start := g.cursor
 	var mu sync.Mutex
 	var wg sync.WaitGroup
 	slots := make(chan struct{}, 5)
@@ -110,13 +121,24 @@ func (m *Manager) failover(ctx context.Context, runtime Runtime, group clashapi.
 	}
 	var results []result
 	var failure error
-	for _, p := range list {
-		if !members[p.Name] || p.Name == group.Now || !isCandidateProxy(p) {
+	for i := range group.All {
+		index := (start + i) % len(group.All)
+		tag := group.All[index]
+		if tag == group.Now || !eligible[tag] {
 			continue
+		}
+		if ctx.Err() != nil {
+			wg.Wait()
+			return "", "", ctx.Err()
 		}
 		select {
 		case slots <- struct{}{}:
 		case <-ctx.Done():
+			wg.Wait()
+			return "", "", ctx.Err()
+		}
+		if ctx.Err() != nil {
+			<-slots
 			wg.Wait()
 			return "", "", ctx.Err()
 		}
@@ -127,6 +149,7 @@ func (m *Manager) failover(ctx context.Context, runtime Runtime, group clashapi.
 			<-slots
 			break
 		}
+		g.cursor = (index + 1) % len(group.All)
 		wg.Add(1)
 		go func(tag string) {
 			defer wg.Done()
@@ -140,7 +163,7 @@ func (m *Manager) failover(ctx context.Context, runtime Runtime, group clashapi.
 			if err == nil && delay > 0 {
 				results = append(results, result{tag, delay})
 			}
-		}(p.Name)
+		}(tag)
 	}
 	wg.Wait()
 	if len(results) == 0 {

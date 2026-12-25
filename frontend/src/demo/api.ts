@@ -144,9 +144,11 @@ export function installDemoApi() {
       const group = proxies.groups.find((g) => g.name === body?.group)
       if (group?.switchable && group.members.some((m) => m.name === body?.name)) {
         group.now = String(body?.name)
-        if (group.auto_selection) {
-          group.auto_selection.enabled = false
-          group.auto_selection.reason = 'disabled'
+        if (group.auto_selection?.enabled) {
+          const state = group.auto_selection
+          state.reason = 'manual_hold'
+          state.selected = group.now
+          state.next_check = new Date(Date.now() + state.interval_seconds * 1000).toISOString()
         }
       }
       return {}

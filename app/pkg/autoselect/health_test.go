@@ -55,7 +55,7 @@ func TestOptimizationConfirmationAndMargin(t *testing.T) {
 		}
 	}
 	r.delays["b"] = 780
-	m.pending["g"] = "b"
+	m.pending.Store("g", "b")
 	_, reason, err := m.chooseLive(context.Background(), r, group, list, history, settings.DefaultNodeQuality(), now, 15*time.Minute)
 	if err != nil || reason != "no_improvement" {
 		t.Fatalf("%s %v", reason, err)

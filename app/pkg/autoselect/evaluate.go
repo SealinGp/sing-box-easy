@@ -6,12 +6,13 @@ import (
 	"slices"
 	"time"
 
+	"github.com/SealinGp/sing-box-easy/app/pkg/nodehistory"
 	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/clashapi"
 )
 
 // evaluate reads the running group, makes a decision and rechecks the group
-// immediately before applying a switch. The caller holds mu.
-func (m *Manager) evaluate(ctx context.Context, name string, now time.Time) (string, string, error) {
+// immediately before applying a switch. Only the final selection is serialized with manual changes.
+func (m *Manager) evaluate(ctx context.Context, name string, now time.Time, optimize bool) (string, string, error) {
 	runtime, err := m.connect()
 	if err != nil {
 		return "", "", err
@@ -26,23 +27,36 @@ func (m *Manager) evaluate(ctx context.Context, name string, now time.Time) (str
 	}
 
 	rules := m.settings.GetNodeQuality()
-	points, err := m.history.Recent(group.All, rules.Samples)
-	if err != nil {
-		return "", "", err
-	}
-	maxAge := 2 * m.settings.GetProbeInterval()
-	if maxAge < 15*time.Minute {
-		maxAge = 15 * time.Minute
+	var historyErr error
+	var points map[string][]nodehistory.Point
+	var maxAge time.Duration
+	if optimize {
+		points, historyErr = m.history.Recent(group.All, rules.Samples)
+		if historyErr == nil {
+			maxAge = 2 * m.settings.GetProbeInterval()
+			if maxAge < 15*time.Minute {
+				maxAge = 15 * time.Minute
+			}
+		}
 	}
 	selected, reason, err := m.chooseLive(ctx, runtime, *group, list, points, rules, now, maxAge)
 	if err != nil {
 		return "", "", err
+	}
+	if reason == "healthy" && historyErr != nil {
+		return "", "", historyErr
 	}
 	if !isSwitch(reason) {
 		return selected, reason, nil
 	}
 
 	// The runtime group can change independently of the manager lock.
+	g := m.control(name)
+	g.Lock()
+	defer g.Unlock()
+	if ctx.Err() != nil {
+		return "", "", ctx.Err()
+	}
 	fresh, err := runtime.Proxies(ctx)
 	if err != nil {
 		return "", "", err

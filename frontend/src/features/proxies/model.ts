@@ -54,6 +54,8 @@ export interface AutoSelectionStatus {
   last_switch_reason?: string
   last_switch_to?: string
   reason:
+    | 'healthy'
+    | 'manual_hold'
     | 'failover'
     | 'confirming'
     | 'cooldown'

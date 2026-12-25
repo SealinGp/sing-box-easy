@@ -89,12 +89,12 @@ func TestPolicyAndScheduler(t *testing.T) {
 		t.Fatal("did not select")
 	}
 	state := m.Statuses()["g"]
-	if state.Reason != "failover" || state.LastSwitched.IsZero() || !state.NextCheck.Equal(now.Add(5*time.Minute)) {
+	if state.Reason != "failover" || state.LastSwitched.IsZero() || !state.NextCheck.Equal(now.Add(30*time.Second)) {
 		t.Fatalf("%+v", state)
 	}
 	calls := r.calls
 	m.Tick(ctx, now.Add(time.Minute))
-	if r.calls != calls {
+	if r.calls != calls+1 || m.Statuses()["g"].Reason != "healthy" {
 		t.Fatal("interval ignored")
 	}
 	m.Tick(ctx, now.Add(5*time.Minute))
@@ -108,7 +108,7 @@ func TestPolicyAndScheduler(t *testing.T) {
 	if !restored.Statuses()["g"].Enabled {
 		t.Fatal("policy not restored")
 	}
-	if err := m.Pause("g"); err != nil {
+	if _, err := m.Configure(ctx, "g", Policy{false, 300}); err != nil {
 		t.Fatal(err)
 	}
 	m.Tick(ctx, now.Add(time.Hour))

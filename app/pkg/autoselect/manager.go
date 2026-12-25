@@ -59,7 +59,7 @@ type History interface {
 
 // Manager coordinates stored policies, runtime selection and background checks.
 type Manager struct {
-	// mu serializes policy changes with checks, including the live switch.
+	// mu protects the persisted policy map.
 	mu sync.Mutex
 	// Status readers can proceed while a check waits for the runtime.
 	statusMu sync.Mutex
@@ -72,7 +72,9 @@ type Manager struct {
 	states      map[string]Status
 	cancel      context.CancelFunc
 	done        chan struct{}
-	pending     map[string]string
+	pending     sync.Map
+	groups      sync.Map
+	probes      chan struct{}
 }
 
 // New constructs a manager without reading storage or starting checks.
@@ -83,7 +85,7 @@ func New(settingsStore Settings, history History, connect func() (Runtime, error
 		connect:  connect,
 		policies: map[string]Policy{},
 		states:   map[string]Status{},
-		pending:  map[string]string{},
+		probes:   make(chan struct{}, 12),
 	}
 }
 
@@ -129,8 +131,6 @@ func (m *Manager) persist(policies map[string]Policy) error {
 // Configure serializes policy changes against evaluations and persists before
 // activation. Disabling a policy does not require a running sing-box.
 func (m *Manager) Configure(ctx context.Context, group string, p Policy) (Status, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
 
 	group = strings.TrimSpace(group)
 	if group == "" {
@@ -152,9 +152,17 @@ func (m *Manager) Configure(ctx context.Context, group string, p Policy) (Status
 			return Status{}, fault.New(fault.Input, "quality auto-selection requires a running Selector group")
 		}
 	}
+	g := m.control(group)
+	g.Lock()
+	defer g.Unlock()
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	if err := m.savePolicy(group, p); err != nil {
 		return Status{}, err
 	}
+	g.invalidate()
+	g.optimize = time.Time{}
+	m.pending.Delete(group)
 	state := initialStatus(p)
 	previous := m.state(group)
 	state.LastSwitched = previous.LastSwitched
@@ -204,23 +212,5 @@ func (m *Manager) savePolicy(group string, policy Policy) error {
 		return err
 	}
 	m.policies = next
-	return nil
-}
-
-// Pause completes before a manual selection, preventing a concurrent scheduler
-// tick from undoing the user's explicit choice.
-func (m *Manager) Pause(group string) error {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	p, ok := m.policies[group]
-	if !ok || !p.Enabled {
-		return nil
-	}
-	p.Enabled = false
-	if err := m.savePolicy(group, p); err != nil {
-		return err
-	}
-	m.setStatus(group, Status{Policy: p, Reason: "disabled"})
 	return nil
 }

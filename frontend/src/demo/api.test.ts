@@ -30,7 +30,8 @@ test('static demo serves copies, simulates local changes and rejects unsupported
   const automated = await apiService.get<{ data: typeof proxies }>('/runtime/proxies')
   expect(automated.data.data.groups[0]!.auto_selection?.reason).toBe('retained')
   await apiService.put('/runtime/proxies/selection', { group: '🚀 代理', name: members[0]!.name })
-  expect(proxies.groups[0]!.auto_selection?.enabled).toBe(false)
+  expect(proxies.groups[0]!.auto_selection?.enabled).toBe(true)
+  expect(proxies.groups[0]!.auto_selection?.reason).toBe('manual_hold')
   await expect(
     apiService.put('/runtime/proxies/auto-selection', { group: '自动选择', enabled: true }),
   ).rejects.toThrow('Static demo')

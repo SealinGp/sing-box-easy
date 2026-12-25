@@ -131,12 +131,12 @@ func (s *Service) Select(ctx context.Context, command SelectCommand) error {
 	if err != nil {
 		return err
 	}
+	apply := func() error { return runtime.SelectProxy(ctx, group, name) }
 	if s.automatic != nil {
-		if err := s.automatic.Pause(group); err != nil {
-			return fault.New(fault.Failed, err.Error())
-		}
+		err = s.automatic.Manual(group, name, apply)
+	} else {
+		err = apply()
 	}
-	err = runtime.SelectProxy(ctx, group, name)
 	switch {
 	case err == nil:
 		return nil

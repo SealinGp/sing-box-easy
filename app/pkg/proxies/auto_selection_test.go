@@ -30,7 +30,7 @@ func (s *policyStore) Set(_, v string) error {
 }
 func (s *policyStore) GetNodeQuality() settings.NodeQuality { return settings.DefaultNodeQuality() }
 func (s *policyStore) GetProbeInterval() time.Duration      { return 10 * time.Minute }
-func TestManualSelectionPausesAutoBeforeSwitching(t *testing.T) {
+func TestManualSelectionKeepsFailover(t *testing.T) {
 	runtime := &fakeRuntime{list: []clashapi.Proxy{{Name: "g", Type: "Selector", Now: "a", All: []string{"a", "b"}}, {Name: "a", Type: "VLESS"}, {Name: "b", Type: "VLESS"}}}
 	s := newService(runtime, "")
 	store := &policyStore{}
@@ -43,16 +43,8 @@ func TestManualSelectionPausesAutoBeforeSwitching(t *testing.T) {
 	if err := s.Select(context.Background(), SelectCommand{"g", "b"}); err != nil {
 		t.Fatal(err)
 	}
-	if runtime.selected != [2]string{"g", "b"} || s.automatic.Statuses()["g"].Enabled {
-		t.Fatal("manual choice did not pause scheduler")
-	}
-	_, _ = s.SetAutoSelection(context.Background(), "g", autoselect.Policy{Enabled: true, IntervalSeconds: 300})
-	store.fail = true
-	runtime.selected = [2]string{}
-	if err := s.Select(context.Background(), SelectCommand{"g", "a"}); err == nil {
-		t.Fatal("expected persistence failure")
-	}
-	if runtime.selected != [2]string{} {
-		t.Fatal("manual switch applied without persisting scheduler pause")
+	state := s.automatic.Statuses()["g"]
+	if runtime.selected != [2]string{"g", "b"} || !state.Enabled || state.Reason != "manual_hold" || state.Selected != "b" {
+		t.Fatal(state)
 	}
 }
