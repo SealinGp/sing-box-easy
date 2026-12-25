@@ -113,18 +113,18 @@ func BuildView(list []clashapi.Proxy, selectionPersisted bool) View {
 // selector it is whatever the last probe through it happened to record, which
 // can describe a member that is no longer selected.
 func resolveDelay(byName map[string]clashapi.Proxy, name string) int {
-	for depth := 0; depth < maxResolveDepth; depth++ {
-		proxy, ok := byName[name]
-		if !ok {
-			return 0
-		}
+	return byName[resolveNode(byName, name)].Delay
+}
+
+// resolveNode follows the same active path for display and group tests.
+// A missing leaf can still be tested by name. Never dial a cyclic group.
+func resolveNode(byName map[string]clashapi.Proxy, name string) string {
+	for depth := 0; depth < maxResolveDepth && name != ""; depth++ {
+		proxy := byName[name]
 		if !proxy.IsGroup() {
-			return proxy.Delay
-		}
-		if proxy.Now == "" {
-			return 0
+			return name
 		}
 		name = proxy.Now
 	}
-	return 0
+	return ""
 }

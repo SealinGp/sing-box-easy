@@ -114,14 +114,15 @@ describe('withGroupDelays', () => {
     expect(after.delay).toBe(77)
     expect(before.members[0]!.delay).toBe(10)
   })
-  test('a nested group member keeps its resolved delay', () => {
+  test('a nested member and parent use the fresh result and clear stale delays', () => {
     const before = {
       ...group('sel', [member('inner', 90, true), member('a', 10)], 'inner'),
       delay: 90,
     }
-    const after = withGroupDelays(before, { a: 15 })
-    expect(after.members[0]!.delay).toBe(90)
-    expect(after.delay).toBe(90)
+    const after = withGroupDelays(before, { a: 15, inner: 42 })
+    expect(after.members[0]!.delay).toBe(42)
+    expect(after.delay).toBe(42)
+    expect(withGroupDelays(after, {}).delay).toBe(0)
   })
 })
 

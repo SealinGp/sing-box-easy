@@ -97,13 +97,12 @@ export function visibleGroups(
 
 /** Folds a group test's results into a group, returning a new object. */
 export function withGroupDelays(group: RuntimeGroup, delays: Record<string, number>): RuntimeGroup {
-  const members = group.members.map((member) =>
-    // A member that is itself a group is not in the result map by its own
-    // name; its delay is whatever it resolves to, which a refetch supplies.
-    member.group ? member : { ...member, delay: delays[member.name] ?? 0 },
-  )
+  const members = group.members.map((member) => ({
+    ...member,
+    delay: Object.hasOwn(delays, member.name) ? delays[member.name]! : 0,
+  }))
   const current = members.find((member) => member.name === group.now)
-  return { ...group, members, delay: current && !current.group ? current.delay : group.delay }
+  return { ...group, members, delay: current?.delay ?? group.delay }
 }
 
 /**

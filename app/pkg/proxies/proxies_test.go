@@ -230,11 +230,11 @@ func TestTestGroupTestsEachNodeMemberOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	sort.Strings(runtime.tested)
-	// The nested group is skipped and the duplicate member is tested once.
-	if strings.Join(runtime.tested, ",") != "a,b" {
+	// The nested group resolves to c and the duplicate member is tested once.
+	if strings.Join(runtime.tested, ",") != "a,b,c" {
 		t.Errorf("tested = %v", runtime.tested)
 	}
-	if len(result.Delays) != 2 || result.Delays["a"] != 60 || result.Group != "Media" {
+	if len(result.Delays) != 3 || result.Delays["inner"] != 60 || result.Delays["a"] != 60 || result.Group != "Media" {
 		t.Errorf("result = %+v", result)
 	}
 }
@@ -296,5 +296,22 @@ func TestProbeResponseTimeoutDoesNotClaimCoreIsOffline(t *testing.T) {
 	_, err := service.TestNode(context.Background(), TestCommand{Name: "n"})
 	if faultKind(t, err) != fault.Failed || strings.Contains(err.Error(), "sing-box is not reachable") {
 		t.Fatalf("misleading error: %v", err)
+	}
+}
+
+func TestNestedOnlyGroupTestsSharedActivePathsOnce(t *testing.T) {
+	r := &fakeRuntime{delay: 42, list: []clashapi.Proxy{
+		{Name: "AI-Manual", Type: "Selector", All: []string{"AI", "self", "Claude-New", "cycle", "empty"}},
+		{Name: "AI", Type: "Selector", All: []string{"self", "unused"}, Now: "self"},
+		{Name: "self", Type: "Selector", All: []string{"jp"}, Now: "jp"},
+		{Name: "Claude-New", Type: "Selector", All: []string{"us"}, Now: "us"},
+		{Name: "cycle", Type: "Selector", All: []string{"cycle"}, Now: "cycle"},
+		{Name: "empty", Type: "Selector", All: []string{"unused"}},
+		{Name: "jp", Type: "VLESS"}, {Name: "us", Type: "Shadowsocks"},
+	}}
+	result, err := newService(r, "").TestGroup(context.Background(), TestCommand{Name: "AI-Manual"})
+	sort.Strings(r.tested)
+	if err != nil || strings.Join(r.tested, ",") != "jp,us" || len(result.Delays) != 3 || result.Delays["Claude-New"] != 42 || result.Delays["self"] != 42 || result.Delays["AI"] != 42 {
+		t.Fatalf("tested %v result %+v error %v", r.tested, result, err)
 	}
 }

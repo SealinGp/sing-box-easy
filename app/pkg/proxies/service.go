@@ -189,8 +189,7 @@ func (s *Service) TestNode(ctx context.Context, command TestCommand) (NodeDelay,
 // deadline costs a longer total (bounded by groupTestCeiling) and reports only
 // what was actually measured.
 //
-// Members that are themselves groups are skipped: their latency is that of
-// the node they resolve to, which the caller's refetch supplies.
+// Nested groups share a probe when their active paths reach the same node.
 func (s *Service) TestGroup(ctx context.Context, command TestCommand) (GroupDelays, error) {
 	name := strings.TrimSpace(command.Name)
 	if name == "" {
@@ -204,7 +203,7 @@ func (s *Service) TestGroup(ctx context.Context, command TestCommand) (GroupDela
 	if err != nil {
 		return GroupDelays{}, unavailable(err)
 	}
-	nodes, found := groupNodes(list, name)
+	nodes, members, found := groupNodes(list, name)
 	if !found {
 		return GroupDelays{}, notRunning(name, clashapi.ErrProxyNotFound)
 	}
@@ -229,7 +228,9 @@ func (s *Service) TestGroup(ctx context.Context, command TestCommand) (GroupDela
 				mutex.Lock()
 				switch {
 				case err == nil:
-					delays[node] = delay
+					for _, member := range members[node] {
+						delays[member] = delay
+					}
 					observations = append(observations, nodeMeasurement(node, delay, true, "manual-group"))
 				case errors.Is(err, clashapi.ErrDelayFailed):
 					observations = append(observations, nodeMeasurement(node, 0, false, "manual-group"))
@@ -271,27 +272,29 @@ feed:
 	return GroupDelays{Group: name, Delays: delays}, nil
 }
 
-// groupNodes returns the plain-node members of a group, de-duplicated and in
-// member order. The bool is false when no such group is running.
-func groupNodes(list []clashapi.Proxy, group string) ([]string, bool) {
+// groupNodes maps each distinct outbound to the direct members it represents.
+func groupNodes(list []clashapi.Proxy, group string) ([]string, map[string][]string, bool) {
 	byName := make(map[string]clashapi.Proxy, len(list))
 	for _, proxy := range list {
 		byName[proxy.Name] = proxy
 	}
 	target, ok := byName[group]
 	if !ok || !target.IsGroup() {
-		return nil, false
+		return nil, nil, false
 	}
-	seen := make(map[string]bool, len(target.All))
-	nodes := make([]string, 0, len(target.All))
+	members := make(map[string][]string)
+	var nodes []string
 	for _, member := range target.All {
-		if seen[member] || byName[member].IsGroup() {
+		node := resolveNode(byName, member)
+		if node == "" {
 			continue
 		}
-		seen[member] = true
-		nodes = append(nodes, member)
+		if len(members[node]) == 0 {
+			nodes = append(nodes, node)
+		}
+		members[node] = append(members[node], member)
 	}
-	return nodes, true
+	return nodes, members, true
 }
 
 func (s *Service) runtime() (Runtime, error) {
