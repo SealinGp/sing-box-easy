@@ -53,6 +53,29 @@ class CompatibilityTests(unittest.TestCase):
     def test_compare(self):
         with patch('upstream.read', side_effect=['{"a":1}', '{"a": 1}', 'old', 'new',
                                                 'same', 'same', 'same', 'same']):
-            diff = upstream.compare(None, 'a', 'b')
+            diff, missing = upstream.compare(None, 'a', 'b')
+        self.assertEqual(missing, [])
         self.assertEqual(list(diff), ['docs/deprecated.md'])
         self.assertIn('+new', diff['docs/deprecated.md'])
+
+    def test_compare_after_docs_moved(self):
+        def compare(absent):
+            with patch('upstream.read', side_effect=lambda repo, sha, path:
+                       None if (sha, path) in absent else '{}'):
+                return upstream.compare(None, 'a', 'b')
+        moved = 'docs/deprecated.md'
+        diff, missing = compare({('b', moved)})
+        self.assertEqual((list(diff), missing), ([moved], [moved]))
+        self.assertEqual(compare({('a', moved), ('b', moved)}), ({}, [moved]))
+        # Only the moved page may be absent. Anything else needs a review.
+        with self.assertRaises(ValueError):
+            compare({('b', 'experimental/deprecated/constants.go')})
+
+    def test_read_status(self):
+        with patch('subprocess.check_output', return_value='body\n\n200'):
+            self.assertEqual(upstream.read(None, 'a', 'f'), 'body\n')
+        with patch('subprocess.check_output', return_value='404: Not Found\n404'):
+            self.assertIsNone(upstream.read(None, 'a', 'f'))
+        with patch('subprocess.check_output', return_value='busy\n503'):
+            with self.assertRaises(ValueError):
+                upstream.read(None, 'a', 'f')

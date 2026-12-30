@@ -12,6 +12,11 @@ UPSTREAM = 'https://github.com/SagerNet/sing-box.git'
 TAG = re.compile(r'v1\.(\d+)\.(\d+)(?:-(alpha|beta|rc)\.(\d+))?')
 FILES = ['docs/schema.json', 'docs/deprecated.md', 'experimental/deprecated/constants.go',
          'option/rule_action.go']
+# Upstream moved its documentation out of the source repository in 1.15.0-beta.2.
+# The new repository has no release tags, so it cannot be compared per version.
+# constants.go still covers the deprecations themselves.
+MOVED = {'docs/deprecated.md':
+         'https://github.com/SagerNet/sing-box.sagernet.org/commits/main/content/docs/deprecated.mdx'}
 
 
 def order(tag):
@@ -56,24 +61,40 @@ def pending(tags, pins):
 
 
 def read(repo, commit, path):
+    """Return a file at a commit, or None if that commit does not contain it."""
     if repo:
-        args = ['git', '-C', repo, 'show', f'{commit}:{path}']
-    else:
-        args = ['curl', '-fsSL', '--proto', '=https', '--retry', '3', '--max-time', '60',
-                f'https://raw.githubusercontent.com/SagerNet/sing-box/{commit}/{path}']
-    return subprocess.check_output(args, text=True)
+        git = ['git', '-C', repo]
+        if not subprocess.check_output([*git, 'ls-tree', commit, '--', path], text=True):
+            return None
+        return subprocess.check_output([*git, 'show', f'{commit}:{path}'], text=True)
+    # Read the status itself: curl's exit code for a 404 differs between versions.
+    url = f'https://raw.githubusercontent.com/SagerNet/sing-box/{commit}/{path}'
+    body, status = subprocess.check_output(
+        ['curl', '-sSL', '--proto', '=https', '--retry', '3', '--max-time', '60',
+         '-w', '\n%{http_code}', url], text=True).rsplit('\n', 1)
+    if status == '404':
+        return None
+    if status != '200':
+        raise ValueError(f'HTTP {status} for {url}')
+    return body
 
 
 def compare(repo, source, target):
-    changes = {}
+    """Return the diffs by path, and the moved files that the target lacks."""
+    changes, missing = {}, []
     for path in FILES:
         old, new = (read(repo, sha, path) for sha in [source, target])
+        if None in (old, new) and path not in MOVED:
+            raise ValueError(f'{path} is missing between {source} and {target}')
+        if new is None:
+            missing.append(path)
+        old, new = old or '', new or ''
         if path.endswith('.json'):
             old, new = (json.dumps(json.loads(s), indent=2, sort_keys=True) for s in [old, new])
         if old != new:
             changes[path] = '\n'.join(difflib.unified_diff(
                 old.splitlines(), new.splitlines(), f'{source}/{path}', f'{target}/{path}', lineterm=''))
-    return changes
+    return changes, missing
 
 
 def main():
@@ -100,11 +121,13 @@ def main():
         before = tags.get(base, pins.get(base))
         after = tags[target]
         print(f'::warning::Review {target} ({after}) before enabling any additional operations.')
-        changes = compare(args.repo, before, after)
+        changes, missing = compare(args.repo, before, after)
         name = f'{base}..{target}.diff'
         (args.output / name).write_text('\n'.join(changes.values()))
         lines.extend(['', f'## {base} → {target}', f'{before} → {after}', '',
                       ', '.join(changes) or 'No tracked file changed. Runtime review still required.'])
+        lines.extend(f'\n{path} is no longer in the source repository. Review {MOVED[path]}'
+                     for path in missing)
     (args.output / 'summary.md').write_text('\n'.join(lines) + '\n')
     print('\n'.join(lines))
 
