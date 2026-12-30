@@ -276,7 +276,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="page-shell h-screen flex flex-col overflow-hidden">
+  <div class="mobile-logs page-shell h-screen flex flex-col overflow-hidden">
     <!--
       Feed switch. Buttons rather than <TabNav>, which is route-driven: these
       two views share one viewer and one set of controls, so a route per feed
@@ -469,7 +469,7 @@ onMounted(async () => {
     <div
       ref="logContainer"
       @scroll="onScroll"
-      class="flex-1 min-h-0 overflow-y-auto rounded-surface border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800"
+      class="mobile-log-feed flex-1 min-h-0 overflow-y-auto rounded-surface border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800"
     >
       <div
         v-if="initialLoading"

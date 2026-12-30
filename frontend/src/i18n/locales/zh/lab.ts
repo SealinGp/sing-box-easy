@@ -1,5 +1,6 @@
 // Design lab UI; configuration identifiers remain untranslated.
 export default {
+  mobile: '移动端预览',
   opensInANewTab: '（在新标签页打开）',
   '01Composition': '01 / 布局',
   '02Controls': '02 / 控件',

@@ -22,6 +22,7 @@ const graph = new Map<string, Set<string>>()
 const isShared = (file: string) => file.startsWith('shared/') || file.startsWith('schemas/')
 const labRoutes = new Set([
   'lab/Lab.vue',
+  'lab/mobile/MobilePreview.vue',
   'lab/LabFunctionality.vue',
   'lab/LabLayout.vue',
   'lab/PalettePreview.vue',

@@ -409,7 +409,7 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
             inspectable,
             selectionOnly,
           ]"
-          class="group-scroll max-h-80 overflow-y-auto overscroll-contain [contain:layout_paint] pb-0.5 [&>*]:[content-visibility:auto] [&>*]:[contain-intrinsic-block-size:auto_68px] [&>*]:[min-block-size:86px] [content-visibility:hidden] [contain-intrinsic-block-size:auto_320px] transition-[content-visibility] duration-[var(--motion-panel)] transition-discrete [.proxy-group.is-open_&]:[content-visibility:visible] [.proxy-group.bulk-layout_&]:transition-none motion-reduce:transition-none quiet-scrollbar mb-3 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-1.5 px-3 pt-0.5"
+          class="mobile-proxy-members group-scroll max-h-80 overflow-y-auto overscroll-contain [contain:layout_paint] pb-0.5 [&>*]:[content-visibility:auto] [&>*]:[contain-intrinsic-block-size:auto_68px] [&>*]:[min-block-size:86px] [content-visibility:hidden] [contain-intrinsic-block-size:auto_320px] transition-[content-visibility] duration-[var(--motion-panel)] transition-discrete [.proxy-group.is-open_&]:[content-visibility:visible] [.proxy-group.bulk-layout_&]:transition-none motion-reduce:transition-none quiet-scrollbar mb-3 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-1.5 px-3 pt-0.5"
         >
           <ProxyMemberCard
             v-for="member in shownMembers"

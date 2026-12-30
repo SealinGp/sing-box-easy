@@ -57,6 +57,7 @@ interface Props {
   /** Table layout utilities; the scroll wrapper stays independent. */
   tableClass?: string
   presentation?: boolean
+  forceCards?: boolean
   selectable?: boolean
   /** Optional controlled selection shared with the page's business actions. */
   selectedKeys?: string[]
@@ -205,6 +206,7 @@ const skeletonColumns = computed(() => loadingWidths.value.length || props.colum
       :table-class="props.tableClass"
       :transition="props.transition"
       :presentation="props.presentation"
+      :force-cards="props.forceCards"
       :selectable="props.selectable"
       :selected-keys="props.selectedKeys"
       :selection-disabled="props.selectionDisabled"

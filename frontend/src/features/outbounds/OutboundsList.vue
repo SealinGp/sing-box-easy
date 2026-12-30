@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePhoneLayout } from '../../shared/ui/usePhoneLayout'
 import SplitEditor from '../../shared/ui/editor/SplitEditor.vue'
 import { taggedRecords } from '../../shared/ui/editor/records'
 
@@ -84,6 +85,7 @@ function resetEditor() {
   jsonInvalid.value = false
   saveError.value = ''
 }
+const phone = usePhoneLayout()
 </script>
 
 <template>
@@ -142,12 +144,14 @@ function resetEditor() {
       v-model="query"
       :label="$t('managed.search.outbounds')"
     />
-    <div class="table-surface">
+    <div class="mobile-config-records table-surface">
       <!--
         The select-all checkbox means this header needs markup, not just
         labels, so it uses #head rather than the `columns` prop.
       -->
       <Table
+        :force-cards="phone"
+        :scroll="!phone"
         table-class="table-fixed min-w-5xl"
         :loading="loading && outbounds.length === 0"
         :empty="!results.length"
@@ -203,8 +207,8 @@ function resetEditor() {
               />
             </label>
           </td>
-          <td class="font-medium text-gray-900 dark:text-gray-100">{{ i + 1 }}</td>
-          <td class="font-medium text-gray-900 dark:text-gray-100">
+          <td class="record-position font-medium text-gray-900 dark:text-gray-100">{{ i + 1 }}</td>
+          <td class="record-title font-medium text-gray-900 dark:text-gray-100">
             <span
               class="block truncate"
               :title="outbound.tag"
@@ -212,7 +216,10 @@ function resetEditor() {
               <ProxyLink :tag="outbound.tag">{{ nodeLabel(outbound.tag) || i }}</ProxyLink>
             </span>
           </td>
-          <td data-cell-tooltip="false">
+          <td
+            class="record-source"
+            data-cell-tooltip="false"
+          >
             <slot
               name="source"
               :name="outbound.tag"

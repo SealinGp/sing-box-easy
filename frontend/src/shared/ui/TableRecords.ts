@@ -35,6 +35,7 @@ export default defineComponent({
     tableClass: String,
     storageKey: String,
     presentation: { type: Boolean, default: true },
+    forceCards: Boolean,
     loading: Boolean,
     transition: Boolean,
     selectable: { type: Boolean, default: true },
@@ -95,7 +96,7 @@ export default defineComponent({
     }
     useTableColumns(
       root,
-      () => mode.value === 'list' && !props.loading,
+      () => !props.forceCards && mode.value === 'list' && !props.loading,
       () => `${key.value}:columns`,
     )
     onBeforeUnmount(() => clearTimeout(timer))
@@ -199,10 +200,13 @@ export default defineComponent({
           error.value = t('common.copyFailed')
         }
       }
+      const cardView = props.forceCards || mode.value === 'cards'
       const toolbar =
-        props.presentation || selectable
+        (props.presentation && !props.forceCards) ||
+        selectable ||
+        (props.forceCards && ownedSelection)
           ? h('div', { class: 'collection-toolbar' }, [
-              selectable && mode.value === 'cards'
+              selectable && cardView
                 ? checkbox(
                     checked.length === visible.length && !!visible.length,
                     t('common.collection.selectAll'),
@@ -210,20 +214,20 @@ export default defineComponent({
                     !!checked.length && checked.length < visible.length,
                   )
                 : null,
-              ownedSelection && mode.value === 'cards'
+              ownedSelection && cardView
                 ? h(
                     'span',
                     { class: 'collection-owned-selection' },
                     selectionHeader?.children as VNode[],
                   )
                 : null,
-              props.presentation
+              props.presentation && !props.forceCards
                 ? h(CollectionViewToggle, {
                     modelValue: mode.value,
                     'onUpdate:modelValue': changeMode,
                   })
                 : null,
-              props.presentation && mode.value === 'cards'
+              props.presentation && !props.forceCards && cardView
                 ? h(
                     'div',
                     {
@@ -247,7 +251,7 @@ export default defineComponent({
             ])
           : null
       const labels = headers.map((header) => nodeText(header.children))
-      const showCards = props.presentation && mode.value === 'cards' && !props.loading
+      const showCards = props.presentation && cardView && !props.loading
       const tableRows = rows.map((row) => {
         const cells = elements(row.children, 'td')
         const detail = cells.some((cell) => Number(cell.props?.colspan) > 1)

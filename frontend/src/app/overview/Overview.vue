@@ -6,6 +6,9 @@ import '../../style/masonry.css'
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave } from 'vue-router'
+import { usePhoneLayout } from '../../shared/ui/usePhoneLayout'
+import { useServiceStore } from '../../features/service/store'
+import MobileProxySummary from '../../features/proxies/MobileProxySummary.vue'
 import OverviewLayoutEditor from './OverviewLayoutEditor.vue'
 import Button from '../../shared/ui/Button.vue'
 import Skeleton from '../../shared/ui/Skeleton.vue'
@@ -44,6 +47,8 @@ const WIDE_CARD = 'route-topology'
 const defaults = cards.map((card) => card.id)
 provideConnections()
 const { t } = useI18n()
+const phone = usePhoneLayout()
+const service = useServiceStore()
 const reorder = useOverviewLayout(defaults)
 const { order, hidden, enabled, saving, loading, error, message, dirty, authEnabled, reset, load } =
   reorder
@@ -196,6 +201,7 @@ onMounted(load)
       move-class="transition-transform duration-[var(--motion-panel)] ease-[var(--motion-continuous)] motion-reduce:transition-none"
       tag="div"
       class="overview-grid isolate [--overview-card-max:26rem] masonry-layout"
+      :class="{ 'mobile-overview-default': order.join() === defaults.join() }"
       :aria-busy="loading || saving"
     >
       <div
@@ -214,6 +220,12 @@ onMounted(load)
           />
         </div>
       </div>
+      <MobileProxySummary
+        v-if="phone && !loading"
+        key="proxy-summary"
+        class="mobile-proxy-summary"
+        :running="service.status?.status === 'running'"
+      />
     </TransitionGroup>
   </div>
 </template>

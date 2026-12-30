@@ -9,7 +9,10 @@ import ConnectionTableSettings from './internal/ConnectionTableSettings.vue'
 import ConnectionPresentation from './internal/ConnectionPresentation.vue'
 import ConnectionsFlow from './ConnectionsFlow.vue'
 import { useConnectionsPage } from './useConnectionsPage'
-import { provide, ref } from 'vue'
+import { computed, provide, ref, watch } from 'vue'
+import { usePhoneLayout } from '../../shared/ui/usePhoneLayout'
+import { useRoute } from 'vue-router'
+import { useWorkspaceActive } from '../../shared/ui/workspaceContext'
 import { traceKey } from './context'
 import ConnectionTrace from './internal/ConnectionTrace.vue'
 
@@ -60,10 +63,26 @@ const {
   tips,
   tipTone,
 } = useConnectionsPage()
+const phone = usePhoneLayout()
+const route = useRoute()
+const visible = useWorkspaceActive()
+watch(
+  [() => route.query.group, visible],
+  ([group, active]) => {
+    if (!phone.value || !active || route.path !== '/dashboard/connections' || group !== 'device')
+      return
+    mode.value = 'groups'
+    tab.value = 'active'
+    query.value = ''
+    source.value = ''
+  },
+  { immediate: true },
+)
+const displayLayout = computed(() => (phone.value ? 'cards' : layout.value))
 </script>
 
 <template>
-  <div class="page-shell space-y-3">
+  <div class="mobile-connections page-shell space-y-3">
     <div class="flex flex-wrap items-center gap-2">
       <div
         class="inline-flex gap-0.5 rounded-control bg-gray-100 p-0.5 dark:bg-gray-700/60"
@@ -207,7 +226,8 @@ const {
         </button>
       </div>
       <ConnectionPresentation
-        v-model:layout="layout"
+        v-if="!phone"
+        v-model:layout="displayLayout"
         v-model:dense="dense"
       />
       <label class="ml-auto flex items-center gap-2 text-xs">

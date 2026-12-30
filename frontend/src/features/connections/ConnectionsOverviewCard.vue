@@ -22,6 +22,7 @@
  * width. Text is NOT in the SVG for that reason — stretched glyphs — and sits
  * in HTML over the plot instead.
  */
+import { usePhoneLayout } from '../../shared/ui/usePhoneLayout'
 import Tooltip from '../../shared/ui/Tooltip.vue'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -41,6 +42,7 @@ import {
 } from '../../shared/trafficChart'
 
 const { t } = useI18n()
+const phone = usePhoneLayout()
 const { running } = useConnectionContext()
 
 const { totals, history, error } = useConnectionStats(running, () =>
@@ -163,14 +165,18 @@ const summary = computed(() => {
 
 <template>
   <div
-    class="[--series-down:#1575ff] [--series-up:#eb6834] [--series-count:#14996a] dark:[--series-down:#3987e5] dark:[--series-up:#d95926] dark:[--series-count:#199e70] bg-white dark:bg-slate-800 p-4 rounded-surface shadow-surface"
+    class="traffic-overview-card [--series-down:#1575ff] [--series-up:#eb6834] [--series-count:#14996a] dark:[--series-down:#3987e5] dark:[--series-up:#d95926] dark:[--series-count:#199e70] bg-white dark:bg-slate-800 p-4 rounded-surface shadow-surface"
   >
     <div class="mb-2 flex items-baseline justify-between gap-3">
       <h3 class="text-lg font-semibold text-gray-700 dark:text-gray-300">
         {{ $t('overview.connections.title') }}
       </h3>
       <RouterLink
-        to="/dashboard/connections"
+        :to="
+          phone
+            ? { path: '/dashboard/connections', query: { group: 'device' } }
+            : '/dashboard/connections'
+        "
         class="text-xs font-medium text-primary-600 hover:underline dark:text-primary-400"
       >
         {{ $t('overview.connections.open') }}

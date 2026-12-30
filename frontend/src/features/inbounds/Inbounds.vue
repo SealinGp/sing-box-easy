@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePhoneLayout } from '../../shared/ui/usePhoneLayout'
 import { useEditorSaved } from '../../shared/ui/editor/editorContext'
 import SplitEditor from '../../shared/ui/editor/SplitEditor.vue'
 import { taggedRecords } from '../../shared/ui/editor/records'
@@ -240,6 +241,7 @@ watch(showDeleteConfirm, (newValue) => {
 
 onMounted(fetchInbounds)
 const editorItems = computed(() => taggedRecords(inbounds.value, openEditModal))
+const phone = usePhoneLayout()
 </script>
 
 <template>
@@ -263,8 +265,10 @@ const editorItems = computed(() => taggedRecords(inbounds.value, openEditModal))
       </Button>
     </div>
 
-    <div class="table-surface">
+    <div class="mobile-config-records table-surface">
       <Table
+        :force-cards="phone"
+        :scroll="!phone"
         :loading="loading && inbounds.length === 0"
         :empty="inbounds.length === 0"
       >
@@ -293,7 +297,9 @@ const editorItems = computed(() => taggedRecords(inbounds.value, openEditModal))
           v-for="inbound in inbounds"
           :key="inbound.tag"
         >
-          <td class="font-medium text-gray-900 dark:text-gray-100">{{ inbound.tag }}</td>
+          <td class="record-title font-medium text-gray-900 dark:text-gray-100">
+            {{ inbound.tag }}
+          </td>
           <td>
             <Badge :variant="getInboundBadgeVariant(inbound.type)">
               {{ getInboundTypeLabel(inbound.type) }}

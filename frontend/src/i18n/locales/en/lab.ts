@@ -1,5 +1,6 @@
 // Design lab UI; configuration identifiers remain untranslated.
 export default {
+  mobile: 'Mobile preview',
   opensInANewTab: '(opens in a new tab)',
   '01Composition': '01 / Composition',
   '02Controls': '02 / Controls',

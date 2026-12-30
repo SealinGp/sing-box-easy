@@ -74,6 +74,11 @@ const routes: RouteRecordRaw[] = [
     component: () => import('../../lab/RouteFlowPreview.vue'),
   },
   {
+    path: '/lab/mobile/:page(overview|proxies|connections|logs|more|inbounds|outbounds|subscriptions)?',
+    name: 'MobileLab',
+    component: () => import('../../lab/mobile/MobilePreview.vue'),
+  },
+  {
     path: '/lab/login',
     name: 'LoginLab',
     component: Login,
@@ -351,7 +356,12 @@ router.beforeEach(async (to, _, next) => {
     return
   }
   // Isolated visual previews do not mount the dashboard or access its APIs.
-  if (to.name === 'RouteFlowLab' || to.name === 'LoginLab' || to.name === 'PalettePreview') {
+  if (
+    to.name === 'MobileLab' ||
+    to.name === 'RouteFlowLab' ||
+    to.name === 'LoginLab' ||
+    to.name === 'PalettePreview'
+  ) {
     next()
     return
   }

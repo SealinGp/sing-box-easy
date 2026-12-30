@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePhoneLayout } from '../../../shared/ui/usePhoneLayout'
 import TooltipTarget from '../../../shared/ui/TooltipTarget.vue'
 import SubscriptionNameLink from './SubscriptionNameLink.vue'
 import CardActions from '../../../shared/ui/CardActions.vue'
@@ -34,10 +35,13 @@ const columns = computed(() => [
   { key: 'updated', label: t('subscriptions.table.lastUpdate'), class: 'w-44' },
   { key: 'actions', minWidth: 144, label: t('subscriptions.table.actions'), class: 'w-36' },
 ])
+const phone = usePhoneLayout()
 </script>
 <template>
   <div>
     <Table
+      :force-cards="phone"
+      :scroll="!phone"
       class="subscription-list [&_td]:align-middle [&_td]:overflow-hidden table-surface"
       table-class="table-fixed"
       :columns="columns"

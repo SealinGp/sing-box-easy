@@ -6,6 +6,9 @@ import { provide, watch, computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { GlobeAltIcon, MapIcon, BeakerIcon, UserCircleIcon } from '@heroicons/vue/24/outline'
 import Sidebar from './Sidebar.vue'
+import MobileNavigation from './MobileNavigation.vue'
+import { usePhoneLayout } from '../../shared/ui/usePhoneLayout'
+import '../../style/mobile-dashboard.css'
 import Topbar from './Topbar.vue'
 import NavigationSearch from './NavigationSearch.vue'
 import Workspace from './Workspace.vue'
@@ -79,6 +82,7 @@ const searchGroups = computed(() => {
     },
   ]
 })
+const phone = usePhoneLayout()
 const searchOpen = ref(false)
 const media = window.matchMedia('(max-width: 1023px)')
 const narrow = ref(media.matches)
@@ -125,7 +129,7 @@ onBeforeUnmount(() => {
 <template>
   <div
     class="liquid-app dashboard-shell"
-    :class="{ 'horizontal-shell': useTopbar }"
+    :class="{ 'horizontal-shell': useTopbar, 'mobile-dashboard': phone }"
   >
     <a
       href="#dashboard-content"
@@ -133,8 +137,13 @@ onBeforeUnmount(() => {
     >
       {{ $t('nav.skipContent') }}
     </a>
+    <MobileNavigation
+      v-if="phone"
+      :menu-items="menuItems"
+      @search="searchOpen = !searchOpen"
+    />
     <Topbar
-      v-if="useTopbar"
+      v-else-if="useTopbar"
       :menu-items="menuItems"
       @search="searchOpen = !searchOpen"
     />

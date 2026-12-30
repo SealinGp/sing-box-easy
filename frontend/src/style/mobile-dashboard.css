@@ -1,0 +1,141 @@
+@reference "../style.css";
+
+.mobile-dashboard {
+  --space-gutter: 1rem;
+  font-family:
+    'PingFang SC',
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+}
+
+.mobile-dashboard :is(input:not([type='checkbox'], [type='radio']), textarea, select) {
+  font-size: 16px;
+}
+
+.mobile-dashboard .overview-grid {
+  @apply flex flex-col gap-3;
+}
+
+.mobile-dashboard .overview-tile {
+  @apply mb-0;
+}
+
+.mobile-dashboard .mobile-overview-default .overview-tile:has([data-tile='connections']) {
+  @apply -order-4;
+}
+
+.mobile-dashboard .mobile-overview-default .overview-tile:has([data-tile='service-status']) {
+  @apply -order-2;
+}
+
+.mobile-dashboard .mobile-overview-default .overview-tile:has([data-tile='route-topology']) {
+  @apply order-last;
+}
+
+.mobile-dashboard .mobile-logs {
+  @apply h-full;
+}
+
+.mobile-dashboard .log-action {
+  @apply size-11;
+}
+
+.liquid-app.mobile-dashboard div.mobile-log-feed {
+  @apply bg-primary-900 text-white [&>div]:text-white/80;
+}
+
+.mobile-dashboard .mobile-log-feed [data-log-row] {
+  @apply grid-cols-[auto_1fr] gap-x-2 gap-y-1 border-white/15 px-4 py-2.5;
+}
+
+.mobile-dashboard .mobile-log-feed [data-log-row] > :nth-child(2) {
+  @apply block text-white/70;
+}
+
+.mobile-dashboard .mobile-log-feed [data-log-row] > :nth-child(3) {
+  @apply col-span-full text-white;
+}
+
+.mobile-dashboard .workspace-tabs {
+  display: none;
+}
+
+.mobile-dashboard .collection-cards {
+  @apply p-0;
+}
+
+.mobile-dashboard .collection-card {
+  @apply gap-2 px-4 py-3;
+}
+
+.mobile-dashboard .subscription-card {
+  @apply gap-3 p-4;
+}
+
+.mobile-dashboard :is(.mobile-connections, .collection-toolbar, .card-actions) button {
+  min-height: 44px;
+}
+
+.mobile-dashboard :is(.collection-card, .subscription-card) .icon-action {
+  @apply size-11;
+}
+
+.mobile-dashboard .mobile-proxy-summary {
+  @apply order-last;
+}
+
+.mobile-dashboard .mobile-overview-default .mobile-proxy-summary {
+  @apply -order-3;
+}
+
+.mobile-dashboard .mobile-proxy-members {
+  @apply grid-cols-1;
+}
+
+.mobile-dashboard .traffic-overview-card {
+  @apply bg-gradient-to-br from-primary-800 to-primary-950;
+  --color-text-primary: #f5efe3;
+  --color-text-secondary: #e5dfd3;
+  --color-text-tertiary: #cec8bd;
+  --color-border: #566879;
+  --series-down: #79dfce;
+  --series-up: #9cbbf4;
+  --series-count: #8bdec8;
+}
+
+.mobile-dashboard .traffic-overview-card :is(h3, a, svg text) {
+  @apply text-text-primary;
+}
+
+.mobile-dashboard .mobile-config-records .collection-card {
+  @apply grid grid-cols-2 gap-x-3 gap-y-2;
+}
+
+.mobile-dashboard .mobile-config-records .collection-card > .col-select {
+  @apply col-span-full;
+}
+
+.mobile-dashboard .mobile-config-records .record-position {
+  @apply hidden;
+}
+
+.mobile-dashboard .mobile-config-records .record-title {
+  @apply col-span-full pr-9 text-lg;
+}
+
+.mobile-dashboard .mobile-config-records .record-title .collection-field-label {
+  @apply hidden;
+}
+
+.mobile-dashboard .mobile-config-records .record-source {
+  @apply col-span-full;
+}
+
+.mobile-dashboard .mobile-config-records .record-source:has(.collection-field-content:empty) {
+  @apply hidden;
+}
+
+.mobile-dashboard .dashboard-content :is(.panel-form-body, .page-shell) .ui-control {
+  min-height: 44px;
+}

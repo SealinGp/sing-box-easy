@@ -39,8 +39,14 @@ function showDNSGroups() {
     </div>
     <nav
       :aria-label="t('lab.functionalitySections')"
-      class="flex gap-4 text-sm"
+      class="flex flex-wrap gap-4 text-sm"
     >
+      <RouterLink
+        to="/lab/mobile"
+        class="text-primary hover:underline"
+      >
+        {{ $t('lab.mobile') }}
+      </RouterLink>
       <RouterLink
         to="/lab/route-flow"
         class="text-primary hover:underline"
