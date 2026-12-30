@@ -125,6 +125,10 @@ func RegisterRoutes(h *server.Hertz, handler *Handler) {
 	auth.PUT("/inbounds/:tag", handler.UpdateInbound)
 	auth.DELETE("/inbounds/:tag", handler.DeleteInbound)
 
+	// Key material for inbound TLS. Nothing is stored: the form decides.
+	auth.POST("/generate/reality-keypair", handler.GenerateRealityKeyPair)
+	auth.POST("/generate/tls-certificate", handler.GenerateTLSCertificate)
+
 	// Route Management APIs
 	auth.GET("/route/rules", handler.GetRouteRules)
 	auth.POST("/route/rules", handler.AddRouteRule)

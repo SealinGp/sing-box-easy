@@ -151,6 +151,7 @@ export default {
     ruleSetLabel: '{tag}（{type} - {format}）',
     ruleSetMissing: '{tag} —— 未配置',
     ruleSetEmpty: '尚未配置规则集，请先在「规则集」中添加。',
+    inboundEmpty: '尚未配置入站，请先在「入站」中添加。',
     outboundEmpty: '暂无可用出站。',
     lanPicker: {
       pickMac: '从局域网设备中选择',
@@ -228,7 +229,7 @@ export default {
       timeout: '如 300ms',
       dnsServer: 'DNS 服务器标签',
       strategy: '选择 DNS 策略',
-      inbound: '添加入站标签',
+      inbound: '选择入站',
       protocol: '选择协议',
       network: '选择网络类型',
       domain: '添加域名（如 google.com、youtube.com）',

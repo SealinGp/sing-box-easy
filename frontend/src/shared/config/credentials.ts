@@ -53,6 +53,11 @@ export function generateSecret(length = DEFAULT_SECRET_LENGTH): string {
   return out
 }
 
+/** Reality short ID: 8 bytes in hex, as `sing-box generate rand --hex 8` prints. */
+export function generateShortId(): string {
+  return Array.from(randomBytes(8), (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
 /**
  * Shadowsocks passwords are method-dependent, and getting it wrong is a startup
  * failure rather than a weak key:

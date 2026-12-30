@@ -24,8 +24,12 @@ export class ApiService {
 
     function failure(body: BasicResponse, fallback: string) {
       if (body.code === Code.Unauthorized) policy().onUnauthorized()
-      if (body.code === Code.ConfigError) policy().onConfigProblem(body.data, body.msg || '')
-      return new ApiError(body.code, body.msg || fallback, body.data)
+      const summary =
+        body.code === Code.ConfigError
+          ? policy().onConfigProblem(body.data, body.msg || '')
+          : undefined
+      const message = typeof summary === 'string' && summary ? summary : body.msg
+      return new ApiError(body.code, message || fallback, body.data)
     }
 
     this.client.interceptors.response.use(

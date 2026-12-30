@@ -209,7 +209,7 @@ function fieldLayout(field: ResolvedField) {
   )
     return 'field-compact'
   if (
-    ['chips', 'users', 'hosts', 'outbound-list', 'json'].includes(field.control) ||
+    ['chips', 'users', 'hosts', 'outbound-list', 'inbound-tls', 'json'].includes(field.control) ||
     /(?:url|path|certificate|private_key|password)$/.test(field.key)
   )
     return 'field-wide'
@@ -270,6 +270,7 @@ function fieldLayout(field: ResolvedField) {
               :record="model"
               :user-fields="props.userFields"
               @change="(v: unknown) => setField(field.key, v)"
+              @patch="(fields) => (model = { ...model, ...fields })"
             />
           </LabeledField>
         </div>

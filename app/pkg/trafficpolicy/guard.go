@@ -76,7 +76,8 @@ func guardMetadata(state State, before, after []byte) error {
 		for _, tag := range a.Keys(kind) {
 			k := dependency.Key{Kind: kind, Tag: tag}
 			if refs := owners[k]; !b.Has(k) && len(refs) > 0 {
-				return fmt.Errorf("dependency review required: %s uses %q; edit it in Traffic policies first", refs[0], tag)
+				return dependency.Managed(dependency.OwnerTrafficPolicies, refs[0], k,
+					fmt.Sprintf("%s uses %q; edit it in Traffic policies first", refs[0], tag))
 			}
 		}
 	}

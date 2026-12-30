@@ -160,6 +160,7 @@ export default {
     ruleSetLabel: '{tag} ({type} - {format})',
     ruleSetMissing: '{tag} — not configured',
     ruleSetEmpty: 'No rule sets configured yet. Add one under Rule Sets first.',
+    inboundEmpty: 'No inbounds configured yet. Add one under Inbounds first.',
     outboundEmpty: 'No outbounds available.',
     lanPicker: {
       pickMac: 'Pick devices on the LAN',
@@ -243,7 +244,7 @@ export default {
       timeout: 'e.g., 300ms',
       dnsServer: 'DNS server tag',
       strategy: 'Select DNS strategy',
-      inbound: 'Add inbound tags',
+      inbound: 'Choose inbounds',
       protocol: 'Select protocols',
       network: 'Select network types',
       domain: 'Add domains (e.g., google.com, youtube.com)',

@@ -6,6 +6,7 @@ import {
   type InboundTypeName,
 } from '../../../schemas/inboundFields'
 import { generateShadowsocksPassword } from '../../../shared/config/credentials'
+import { inboundTLSIssue } from '../../../shared/config/inboundTLS'
 
 /**
  * Save-time validation for an inbound.
@@ -79,6 +80,11 @@ export const validateInboundRequiredFields = (
       })
       if (incomplete) return { key: 'inbounds.validation.userIdentityRequired' }
     }
+  }
+
+  if ('tls' in inventory) {
+    const issue = inboundTLSIssue(type, inbound.tls)
+    if (issue) return { key: issue }
   }
 
   return null

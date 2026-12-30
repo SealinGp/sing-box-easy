@@ -2,7 +2,8 @@ export interface TransportPolicy {
   getToken(): string | null
   onMutation?(url: string): void
   onUnauthorized(): void
-  onConfigProblem(data: unknown, message: string): void
+  /** May return a localized summary that replaces the raw message. */
+  onConfigProblem(data: unknown, message: string): unknown
 }
 
 let installed: TransportPolicy | undefined

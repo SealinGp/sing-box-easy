@@ -23,7 +23,9 @@ export class InboundService {
   }
 
   async getInboundByTag(tag: string): Promise<BasicResponse<Inbound>> {
-    const response = await this.api.get<BasicResponse<Inbound>>(`/inbounds/${tag}`)
+    const response = await this.api.get<BasicResponse<Inbound>>(
+      `/inbounds/${encodeURIComponent(tag)}`,
+    )
     return response.data
   }
 
@@ -32,7 +34,7 @@ export class InboundService {
     inbound: Inbound,
   ): Promise<BasicResponse<{ message: string; tag: string }>> {
     const response = await this.api.put<BasicResponse<{ message: string; tag: string }>>(
-      `/inbounds/${tag}`,
+      `/inbounds/${encodeURIComponent(tag)}`,
       inbound,
     )
     return response.data
@@ -40,7 +42,7 @@ export class InboundService {
 
   async deleteInbound(tag: string): Promise<BasicResponse<{ message: string; tag: string }>> {
     const response = await this.api.delete<BasicResponse<{ message: string; tag: string }>>(
-      `/inbounds/${tag}`,
+      `/inbounds/${encodeURIComponent(tag)}`,
     )
     return response.data
   }

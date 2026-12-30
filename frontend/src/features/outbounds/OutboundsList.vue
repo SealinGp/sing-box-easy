@@ -13,6 +13,7 @@ import Input from '../../shared/ui/Input.vue'
 import Badge from '../../shared/ui/Badge.vue'
 import Alert from '../../shared/ui/Alert.vue'
 import Table from '../../shared/ui/Table.vue'
+import TagField from '../../shared/config/forms/TagField.vue'
 import SchemaFieldsEditor from '../../shared/config/forms/SchemaFieldsEditor.vue'
 import { Select, ContextPanel } from '../../shared/ui/volt'
 import { PlusIcon, ArrowDownTrayIcon } from '@heroicons/vue/24/outline'
@@ -29,6 +30,8 @@ const {
   currentOutbound,
   currentType,
   managedWarning,
+  takenTags,
+  tagLocked,
   currentTypeWarning,
   showDeleteConfirm,
   deletingOutbound,
@@ -295,8 +298,15 @@ function resetEditor() {
           </RouterLink>
         </Alert>
 
+        <TagField
+          v-if="isEditMode"
+          v-model="currentOutbound.tag as string"
+          :original="editingTag"
+          :taken="takenTags"
+          :locked="tagLocked"
+        />
         <div
-          v-if="!isEditMode"
+          v-else
           class="grid gap-3 @lg/editor:grid-cols-2"
         >
           <div>
@@ -306,7 +316,6 @@ function resetEditor() {
             <Input
               v-model="currentOutbound.tag as string"
               :placeholder="$t('outbounds.form.tagPlaceholder')"
-              :disabled="isEditMode"
             />
           </div>
 
@@ -324,7 +333,6 @@ function resetEditor() {
               :filterPlaceholder="$t('common.search')"
               :emptyFilterMessage="$t('common.noMatch')"
               :placeholder="$t('outbounds.form.typePlaceholder')"
-              :disabled="isEditMode"
               @update:modelValue="changeType"
             />
             <p
@@ -336,7 +344,7 @@ function resetEditor() {
           </div>
         </div>
         <p
-          v-else-if="currentTypeWarning"
+          v-if="isEditMode && currentTypeWarning"
           role="alert"
           class="text-sm text-warning"
         >

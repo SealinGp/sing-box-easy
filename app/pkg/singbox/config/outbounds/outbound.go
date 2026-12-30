@@ -113,7 +113,7 @@ func (h *Service) AddOutbound(ctx context.Context, body []byte) (any, error) {
 	})
 
 	if err != nil {
-		return nil, fault.New(fault.Internal, err.Error())
+		return nil, mutationError(err)
 	}
 
 	return map[string]any{
@@ -182,36 +182,22 @@ func (h *Service) UpdateOutbound(ctx context.Context, body []byte, pathTag strin
 		return nil, fault.New(fault.Input, "invalid outbound configuration: "+err.Error())
 	}
 
-	// Ensure the tag matches
-	outbound.Tag = tag
-
-	err = h.configManager.UpdateOutboundsConfig(ctx, func(cfg *config.SingBoxConfig) error {
-		if err := h.editable(map[string]struct{}{tag: {}}); err != nil {
-			return err
-		}
-		found := false
-		for i, existing := range cfg.Outbounds {
-			if existing.Tag == tag {
-				cfg.Outbounds[i] = outbound
-				found = true
-				break
-			}
-		}
-
-		if !found {
-			return fmt.Errorf("outbound not found")
-		}
-
-		return nil
-	})
-
+	// A different tag in the body renames the outbound and every reference.
+	if outbound.Tag == "" {
+		outbound.Tag = tag
+	}
+	if outbound.Tag != tag {
+		err = h.renameOutbound(ctx, tag, outbound)
+	} else {
+		err = h.configManager.UpdateOutboundsConfig(ctx, h.replaceOutbound(tag, outbound))
+	}
 	if err != nil {
-		return nil, fault.New(fault.Internal, err.Error())
+		return nil, mutationError(err)
 	}
 
 	return map[string]any{
 		"message": "outbound updated successfully",
-		"tag":     tag,
+		"tag":     outbound.Tag,
 	}, nil
 }
 
@@ -260,7 +246,7 @@ func (h *Service) DeleteOutbound(ctx context.Context, pathTag string) (any, erro
 	})
 
 	if err != nil {
-		return nil, fault.New(fault.Internal, err.Error())
+		return nil, mutationError(err)
 	}
 
 	return map[string]any{
@@ -332,7 +318,7 @@ func (h *Service) DeleteOutboundsBatch(ctx context.Context, body []byte) (any, e
 	})
 
 	if err != nil {
-		return nil, fault.New(fault.Internal, err.Error())
+		return nil, mutationError(err)
 	}
 
 	return map[string]any{
@@ -415,7 +401,7 @@ func (h *Service) UpdateOutboundMembers(ctx context.Context, body []byte, pathTa
 	})
 
 	if err != nil {
-		return nil, fault.New(fault.Internal, err.Error())
+		return nil, mutationError(err)
 	}
 
 	return map[string]any{

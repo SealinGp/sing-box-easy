@@ -1,7 +1,12 @@
 import { describe, expect, test } from 'bun:test'
+import { createI18n } from 'vue-i18n'
+import en from '../../i18n/locales/en/configProblem'
+import zh from '../../i18n/locales/zh/configProblem'
 import {
+  PROBLEM_FIELDS,
   destinationFor,
   groupProblems,
+  messageKey,
   parseConfigProblems,
   type ConfigProblem,
 } from './configProblems'
@@ -19,7 +24,9 @@ const body = {
 
 describe('parseConfigProblems', () => {
   test('reads the backend body', () => {
-    expect(parseConfigProblems(body)).toEqual(body.problems as ConfigProblem[])
+    expect(parseConfigProblems(body)).toEqual(
+      body.problems.map((problem) => ({ ...problem, target: 'outbound' })) as ConfigProblem[],
+    )
   })
 
   test('any other error body is not a config problem', () => {
@@ -55,6 +62,47 @@ describe('parseConfigProblems', () => {
   })
 })
 
+describe('dependency reviews', () => {
+  const review = (...problems: unknown[]) =>
+    parseConfigProblems({ reason: 'dependency_review', problems })
+
+  test('a referenced inbound leads to the rule that uses it', () => {
+    expect(
+      review({
+        kind: 'missing',
+        where: 'route.rules[1].inbound[0]',
+        target: { kind: 'inbound', tag: 'lan' },
+        message: 'x',
+      }),
+    ).toEqual([
+      {
+        kind: 'missing',
+        field: 'route.rules',
+        where: 'route.rules[1].inbound[0]',
+        tag: 'lan',
+        target: 'inbound',
+        owner: undefined,
+      },
+    ])
+  })
+
+  test('each path leads to a page that can change it', () => {
+    const field = (where: string, kind = 'missing') => review({ kind, where, target: {} })[0]?.field
+    expect(field('dns.rules[0].server')).toBe('dns.rules')
+    expect(field('dns.final')).toBe('dns.settings')
+    expect(field('route.default_domain_resolver.server')).toBe('dns.settings')
+    expect(field('outbounds[2].detour')).toBe('outbounds')
+    expect(field('node_rules', 'managed')).toBe('node_rules')
+    expect(field('ntp.detour')).toBe('config')
+    // The inbound form does not show a field it does not know.
+    expect(field('inbounds[0]', 'unrecognized')).toBe('config')
+  })
+
+  test('unknown kinds are dropped', () => {
+    expect(review({ kind: 'future', where: 'inbounds[0]', target: {} })).toEqual([])
+  })
+})
+
 describe('destinations', () => {
   test('every field leads to the page that edits it', () => {
     expect(destinationFor('route.final')).toBe('/dashboard/route/final-policy')
@@ -78,4 +126,23 @@ describe('groupProblems', () => {
   test('no problems, no groups', () => {
     expect(groupProblems([])).toEqual([])
   })
+})
+
+describe('messageKey', () => {
+  for (const [locale, configProblem] of Object.entries({ en, zh })) {
+    test(`every field has a ${locale} title and button text`, () => {
+      const { t } = createI18n({
+        legacy: false,
+        locale,
+        messages: { [locale]: { configProblem } },
+        missingWarn: false,
+      }).global
+      for (const field of PROBLEM_FIELDS) {
+        for (const group of ['fields', 'fix']) {
+          const key = `configProblem.${group}.${messageKey(field)}`
+          expect(t(key)).not.toBe(key)
+        }
+      }
+    })
+  }
 })

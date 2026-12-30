@@ -40,4 +40,16 @@ export default {
   name: 'Name',
   priority: 'Priority',
   include: 'Select filters',
+  tagEdit: {
+    label: 'Tag',
+    renameHint: 'Saving also updates the rules and groups that use this tag.',
+    required: 'Tag is required',
+    spaces: 'A tag cannot start or end with a space',
+    reserved: '" {\'|\'} " is reserved for subscription nodes',
+    slash: 'A tag cannot contain "/"',
+    taken: 'This tag is already used',
+    managed: 'Node rules manage this tag. Change it there.',
+    subscription:
+      'A subscription manages this node and would restore its tag on refresh, so it cannot be changed here.',
+  },
 }

@@ -15,6 +15,7 @@ import {
 } from '../../../schemas/outboundFields'
 import { isDeprecatedIn, isRetired } from '../../../schemas/optionSchema'
 import { useSingBoxVersion } from '../../../shared/system/useSingBoxVersion'
+import { isSubscriptionTag, tagIssue } from '../../../shared/config/tagEdit'
 import { storeToRefs } from 'pinia'
 
 export function useOutboundsPage() {
@@ -82,6 +83,18 @@ export function useOutboundsPage() {
   const managedWarning = computed(() => {
     if (!isEditMode.value) return ''
     return managedTags.value.includes(editingTag.value) ? t('outbounds.form.managedByRules') : ''
+  })
+
+  /** Endpoints share the namespace: both are dialed by tag. */
+  const takenTags = computed(() => [
+    ...outbounds.value.map((outbound) => outbound.tag),
+    ...outboundsStore.endpoints.map((endpoint) => endpoint.tag),
+  ])
+
+  /** Why the tag is owned elsewhere. Its owner would restore the old one. */
+  const tagLocked = computed(() => {
+    if (managedWarning.value) return t('editor.tagEdit.managed')
+    return isSubscriptionTag(editingTag.value) ? t('editor.tagEdit.subscription') : ''
   })
 
   const currentTypeWarning = computed(() => {
@@ -278,7 +291,11 @@ export function useOutboundsPage() {
   const handleSave = async () => {
     if (localLoading.value) return
     saveError.value = ''
-    const error = validateOutbound(currentOutbound.value)
+    const error =
+      validateOutbound(currentOutbound.value) ||
+      (isEditMode.value
+        ? tagIssue(currentOutbound.value.tag, editingTag.value, takenTags.value)
+        : '')
     if (error) {
       saveError.value = t(error)
       toast.add({
@@ -385,6 +402,8 @@ export function useOutboundsPage() {
     currentOutbound,
     currentType,
     managedWarning,
+    takenTags,
+    tagLocked,
     currentTypeWarning,
     showDeleteConfirm,
     deletingOutbound,

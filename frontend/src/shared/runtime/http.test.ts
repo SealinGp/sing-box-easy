@@ -39,3 +39,24 @@ test('HTTP and business errors preserve identity, authorization and config notif
     await server.stop(true)
   }
 })
+
+test('a config problem can replace the raw message with a localized summary', async () => {
+  const server = Bun.serve({
+    port: 0,
+    fetch: () => Response.json({ code: Code.ConfigError, msg: 'raw', data: {} }),
+  })
+  try {
+    const request = (summary?: string) =>
+      new ApiService(() => ({
+        getToken: () => null,
+        onUnauthorized: () => {},
+        onConfigProblem: () => summary,
+      }))
+        .get(new URL('/', server.url).href)
+        .catch((error) => error.message)
+    expect(await request('explained')).toBe('explained')
+    expect(await request()).toBe('raw')
+  } finally {
+    await server.stop(true)
+  }
+})

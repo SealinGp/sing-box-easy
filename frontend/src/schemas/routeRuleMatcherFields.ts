@@ -116,7 +116,7 @@ const BY_TYPE: {
     },
 
     // ── Context: where the traffic came from ────────────────────────────────
-    inbound: { tier: 'advanced', order: 10, group: 'context', control: 'chips' },
+    inbound: { tier: 'advanced', order: 10, group: 'context', control: 'inbound-list' },
     protocol: { tier: 'advanced', order: 20, group: 'context', control: 'chips' },
     network: {
       tier: 'advanced',

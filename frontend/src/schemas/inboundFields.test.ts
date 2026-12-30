@@ -164,7 +164,8 @@ describe('resolveInboundFields', () => {
     expect(find('set_system_proxy')?.control).toBe('switch')
     expect(find('listen_port')?.control).toBe('number')
     expect(find('users')?.control).toBe('users')
-    expect(find('tls')?.control).toBe('json')
+    expect(find('tls')?.control).toBe('inbound-tls')
+    expect(resolveInboundFields('vless').find((f) => f.key === 'transport')?.control).toBe('json')
   })
 
   test('tun carries no listen fields at all', () => {

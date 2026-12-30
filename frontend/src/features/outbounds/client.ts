@@ -63,7 +63,9 @@ export class OutboundService {
   }
 
   async getOutboundByTag(tag: string): Promise<BasicResponse<Outbound>> {
-    const response = await this.api.get<BasicResponse<Outbound>>(`/outbounds/${tag}`)
+    const response = await this.api.get<BasicResponse<Outbound>>(
+      `/outbounds/${encodeURIComponent(tag)}`,
+    )
     return response.data
   }
 
@@ -72,7 +74,7 @@ export class OutboundService {
     outbound: Outbound,
   ): Promise<BasicResponse<{ message: string; tag: string }>> {
     const response = await this.api.put<BasicResponse<{ message: string; tag: string }>>(
-      `/outbounds/${tag}`,
+      `/outbounds/${encodeURIComponent(tag)}`,
       outbound,
     )
     return response.data
@@ -80,7 +82,7 @@ export class OutboundService {
 
   async deleteOutbound(tag: string): Promise<BasicResponse<{ message: string; tag: string }>> {
     const response = await this.api.delete<BasicResponse<{ message: string; tag: string }>>(
-      `/outbounds/${tag}`,
+      `/outbounds/${encodeURIComponent(tag)}`,
     )
     return response.data
   }
@@ -105,7 +107,7 @@ export class OutboundService {
     members: string[],
   ): Promise<BasicResponse<{ message: string; tag: string }>> {
     const response = await this.api.put<BasicResponse<{ message: string; tag: string }>>(
-      `/outbounds/${tag}/members`,
+      `/outbounds/${encodeURIComponent(tag)}/members`,
       { members },
     )
     return response.data

@@ -113,6 +113,16 @@ func (m *Manager) UpdateConfigSections(
 	ctx context.Context,
 	updateFn func(map[string]json.RawMessage) error,
 ) error {
+	return m.updateSections(ctx, updateFn, nil)
+}
+
+// updateSections optionally rewrites the assembled candidate before the guards
+// and the installed core check it.
+func (m *Manager) updateSections(
+	ctx context.Context,
+	updateFn func(map[string]json.RawMessage) error,
+	rewrite func([]byte) ([]byte, error),
+) error {
 	m.mutationMu.Lock()
 	defer m.mutationMu.Unlock()
 
@@ -143,6 +153,11 @@ func (m *Manager) UpdateConfigSections(
 	updated, err := json.MarshalIndent(sections, "", "  ")
 	if err != nil {
 		return fmt.Errorf("failed to marshal config document: %w", err)
+	}
+	if rewrite != nil {
+		if updated, err = rewrite(updated); err != nil {
+			return err
+		}
 	}
 	return m.saveStructured(ctx, raw, updated)
 }

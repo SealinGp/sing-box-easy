@@ -5,13 +5,15 @@ import (
 	"errors"
 	"github.com/SealinGp/sing-box-easy/app/pkg/fault"
 	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config"
+	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config/dependency"
 	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config/outbounds/rules"
 	"github.com/cloudwego/hertz/pkg/app"
 )
 
 func respondOperationError(ctx context.Context, c *app.RequestContext, err error) {
 	var validation *config.ValidationError
-	if errors.As(err, &validation) {
+	var review *dependency.ReviewError
+	if errors.As(err, &validation) || errors.As(err, &review) {
 		respondConfigError(ctx, c, err)
 		return
 	}

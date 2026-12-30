@@ -2,6 +2,7 @@ package dependency
 
 import (
 	"bytes"
+	"errors"
 	"strings"
 	"testing"
 )
@@ -100,5 +101,64 @@ func TestAnonymousEvaluationAndDuplicateTag(t *testing.T) {
 	g := graph(t, `{"inbounds":[{"tag":"x"},{"tag":"x"}]}`)
 	if _, err := g.Rename(Key{Inbound, "x"}, "y"); err == nil {
 		t.Fatal("ambiguous rename")
+	}
+}
+
+// Recognized values that merely look like a tag are not references. An inbound
+// named after its own listen address used to be impossible to delete.
+func TestRecognizedValuesAreNotReferences(t *testing.T) {
+	const tag = "192.0.2.1"
+	for name, rest := range map[string]string{
+		"listen":     `"inbounds":[INBOUND{"tag":"other","type":"shadowsocks","listen":"192.0.2.1","method":"m","password":"192.0.2.1"}]`,
+		"user name":  `"inbounds":[INBOUND{"tag":"other","type":"vless","users":[{"name":"192.0.2.1","uuid":"u"}]}]`,
+		"sni":        `"inbounds":[INBOUND{"tag":"other","tls":{"server_name":"192.0.2.1","reality":{"handshake":{"server":"192.0.2.1"},"short_id":["192.0.2.1"]}}}]`,
+		"server":     `"inbounds":[INBOUND{"tag":"other"}],"outbounds":[{"tag":"node","type":"trojan","server":"192.0.2.1"}]`,
+		"dns server": `"inbounds":[INBOUND{"tag":"other"}],"dns":{"servers":[{"tag":"d","type":"udp","server":"192.0.2.1"}]}`,
+		"matcher":    `"inbounds":[INBOUND{"tag":"other"}],"route":{"rules":[{"type":"logical","rules":[{"domain":["192.0.2.1"],"auth_user":"192.0.2.1"}]}]}`,
+		"controller": `"inbounds":[INBOUND{"tag":"other"}],"experimental":{"clash_api":{"external_controller":"192.0.2.1"}}`,
+	} {
+		before := "{" + strings.Replace(rest, "INBOUND", `{"tag":"`+tag+`","listen":"192.0.2.1"},`, 1) + "}"
+		after := "{" + strings.Replace(rest, "INBOUND", "", 1) + "}"
+		if err := Check([]byte(before), []byte(after)); err != nil {
+			t.Errorf("%s: delete refused: %v", name, err)
+		}
+		if _, err := graph(t, before).Rename(Key{Inbound, tag}, "renamed"); err != nil {
+			t.Errorf("%s: rename refused: %v", name, err)
+		}
+	}
+}
+
+func TestReviewErrorLocatesProblemsWithoutLeakingKeys(t *testing.T) {
+	before := []byte(`{"inbounds":[{"tag":"gone"},{"tag":"kept","future":{"s3cret":"gone"}}],"route":{"rules":[{"inbound":["gone"]}]}}`)
+	after := []byte(`{"inbounds":[{"tag":"kept","future":{"s3cret":"gone"}}],"route":{"rules":[{"inbound":["gone"]}]}}`)
+	var review *ReviewError
+	if err := Check(before, after); !errors.As(err, &review) {
+		t.Fatalf("err = %v", err)
+	}
+	if strings.Contains(review.Error(), "s3cret") {
+		t.Fatalf("leaked an extension key: %v", review)
+	}
+	got := map[string]Problem{}
+	for _, p := range review.Problems {
+		got[p.Kind] = p
+	}
+	if p := got[ProblemMissing]; p.Where != "route.rules[0].inbound[0]" || p.Target != (Key{Inbound, "gone"}) {
+		t.Errorf("missing = %+v", p)
+	}
+	if p := got[ProblemUnrecognized]; p.Where != "inbounds[0]" || p.Target.Tag != "gone" {
+		t.Errorf("unrecognized = %+v", p)
+	}
+}
+
+// Traffic accepted by an endpoint carries the endpoint's tag as its inbound.
+func TestEndpointSatisfiesInboundMatcher(t *testing.T) {
+	before := []byte(`{"endpoints":[{"tag":"wg","type":"wireguard"}],"outbounds":[{"tag":"direct"}]}`)
+	after := []byte(`{"endpoints":[{"tag":"wg","type":"wireguard"}],"outbounds":[{"tag":"direct"}],"route":{"rules":[{"inbound":["wg"],"outbound":"direct"}]}}`)
+	if err := Check(before, after); err != nil {
+		t.Fatal(err)
+	}
+	wrong := bytes.Replace(after, []byte(`"inbound":["wg"]`), []byte(`"inbound":["direct"]`), 1)
+	if err := Check(before, wrong); err == nil {
+		t.Fatal("an outbound is not an inbound")
 	}
 }

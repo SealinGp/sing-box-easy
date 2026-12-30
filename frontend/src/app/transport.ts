@@ -1,3 +1,4 @@
+import { i18n } from '../i18n'
 import { activation } from '../shared/config/activation'
 import { coreProfile } from '../shared/config/coreProfile'
 import { reportConfigProblem } from './useConfigProblem'
@@ -9,11 +10,12 @@ export function installAppTransport() {
     getToken: session.getToken,
     onUnauthorized: session.onUnauthorized,
     onMutation(url) {
-      if (/^\/(users?|auth|runtime|diagnostics|login|logout)(\/|$)/.test(url)) return
+      if (/^\/(users?|auth|runtime|diagnostics|generate|login|logout)(\/|$)/.test(url)) return
       if (/\/(probe|validate|plan|test|preview|impact)(\/|$)/.test(url)) return
       coreProfile.schedule()
       activation.schedule()
     },
-    onConfigProblem: reportConfigProblem,
+    onConfigProblem: (data, message) =>
+      reportConfigProblem(data, message) ? i18n.global.t('configProblem.summary') : undefined,
   })
 }

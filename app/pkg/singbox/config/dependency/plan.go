@@ -15,10 +15,10 @@ func (g *Graph) validate() {
 	// reference. Count occurrences independently of their current indices.
 	occurrences := map[string]int{}
 	for _, r := range g.refs {
-		if _, ok := g.nodes[r.Target]; !ok {
+		if _, ok := g.nodes[r.Target]; !ok && !g.endpointInbound(r.Target) {
 			key := "missing:" + indexSuffix.ReplaceAllString(r.Path, "[]") + ":" + r.Target.Kind + ":" + r.Target.Tag
 			occurrences[key]++
-			g.issues[fmt.Sprintf("%s:%d", key, occurrences[key])] = fmt.Sprintf("%s: missing %s %q", r.Path, r.Target.Kind, r.Target.Tag)
+			g.issues[fmt.Sprintf("%s:%d", key, occurrences[key])] = newProblem(ProblemMissing, r.Path, r.Target, fmt.Sprintf("missing %s %q", r.Target.Kind, r.Target.Tag))
 		}
 	}
 	state := map[Key]int{}
@@ -31,7 +31,7 @@ func (g *Graph) validate() {
 		if state[k] == 1 {
 			for i := len(stack) - 1; i >= 0; i-- {
 				x := stack[i]
-				g.issues["cycle:"+x.Kind+":"+x.Tag] = g.nodes[x].path + ": dependency cycle involving " + x.Tag
+				g.issues["cycle:"+x.Kind+":"+x.Tag] = newProblem(ProblemCycle, g.nodes[x].path, x, "dependency cycle involving "+x.Tag)
 				if x == k {
 					break
 				}
@@ -62,37 +62,66 @@ func (g *Graph) Keys(kind string) []string {
 	return result
 }
 
-// Unrecognized fields are never rewritten by name or by substring. Do not
-// include arbitrary extension keys (which can contain secrets) in an error.
-func (g *Graph) opaque(removed map[string]bool) bool {
+// Unrecognized fields are never rewritten by name or by substring. Extension
+// keys can contain secrets, so a match reports only the enclosing entry.
+func (g *Graph) unrecognized(removed map[string]bool) []Problem {
 	if len(removed) == 0 {
-		return false
+		return nil
 	}
-	var scan func(any, string) bool
-	scan = func(v any, path string) bool {
+	found := map[string]Problem{}
+	var scan func(any, string, string)
+	scan = func(v any, path, entry string) {
 		switch value := v.(type) {
 		case object:
 			for key, child := range value {
-				p := key
-				if path != "" {
-					p = path + "." + key
-				}
-				if scan(child, p) {
-					return true
-				}
+				scan(child, path+"."+key, entry)
 			}
 		case []any:
 			for i, child := range value {
-				if scan(child, fmt.Sprintf("%s[%d]", path, i)) {
-					return true
-				}
+				scan(child, fmt.Sprintf("%s[%d]", path, i), entry)
 			}
 		case string:
-			return removed[value] && !g.known[path]
+			if removed[value] && !g.known[path] {
+				found[entry+"\x00"+value] = newProblem(ProblemUnrecognized, entry, Key{Tag: value},
+					fmt.Sprintf("an unrecognized field may reference the removed tag %q", value))
+			}
 		}
-		return false
 	}
-	return scan(g.root, "")
+	for section, value := range g.root {
+		entry := section
+		if !knownSections[section] {
+			entry = "extension"
+		}
+		if entries, ok := value.([]any); ok {
+			for i, child := range entries {
+				scan(child, fmt.Sprintf("%s[%d]", section, i), fmt.Sprintf("%s[%d]", entry, i))
+			}
+			continue
+		}
+		nested := obj(value)
+		if nested == nil {
+			scan(value, section, entry)
+			continue
+		}
+		for key, child := range nested {
+			path, inner := section+"."+key, entry
+			if nestedSections[path] {
+				inner = path
+				if entries, ok := child.([]any); ok {
+					for i, item := range entries {
+						scan(item, fmt.Sprintf("%s[%d]", path, i), fmt.Sprintf("%s[%d]", path, i))
+					}
+					continue
+				}
+			}
+			scan(child, path, inner)
+		}
+	}
+	problems := make([]Problem, 0, len(found))
+	for _, p := range found {
+		problems = append(problems, p)
+	}
+	return problems
 }
 
 // Check compares the complete candidate with its base. Pre-existing issues
@@ -130,10 +159,10 @@ func Review(before, after []byte, checkRemoved func(map[string]bool) error) erro
 }
 
 func Compare(a, b *Graph, renamed map[Key]string) error {
-	var problems []string
-	for issue, message := range b.issues {
+	var problems []Problem
+	for issue, problem := range b.issues {
 		if _, known := a.issues[issue]; !known {
-			problems = append(problems, message)
+			problems = append(problems, problem)
 		}
 	}
 	removed := map[string]bool{}
@@ -158,20 +187,15 @@ func Compare(a, b *Graph, renamed map[Key]string) error {
 			continue
 		}
 		if next.Tag != "" || ref.Target.Kind == Outbound || ref.Target.Kind == DNS && len(list(obj(b.root["dns"])["servers"])) > 0 {
-			problems = append(problems, fmt.Sprintf("%s: cannot remove implicit default %s %q without an explicit replacement", ref.Path, ref.Target.Kind, ref.Target.Tag))
+			problems = append(problems, newProblem(ProblemImplicitDefault, ref.Path, ref.Target,
+				fmt.Sprintf("cannot remove implicit default %s %q without an explicit replacement", ref.Target.Kind, ref.Target.Tag)))
 		}
 	}
-	if b.opaque(removed) {
-		problems = append(problems, "an unrecognized field may reference a removed tag")
-	}
+	problems = append(problems, b.unrecognized(removed)...)
 	if len(problems) == 0 {
 		return nil
 	}
-	sort.Strings(problems)
-	if len(problems) > 8 {
-		problems = append(problems[:8], "additional references require review")
-	}
-	return fmt.Errorf("dependency review required: %s", strings.Join(problems, "; "))
+	return NewReviewError(problems)
 }
 
 // Reconcile rewrites only the references to proven renames. The outbound
@@ -219,11 +243,12 @@ func Reconcile(before, after []byte, renamed map[string]string) ([]byte, error) 
 // objects must be edited through their owner, never split implicitly.
 func (g *Graph) Rename(k Key, to string) ([]byte, error) {
 	def, ok := g.nodes[k]
-	if !ok || g.issues["duplicate:"+k.Kind+":"+k.Tag] != "" || str(def.record["tag"]) != k.Tag || to == "" || strings.TrimSpace(to) != to || strings.ContainsAny(to, "\r\n\t") || len(to) > 200 || g.nodes[Key{k.Kind, to}].record != nil {
+	_, duplicate := g.issues["duplicate:"+k.Kind+":"+k.Tag]
+	if !ok || duplicate || str(def.record["tag"]) != k.Tag || to == "" || strings.TrimSpace(to) != to || strings.ContainsAny(to, "\r\n\t") || len(to) > 200 || g.nodes[Key{k.Kind, to}].record != nil {
 		return nil, fmt.Errorf("invalid_rename")
 	}
-	if g.opaque(map[string]bool{k.Tag: true}) {
-		return nil, fmt.Errorf("opaque_reference")
+	if problems := g.unrecognized(map[string]bool{k.Tag: true}); len(problems) > 0 {
+		return nil, NewReviewError(problems)
 	}
 	def.record["tag"] = to
 	for _, r := range g.References(k) {

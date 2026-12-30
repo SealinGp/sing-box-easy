@@ -5,6 +5,8 @@ import (
 	stdjson "encoding/json"
 	"fmt"
 	"github.com/SealinGp/sing-box-easy/app/pkg/fault"
+	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config"
+	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config/dependency"
 )
 
 func (h *Service) GetInbounds(ctx context.Context) (any, error) {
@@ -57,7 +59,12 @@ func (h *Service) UpdateInbound(ctx context.Context, body []byte, pathTag string
 	if bindErr != nil {
 		return nil, bindErr
 	}
-	inbound.Tag = tag
+	// A different tag in the body renames the inbound and every reference.
+	next := inbound.Tag
+	if next == "" {
+		next = tag
+		inbound.Tag = tag
+	}
 	if err := validateInbound(inbound); err != nil {
 		return nil, fault.New(fault.Input, err.Error())
 	}
@@ -65,19 +72,57 @@ func (h *Service) UpdateInbound(ctx context.Context, body []byte, pathTag string
 	if err != nil {
 		return nil, fault.New(fault.Input, "invalid inbound configuration: "+err.Error())
 	}
-	err = h.updateRawArraySection(ctx, "inbounds", func(inbounds []stdjson.RawMessage) ([]stdjson.RawMessage, error) {
-		for i, existing := range inbounds {
-			if rawStringField(existing, "tag") == tag {
-				inbounds[i] = raw
-				return inbounds, nil
+	replace := func(inbounds []stdjson.RawMessage) ([]stdjson.RawMessage, error) {
+		found := false
+		updated := make([]stdjson.RawMessage, 0, len(inbounds))
+		for _, existing := range inbounds {
+			switch rawStringField(existing, "tag") {
+			case tag:
+				found = true
+				updated = append(updated, raw)
+				continue
+			case next:
+				return nil, fault.New(fault.Conflict, fmt.Sprintf("inbound with tag '%s' already exists", next))
 			}
+			updated = append(updated, existing)
 		}
-		return nil, fmt.Errorf("inbound not found")
-	})
+		if !found {
+			return nil, fault.New(fault.Missing, "inbound not found")
+		}
+		return updated, nil
+	}
+	if next == tag {
+		err = h.updateRawArraySection(ctx, "inbounds", replace)
+	} else {
+		err = h.renameInbound(ctx, tag, next, replace)
+	}
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"message": "inbound updated successfully", "tag": tag}, nil
+	return map[string]any{"message": "inbound updated successfully", "tag": next}, nil
+}
+
+// renameInbound edits the inbound under its old tag, then moves the tag and
+// everything that names it in the same transaction.
+func (h *Service) renameInbound(ctx context.Context, from, to string, replace func([]stdjson.RawMessage) ([]stdjson.RawMessage, error)) error {
+	if err := config.CheckNewTag(to); err != nil {
+		return err
+	}
+	return h.configManager.UpdateAndRename(ctx, dependency.Key{Kind: dependency.Inbound, Tag: from}, to,
+		func(sections map[string]stdjson.RawMessage) error {
+			var inbounds []stdjson.RawMessage
+			if raw := sections["inbounds"]; len(raw) > 0 {
+				if err := stdjson.Unmarshal(raw, &inbounds); err != nil {
+					return fmt.Errorf("failed to parse inbounds section: %w", err)
+				}
+			}
+			updated, err := replace(inbounds)
+			if err != nil {
+				return err
+			}
+			sections["inbounds"], err = stdjson.Marshal(updated)
+			return err
+		})
 }
 
 func (h *Service) DeleteInbound(ctx context.Context, pathTag string) (any, error) {

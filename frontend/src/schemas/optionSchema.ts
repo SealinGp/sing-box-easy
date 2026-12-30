@@ -117,8 +117,10 @@ export type ControlKind =
    * with "default outbound not found" if it names something not in the group,
    * and that is past where `sing-box check` looks.
    */
-  | 'inbound'
   | 'outbound-member'
+  | 'inbound' // one inbound, for a listen `detour`
+  | 'inbound-list' // several inbound or endpoint tags, for a rule matcher
+  | 'inbound-tls' // server-side TLS with templates and generated keys
   /**
    * A DNS rule's `server` — pick a DNS server by tag. Its own kind rather than
    * 'select' for the same reason as 'outbound': the vocabulary is the live

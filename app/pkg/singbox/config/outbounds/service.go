@@ -2,9 +2,12 @@
 package outbounds
 
 import (
+	"errors"
 	"fmt"
 
+	"github.com/SealinGp/sing-box-easy/app/pkg/fault"
 	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config"
+	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config/dependency"
 	noderules "github.com/SealinGp/sing-box-easy/app/pkg/singbox/config/outbounds/rules"
 )
 
@@ -33,7 +36,8 @@ func (s *Service) guardTargets(missing func(string) bool) error {
 	for _, group := range groups {
 		for _, tag := range group.ExtraTags {
 			if missing(tag) {
-				return fmt.Errorf("node rule group %q explicitly uses %q; review this group first", group.Name, tag)
+				return dependency.Managed(dependency.OwnerNodeRules, group.Name, dependency.Key{Kind: dependency.Outbound, Tag: tag},
+					fmt.Sprintf("node rule group %q explicitly uses %q; review this group first", group.Name, tag))
 			}
 		}
 	}
@@ -55,13 +59,30 @@ func (s *Service) editable(tags map[string]struct{}) error {
 	}
 	for _, f := range filters {
 		if _, ok := tags[f.Name]; ok {
-			return fmt.Errorf("edit %q in Node rules", f.Name)
+			return managedByRule(f.Name)
 		}
 	}
 	for _, g := range groups {
 		if _, ok := tags[g.Name]; ok {
-			return fmt.Errorf("edit %q in Node rules", g.Name)
+			return managedByRule(g.Name)
 		}
 	}
 	return nil
+}
+
+func managedByRule(name string) error {
+	return dependency.Managed(dependency.OwnerNodeRules, name, dependency.Key{Kind: dependency.Outbound, Tag: name},
+		fmt.Sprintf("edit %q in Node rules", name))
+}
+
+// mutationError keeps structured refusals intact, so the API can say which
+// setting to repair instead of returning a bare message.
+func mutationError(err error) error {
+	var validation *config.ValidationError
+	var review *dependency.ReviewError
+	var known *fault.Error
+	if errors.As(err, &validation) || errors.As(err, &review) || errors.As(err, &known) {
+		return err
+	}
+	return fault.New(fault.Internal, err.Error())
 }

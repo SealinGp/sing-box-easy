@@ -14,6 +14,8 @@ import Button from '../../shared/ui/Button.vue'
 import Input from '../../shared/ui/Input.vue'
 import Badge from '../../shared/ui/Badge.vue'
 import Table from '../../shared/ui/Table.vue'
+import TagField from '../../shared/config/forms/TagField.vue'
+import { tagIssue } from '../../shared/config/tagEdit'
 import SchemaFieldsEditor from '../../shared/config/forms/SchemaFieldsEditor.vue'
 import InboundClientExport from './internal/InboundClientExport.vue'
 import { PlusIcon } from '@heroicons/vue/24/outline'
@@ -145,13 +147,14 @@ const closeModal = () => {
   currentInbound.value = blankInbound()
 }
 
+const inboundTags = computed(() => inbounds.value.map((inbound) => inbound.tag))
+
 const handleSave = async () => {
-  saveError.value = ''
-  const validationError = validateInboundRequiredFields(currentInbound.value)
-  if (validationError) {
-    saveError.value = t(validationError.key)
-    return
-  }
+  const issue =
+    validateInboundRequiredFields(currentInbound.value)?.key ||
+    (isEditMode.value && tagIssue(currentInbound.value.tag, editingTag.value, inboundTags.value))
+  saveError.value = issue ? t(issue) : ''
+  if (issue) return
 
   loading.value = true
   try {
@@ -345,8 +348,14 @@ const editorItems = computed(() => taggedRecords(inbounds.value, openEditModal))
       :header="isEditMode ? $t('inbounds.modal.edit') : $t('inbounds.modal.add')"
     >
       <div class="space-y-3">
+        <TagField
+          v-if="isEditMode"
+          v-model="currentInbound.tag as string"
+          :original="editingTag"
+          :taken="inboundTags"
+        />
         <div
-          v-if="!isEditMode"
+          v-else
           class="grid gap-3 @lg/editor:grid-cols-2"
         >
           <div>
@@ -356,7 +365,6 @@ const editorItems = computed(() => taggedRecords(inbounds.value, openEditModal))
             <Input
               v-model="(currentInbound as any).tag"
               :placeholder="$t('inbounds.form.tagPlaceholder')"
-              :disabled="isEditMode"
             />
             <p class="mt-1 text-xs text-gray-500">{{ $t('inbounds.form.tagHelp') }}</p>
           </div>
@@ -376,7 +384,6 @@ const editorItems = computed(() => taggedRecords(inbounds.value, openEditModal))
               :filterPlaceholder="$t('common.search')"
               :emptyFilterMessage="$t('common.noMatch')"
               :placeholder="$t('inbounds.form.typePlaceholder')"
-              :disabled="isEditMode"
               @update:modelValue="changeType"
             />
           </div>

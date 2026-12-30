@@ -28,7 +28,7 @@ const SHARED: Partial<Record<AnyInboundFieldKey, FieldCuration>> = {
 
   // Shown early when present, because a proxy that terminates TLS is usually
   // configured around it. Still advanced: most inbounds do not use it.
-  tls: { tier: 'advanced', order: 40, control: 'json' },
+  tls: { tier: 'advanced', order: 40, control: 'inbound-tls' },
 
   network: { tier: 'advanced', order: 50, control: 'select', options: ['tcp', 'udp'] },
   detour: { tier: 'advanced', order: 60, control: 'inbound' },
@@ -37,6 +37,11 @@ const SHARED: Partial<Record<AnyInboundFieldKey, FieldCuration>> = {
   multiplex: { tier: 'advanced', order: 220, control: 'json' },
   domain_resolver: { tier: 'advanced', order: 230, control: 'json' },
 }
+
+/** Protocols that are normally deployed behind TLS show it without a detour. */
+const TYPICAL_TLS: FieldCuration = { tier: 'typical', order: 40, control: 'inbound-tls' }
+/** QUIC protocols do not start without TLS. */
+const REQUIRED_TLS: FieldCuration = { tier: 'core', order: 40, control: 'inbound-tls' }
 
 /**
  * Per-type curation. Overrides SHARED for the same key.
@@ -113,22 +118,25 @@ const BY_TYPE: { [T in InboundTypeName]: Partial<Record<InboundFieldKey<T>, Fiel
   },
 
   vmess: {},
-  vless: {},
+  vless: { tls: TYPICAL_TLS },
 
   trojan: {
+    tls: TYPICAL_TLS,
     fallback: { tier: 'advanced', order: 100, control: 'json' },
     fallback_for_alpn: { tier: 'advanced', order: 110, control: 'json' },
   },
 
-  naive: {},
+  naive: { tls: TYPICAL_TLS },
 
   hysteria: {
+    tls: REQUIRED_TLS,
     up_mbps: { tier: 'typical', order: 40, control: 'number' },
     down_mbps: { tier: 'typical', order: 50, control: 'number' },
     obfs: { tier: 'advanced', order: 100 },
   },
 
   hysteria2: {
+    tls: REQUIRED_TLS,
     up_mbps: { tier: 'typical', order: 40, control: 'number' },
     down_mbps: { tier: 'typical', order: 50, control: 'number' },
     obfs: { tier: 'advanced', order: 100, control: 'json' },
@@ -137,6 +145,7 @@ const BY_TYPE: { [T in InboundTypeName]: Partial<Record<InboundFieldKey<T>, Fiel
   },
 
   tuic: {
+    tls: REQUIRED_TLS,
     congestion_control: {
       tier: 'advanced',
       order: 100,
@@ -157,6 +166,7 @@ const BY_TYPE: { [T in InboundTypeName]: Partial<Record<InboundFieldKey<T>, Fiel
   },
 
   anytls: {
+    tls: TYPICAL_TLS,
     padding_scheme: { tier: 'advanced', order: 100, control: 'chips' },
   },
 }

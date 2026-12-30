@@ -42,7 +42,7 @@ type Graph struct {
 	templates    map[Key][]Key
 	anonymousDNS bool
 	known        map[string]bool
-	issues       map[string]string
+	issues       map[string]Problem
 	first        map[string]Key
 	edges        map[Key][]Key
 }
@@ -55,7 +55,7 @@ func Index(root object) *Graph {
 		templates: map[Key][]Key{},
 		nodes:     map[Key]definition{},
 		known:     map[string]bool{},
-		issues:    map[string]string{},
+		issues:    map[string]Problem{},
 		first:     map[string]Key{},
 		edges:     map[Key][]Key{},
 	}
@@ -117,6 +117,7 @@ func Index(root object) *Graph {
 	}
 	clash := obj(obj(root["experimental"])["clash_api"])
 	g.ref(clash, "external_ui_download_detour", "experimental.clash_api", Outbound, Key{})
+	g.literals()
 	for _, r := range g.refs {
 		g.reverse[r.Target] = append(g.reverse[r.Target], r)
 	}
@@ -127,7 +128,7 @@ func Index(root object) *Graph {
 func (g *Graph) define(key Key, o object, path, field string) {
 	g.known[field] = true
 	if _, exists := g.nodes[key]; exists || key.Tag == "" {
-		g.issues["duplicate:"+key.Kind+":"+key.Tag] = path + ".tag: duplicate or empty " + key.Kind + " tag"
+		g.issues["duplicate:"+key.Kind+":"+key.Tag] = newProblem(ProblemDuplicate, path+".tag", key, "duplicate or empty "+key.Kind+" tag")
 	}
 	g.nodes[key] = definition{o, path}
 }
@@ -184,9 +185,7 @@ func (g *Graph) client(o object, path string, k Key) {
 
 func (g *Graph) entry(o object, path string, k Key) {
 	typ := str(o["type"])
-	for _, field := range []string{"type", "format", "engine"} {
-		g.known[path+"."+field] = true
-	}
+	g.entryLiterals(o, path)
 	switch k.Kind {
 	case Inbound:
 		g.ref(o, "netns", path, NetworkNamespace, k)
@@ -212,10 +211,10 @@ func (g *Graph) entry(o object, path string, k Key) {
 			g.ref(o, "default", path, Outbound, k)
 			members := list(o["outbounds"])
 			if len(members) == 0 && str(o["outbounds"]) == "" {
-				g.issues["empty:"+k.Tag] = path + ".outbounds: empty group " + k.Tag
+				g.issues["empty:"+k.Tag] = newProblem(ProblemEmptyGroup, path+".outbounds", k, "empty group "+k.Tag)
 			}
 			if def := str(o["default"]); def != "" && !member(o["outbounds"], def) {
-				g.issues["default:"+k.Tag+":"+def] = path + ".default: selector default is not a member"
+				g.issues["default:"+k.Tag+":"+def] = newProblem(ProblemDefault, path+".default", Key{Outbound, def}, "selector default is not a member")
 			}
 		}
 	default:
@@ -265,8 +264,7 @@ func (g *Graph) rules(entries []any, base, scope string, depth int) {
 		o := obj(item)
 		path := fmt.Sprintf("%s[%d]", base, i)
 		owner := Key{scope + "_rule", path}
-		g.known[path+".type"] = true
-		g.known[path+".action"] = true
+		g.fields(o, path, ruleLiterals)
 		g.ref(o, "rule_set", path, Set, owner)
 		g.ref(o, "inbound", path, Inbound, owner)
 		g.ref(o, "outbound", path, Outbound, owner)
@@ -274,11 +272,11 @@ func (g *Graph) rules(entries []any, base, scope string, depth int) {
 		if scope == "dns" {
 			g.ref(o, "match_response", path, Result, owner)
 			if !g.anonymousDNS && (o["match_response"] == true || o["action"] == "respond" && str(o["match_response"]) == "") {
-				g.issues["anonymous:"+path] = path + ": missing earlier untagged DNS evaluation"
+				g.issues["anonymous:"+path] = newProblem(ProblemOrder, path, Key{}, "missing earlier untagged DNS evaluation")
 			}
 			if result := str(o["match_response"]); result != "" {
 				if _, ok := g.nodes[Key{Result, result}]; !ok {
-					g.issues["order:"+path+":"+result] = path + ".match_response: missing earlier DNS evaluation"
+					g.issues["order:"+path+":"+result] = newProblem(ProblemOrder, path+".match_response", Key{Result, result}, "missing earlier DNS evaluation")
 				}
 			}
 		}
@@ -325,7 +323,7 @@ func (g *Graph) Consumers(k Key) []Reference {
 
 func (g *Graph) Has(k Key) bool    { _, ok := g.nodes[k]; return ok }
 func (g *Graph) Path(k Key) string { return g.nodes[k].path }
-func (g *Graph) Opaque(k Key) bool { return g.opaque(map[string]bool{k.Tag: true}) }
+func (g *Graph) Opaque(k Key) bool { return len(g.unrecognized(map[string]bool{k.Tag: true})) > 0 }
 
 // Targets returns the unique typed dependencies, including unresolved ones.
 func (g *Graph) Targets() []Key {

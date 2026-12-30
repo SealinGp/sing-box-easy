@@ -40,4 +40,15 @@ export default {
   name: '名称',
   priority: '优先级',
   include: '选择过滤器',
+  tagEdit: {
+    label: '标签',
+    renameHint: '保存后，引用此标签的规则和分组会一起更新。',
+    required: '标签为必填项',
+    spaces: '标签首尾不能有空格',
+    reserved: "“ {'|'} ” 保留给订阅节点使用",
+    slash: '标签不能包含 “/”',
+    taken: '该标签已被使用',
+    managed: '此标签由节点规则管理，请在节点规则中修改。',
+    subscription: '此节点由订阅管理，刷新订阅时会恢复原标签，因此不能在这里修改。',
+  },
 }

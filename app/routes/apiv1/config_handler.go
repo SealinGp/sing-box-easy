@@ -7,6 +7,7 @@ import (
 
 	"github.com/SealinGp/sing-box-easy/app/pkg/compatibility"
 	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config"
+	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config/dependency"
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/cloudwego/hertz/pkg/protocol/consts"
 )
@@ -149,6 +150,16 @@ func respondConfigError(ctx context.Context, c *app.RequestContext, err error) {
 			"reason":   "outbound_reference",
 			"problems": referenceErr.Problems,
 		}, referenceErr.Error())
+		return
+	}
+	var review *dependency.ReviewError
+	if errors.As(err, &review) {
+		resp(ctx, c, CodeConfigError, map[string]any{
+			"stage":    config.ValidationStagePanelGuard,
+			"reason":   "dependency_review",
+			"problems": review.Problems,
+			"more":     review.More,
+		}, review.Error())
 		return
 	}
 	var validationErr *config.ValidationError

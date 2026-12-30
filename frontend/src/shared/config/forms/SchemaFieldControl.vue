@@ -14,7 +14,7 @@ import ProxyLink from '../../ui/ProxyLink.vue'
  * control a `duration` gets).
  */
 import { useConfigCatalog } from '../catalog'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dnsServerOptionLabel } from '../dnsServerLabel'
 import { FILTER_THRESHOLD } from '../../ui/selectFilter'
@@ -24,6 +24,8 @@ import JsonField from '../../ui/JsonField.vue'
 import UsersEditor from './UsersEditor.vue'
 import HostsEditor from './HostsEditor.vue'
 import LanClientPicker from './LanClientPicker.vue'
+import InboundPicker from './InboundPicker.vue'
+import InboundTLSFields from './InboundTLSFields.vue'
 import { MultiSelect, Select } from '../../ui/volt'
 import type { ResolvedField } from '../../../schemas/optionSchema'
 import type { UserFieldSpec } from '../../../schemas/inboundFields'
@@ -41,7 +43,12 @@ const props = defineProps<{
   disabled?: boolean
 }>()
 
-const emit = defineEmits<{ change: [value: unknown]; validity: [valid: boolean] }>()
+const emit = defineEmits<{
+  change: [value: unknown]
+  validity: [valid: boolean]
+  /** Several fields at once, for a template that spans the record. */
+  patch: [fields: Record<string, unknown>]
+}>()
 
 const { t } = useI18n()
 
@@ -55,40 +62,7 @@ const { t } = useI18n()
 const catalog = useConfigCatalog()
 const { outbounds, endpoints, outboundsLoading, dnsServers, ruleSets } = catalog
 
-// A listen detour injects into another inbound. Dialer detours use outbounds.
-const inboundTags = ref<string[]>([])
-const inboundChoices = computed(() => [
-  ...new Set([
-    ...inboundTags.value,
-    ...(typeof props.value === 'string' && props.value ? [props.value] : []),
-  ]),
-])
 onMounted(() => {
-  if (props.field.control === 'inbound') {
-    const injectable = new Set([
-      'mixed',
-      'socks',
-      'http',
-      'shadowsocks',
-      'vmess',
-      'trojan',
-      'shadowtls',
-      'vless',
-      'anytls',
-      'snell',
-    ])
-    void catalog
-      .readInbounds()
-      .then((inbounds) => {
-        inboundTags.value = inbounds
-          .filter((i) => injectable.has(i.type) && i.tag && i.tag !== props.record?.tag)
-          .map((i) => i.tag)
-      })
-      .catch(() => {
-        /* Keep the configured tag selectable when the catalog is unavailable. */
-      })
-  }
-
   const wantsOutbounds =
     props.field.control === 'outbound' || props.field.control === 'outbound-list'
   if (wantsOutbounds && outbounds.value.length === 0 && !outboundsLoading.value) {
@@ -322,16 +296,24 @@ function onNumber(raw: string | number) {
     "
   />
 
-  <Select
-    v-else-if="field.control === 'inbound'"
-    class="w-full"
-    :options="inboundChoices"
-    :model-value="value"
+  <InboundPicker
+    v-else-if="field.control === 'inbound' || field.control === 'inbound-list'"
+    :multiple="field.control === 'inbound-list'"
+    :value="value"
+    :self="record?.tag"
     :disabled="disabled"
-    :filter="inboundChoices.length >= FILTER_THRESHOLD"
-    show-clear
-    @update:model-value="(tag: string | null) => emit('change', tag || undefined)"
+    @change="(v) => emit('change', v)"
   />
+
+  <InboundTLSFields
+    v-else-if="field.control === 'inbound-tls'"
+    :value="value"
+    :record="record ?? {}"
+    :disabled="disabled"
+    @change="(v) => emit('change', v)"
+    @patch="(fields) => emit('patch', fields)"
+  />
+
   <Select
     v-else-if="field.control === 'outbound-member'"
     class="w-full"
