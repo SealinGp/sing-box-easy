@@ -21,6 +21,14 @@ export default {
     settings: 'Settings',
   },
   servers: {
+    json: {
+      title: 'Paste DNS server JSON',
+      label: 'DNS server JSON',
+      ready: 'Review the populated form before adding.',
+      syntax: 'Invalid JSON. Check brackets, quotes and commas.',
+      objectRequired: 'Paste a single DNS server object.',
+      typeRequired: 'Enter a supported DNS server type.',
+    },
     heading: 'DNS Servers',
     add: 'Add DNS Server',
     addFirst: 'Add Your First DNS Server',

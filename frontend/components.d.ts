@@ -33,6 +33,7 @@ declare module 'vue' {
     IconButton: typeof import('./src/shared/ui/IconButton.vue')['default']
     Input: typeof import('./src/shared/ui/Input.vue')['default']
     JsonField: typeof import('./src/shared/ui/JsonField.vue')['default']
+    JsonPasteInput: typeof import('./src/shared/ui/editor/JsonPasteInput.vue')['default']
     LabeledField: typeof import('./src/shared/ui/LabeledField.vue')['default']
     List: typeof import('./src/shared/ui/List.vue')['default']
     ListField: typeof import('./src/shared/ui/ListField.vue')['default']

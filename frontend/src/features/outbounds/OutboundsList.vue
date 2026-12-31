@@ -7,7 +7,8 @@ import ProxyLink from '../../shared/ui/ProxyLink.vue'
 import ListSearch from '../../shared/ui/ListSearch.vue'
 import { useListSearch } from '../../shared/ui/useListSearch'
 import { computed, ref, watch } from 'vue'
-import OutboundJsonInput from './internal/OutboundJsonInput.vue'
+import JsonPasteInput from '../../shared/ui/editor/JsonPasteInput.vue'
+import { parseOutboundJson } from './internal/outboundJson'
 import IconButton from '../../shared/ui/IconButton.vue'
 import Button from '../../shared/ui/Button.vue'
 import Input from '../../shared/ui/Input.vue'
@@ -284,7 +285,9 @@ const phone = usePhoneLayout()
         :inert="localLoading"
         class="min-w-0 space-y-3"
       >
-        <OutboundJsonInput
+        <JsonPasteInput
+          :parse="parseOutboundJson"
+          locale-key="outboundJson"
           v-if="!isEditMode && showModal"
           @parsed="(node) => (currentOutbound = node)"
           @invalid="(value) => (jsonInvalid = value)"

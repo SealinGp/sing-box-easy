@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useEditorSaved } from '../../shared/ui/editor/editorContext'
 import { useFocusTarget } from '../../shared/ui/useFocusTarget'
+import JsonPasteInput from '../../shared/ui/editor/JsonPasteInput.vue'
+import { parseDNSServerJson } from './internal/dnsServerJson'
 import SplitEditor from '../../shared/ui/editor/SplitEditor.vue'
 import { taggedRecords } from '../../shared/ui/editor/records'
 
@@ -40,6 +42,7 @@ const { dnsServers, loading } = storeToRefs(dnsStore)
 const { isFocused } = useFocusTarget(() => dnsServers.value.length > 0)
 
 // Modal state
+const jsonInvalid = ref(false)
 const saveError = ref('')
 const showServerModal = ref(false)
 const isEditMode = ref(false)
@@ -109,15 +112,6 @@ const getServerBadgeVariant = (
   return 'info'
 }
 
-/*
- * needsServerAddress / supportsDetour / needsPath used to live here as
- * hand-maintained type lists. Two of them were byte-identical. All three are
- * now answered by the generated inventory: a type has `server` if its option
- * struct embeds DNSServerAddressOptions and `detour` if it embeds
- * DialerOptions, which is exactly what the reflection sees. See
- * schemas/dnsServerFields.ts.
- */
-
 // ─── hosts-type specific helpers ─────────────────────────────────────────────
 // Render a short summary of the row data when type=hosts, so the table cell
 // isn't blank ("-"). Server/port aren't meaningful for hosts entries; what
@@ -146,6 +140,7 @@ const openAddServerModal = () => {
   isEditMode.value = false
   currentServer.value = blankServer()
   saveError.value = ''
+  jsonInvalid.value = false
   showServerModal.value = true
 }
 
@@ -157,6 +152,7 @@ const openEditServerModal = (server: DNSServer) => {
   // anything. Any field holding a value still renders.
   currentServer.value = { ...(server as unknown as Record<string, unknown>) }
   saveError.value = ''
+  jsonInvalid.value = false
   showServerModal.value = true
 }
 
@@ -174,12 +170,13 @@ watch(
   { flush: 'sync' },
 )
 function resetEditor() {
+  jsonInvalid.value = false
   fieldsValid.value = true
   saveError.value = ''
 }
 const handleSaveServer = async () => {
   saveError.value = ''
-  if (!fieldsValid.value || loading.value) return
+  if (jsonInvalid.value || !fieldsValid.value || loading.value) return
   const error = validateDNSServer(currentServer.value)
   if (error) {
     saveError.value = t(error)
@@ -380,12 +377,20 @@ const editorItems = computed(() => taggedRecords(dnsServers.value, openEditServe
       :create="openAddServerModal"
       :busy="loading"
       @update:visible="closeServerModal"
-      :invalid="!fieldsValid"
+      :invalid="jsonInvalid || !fieldsValid"
       :error="saveError"
       @reset="resetEditor"
       :header="isEditMode ? $t('dns.servers.modal.edit') : $t('dns.servers.modal.add')"
     >
       <div class="space-y-3">
+        <JsonPasteInput
+          v-if="!isEditMode && showServerModal"
+          :parse="parseDNSServerJson"
+          locale-key="dns.servers.json"
+          placeholder='{"type":"hosts","tag":"dns_lan","predefined":{"nas.example":"192.168.1.3"}}'
+          @parsed="(server) => (currentServer = server)"
+          @invalid="(value) => (jsonInvalid = value)"
+        />
         <div
           v-if="!isEditMode"
           class="grid gap-3 @lg/editor:grid-cols-2"

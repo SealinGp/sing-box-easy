@@ -21,6 +21,14 @@ export default {
     settings: '设置',
   },
   servers: {
+    json: {
+      title: '粘贴 DNS 服务器 JSON',
+      label: 'DNS 服务器 JSON',
+      ready: '已填入下方表单，可检查和修改后添加。',
+      syntax: 'JSON 格式不正确，请检查括号、引号和逗号。',
+      objectRequired: '请粘贴单个 DNS 服务器对象。',
+      typeRequired: '请填写支持的 DNS 服务器 type。',
+    },
     heading: 'DNS 服务器',
     add: '添加 DNS 服务器',
     addFirst: '添加第一个 DNS 服务器',
