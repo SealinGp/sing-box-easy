@@ -1,5 +1,8 @@
 // Runtime connections page (Connections.vue): live connections of the running sing-box.
 export default {
+  copyDeviceIp: 'Copy device IP {ip}',
+  copySource: 'Copy source address',
+  copyDestination: 'Copy destination address',
   deviceName: {
     edit: 'Name device',
     shared: 'Shared across browsers · Leave blank to clear',

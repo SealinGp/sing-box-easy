@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import CopyIcon from '../../../shared/ui/CopyIcon.vue'
+import { computed, inject } from 'vue'
+import { endpoint } from '../connectionFlow'
 import ProxyLink from '../../../shared/ui/ProxyLink.vue'
 /**
  * One connection in full — everything its row had to truncate.
@@ -14,10 +17,9 @@ import { formatBytes } from '../../../shared/formatBytes'
 import { formatRate } from '../../../shared/flowOverlay'
 import { durationOf, formatDuration, type TrackedConnection } from '../connectionsTable'
 import { FOCUS_PAGES, focusLink, splitRuleByRuleSets } from '../../../shared/focusTarget'
-import { inject } from 'vue'
 import { connectionContextKey, traceKey } from '../context'
 
-defineProps<{
+const props = defineProps<{
   canClose?: boolean
   readOnly?: boolean
   connection: TrackedConnection
@@ -25,6 +27,11 @@ defineProps<{
   now: number
   closing: boolean
 }>()
+
+const source = computed(() => endpoint(props.connection.source_ip, props.connection.source_port))
+const destination = computed(() =>
+  endpoint(props.connection.destination_ip, props.connection.destination_port),
+)
 
 const emit = defineEmits<{ (e: 'dismiss'): void; (e: 'close'): void }>()
 
@@ -44,15 +51,29 @@ const emptyRuleSets = new Set<string>()
     >
       <div>
         <dt>{{ $t('connections.details.source') }}</dt>
-        <dd class="tabular-nums">
-          <template v-if="label">{{ label }} ·</template>
-          {{ connection.source_ip }}:{{ connection.source_port }}
+        <dd class="flex items-center gap-1 tabular-nums">
+          <span>
+            <template v-if="label">{{ label }} ·</template>
+            {{ source }}
+          </span>
+          <CopyIcon
+            v-if="connection.source_ip"
+            :text="source"
+            :label="$t('connections.copySource')"
+            class="shrink-0"
+          />
         </dd>
       </div>
       <div>
         <dt>{{ $t('connections.details.destination') }}</dt>
-        <dd class="tabular-nums">
-          {{ connection.destination_ip || '–' }}:{{ connection.destination_port }}
+        <dd class="flex items-center gap-1 tabular-nums">
+          <span>{{ destination }}</span>
+          <CopyIcon
+            v-if="connection.destination_ip"
+            :text="destination"
+            :label="$t('connections.copyDestination')"
+            class="shrink-0"
+          />
         </dd>
       </div>
       <div>

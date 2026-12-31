@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { ChevronDownIcon, ComputerDesktopIcon, PencilSquareIcon } from '@heroicons/vue/24/outline'
 import ConnectionFlowGroup from './ConnectionFlowGroup.vue'
 import DeviceLabelEditor from './internal/DeviceLabelEditor.vue'
+import CopyIcon from '../../shared/ui/CopyIcon.vue'
 import TooltipTarget from '../../shared/ui/TooltipTarget.vue'
 import type { ConnectionLayout } from './useConnectionPresentation'
 import { groupConnections, type ConnectionView } from './connectionFlow'
@@ -61,20 +62,34 @@ watch(
         v-if="mode === 'groups'"
         class="flex items-center bg-bg-secondary"
       >
-        <button
-          type="button"
-          class="flow-group-heading relative flex min-w-0 w-full min-h-[42px] items-center gap-[9px] border-b border-border bg-bg-secondary px-4 py-[9px] text-left text-[12px] focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2 [&_strong]:min-w-0 [&_strong]:truncate [&_strong]:font-semibold max-[700px]:flex-wrap max-[700px]:px-2.5"
-          :aria-expanded="!collapsed.has(group.ip)"
-          @click="toggle(group.ip)"
+        <div
+          class="flow-group-heading relative flex min-w-0 w-full min-h-[42px] items-center gap-[9px] border-b border-border bg-bg-secondary px-4 py-[9px] text-left text-[12px] [&_strong]:min-w-0 [&_strong]:truncate [&_strong]:font-semibold max-[700px]:flex-wrap max-[700px]:px-2.5"
         >
+          <button
+            type="button"
+            class="absolute inset-0 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+            :aria-label="
+              settings.labels[group.ip] ||
+              group.ip ||
+              $t('connections.flow.count', { n: group.rows.length })
+            "
+            :aria-expanded="!collapsed.has(group.ip)"
+            @click="toggle(group.ip)"
+          />
           <ComputerDesktopIcon class="h-4 w-4 shrink-0" />
           <strong>{{ settings.labels[group.ip] || group.ip || '–' }}</strong>
           <span
             v-if="settings.labels[group.ip]"
-            class="text-text-secondary tabular-nums whitespace-nowrap max-[700px]:hidden"
+            class="min-w-0 truncate text-text-secondary tabular-nums"
           >
             {{ group.ip }}
           </span>
+          <CopyIcon
+            v-if="group.ip"
+            class="relative shrink-0"
+            :text="group.ip"
+            :label="$t('connections.copyDeviceIp', { ip: group.ip })"
+          />
           <span class="text-text-secondary tabular-nums whitespace-nowrap text-[11px]">
             {{ $t('connections.flow.count', { n: group.rows.length }) }}
           </span>
@@ -88,7 +103,7 @@ watch(
             class="h-4 w-4 shrink-0 transition-transform duration-[var(--motion-feedback)] ease-[var(--motion-continuous)] [&.collapsed]:-rotate-90 motion-reduce:transition-none"
             :class="{ collapsed: collapsed.has(group.ip) }"
           />
-        </button>
+        </div>
         <TooltipTarget
           as="button"
           type="button"

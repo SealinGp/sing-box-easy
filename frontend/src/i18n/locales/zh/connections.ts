@@ -1,5 +1,8 @@
 // 运行时连接页（Connections.vue）：正在运行的 sing-box 的活跃连接。
 export default {
+  copyDeviceIp: '复制设备 IP {ip}',
+  copySource: '复制源地址',
+  copyDestination: '复制目标地址',
   deviceName: {
     edit: '备注设备',
     shared: '所有浏览器共用 · 留空清除备注',
