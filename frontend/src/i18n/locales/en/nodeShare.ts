@@ -8,6 +8,7 @@ export default {
   title: 'Share as outbound',
   choose:
     'Choose the inbounds the other panel can import. Expand an address to edit its port or account.',
+  selectionSummary: 'Selected inbounds: {selected}. Available to share: {shareable}.',
   address: 'Advertised address',
   port: 'Advertised port',
   ready:

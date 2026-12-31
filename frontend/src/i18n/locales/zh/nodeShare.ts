@@ -7,6 +7,7 @@ export default {
   created: '入站已保存，监听端口 {port}',
   title: '分享为出站',
   choose: '选择另一台服务器可以导入的入站。点开地址可修改对外端口和账号。',
+  selectionSummary: '已选 {selected} 个入站，其中 {shareable} 个可以分享。',
   address: '对外地址',
   port: '对外端口',
   ready: '在另一台面板的「导入出站」中粘贴链接。10 分钟内有效，可领取一次。',

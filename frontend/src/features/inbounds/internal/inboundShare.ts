@@ -47,8 +47,12 @@ export function shareDraft(inbound: Inbound, selection: string[], server: string
     port: source.listen_port,
     user: 0,
     reason,
-    selected: !reason && (!selection.length || selection.includes(source.tag)),
+    selected: selection.length ? selection.includes(source.tag) : !reason,
   }
+}
+
+export function shareableSelection(rows: ReturnType<typeof shareDraft>[]) {
+  return rows.filter((row) => row.selected && !row.reason)
 }
 
 export interface ShareTicket {

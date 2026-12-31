@@ -5,7 +5,7 @@ import type { Inbound } from '../../../shared/config/inbound'
 import Button from '../../../shared/ui/Button.vue'
 import CopyIcon from '../../../shared/ui/CopyIcon.vue'
 import { ContextPanel } from '../../../shared/ui/volt'
-import { shareDraft, createShare, revokeShare } from './inboundShare'
+import { shareDraft, shareableSelection, createShare, revokeShare } from './inboundShare'
 const props = defineProps<{ inbounds: Inbound[] }>()
 const { t, te } = useI18n()
 const visible = ref(false),
@@ -13,7 +13,8 @@ const visible = ref(false),
   error = ref(''),
   link = ref('')
 const rows = ref<ReturnType<typeof shareDraft>[]>([])
-const chosen = computed(() => rows.value.filter((row) => row.selected))
+const chosen = computed(() => shareableSelection(rows.value))
+const selectedCount = computed(() => rows.value.filter((row) => row.selected).length)
 const recent = ref<{ id: string; expires_at: string }[]>([])
 const storage = 'sbe-recent-node-shares'
 function remember() {
@@ -83,7 +84,16 @@ async function revoke(id: string) {
   >
     <div class="space-y-4">
       <template v-if="!link">
-        <p class="text-sm text-text-secondary">{{ t('nodeShare.choose') }}</p>
+        <p class="text-sm text-text-secondary">
+          {{
+            selectedCount > chosen.length
+              ? t('nodeShare.selectionSummary', {
+                  selected: selectedCount,
+                  shareable: chosen.length,
+                })
+              : t('nodeShare.choose')
+          }}
+        </p>
         <div class="divide-y divide-border rounded-lg border border-border">
           <div
             v-for="row in rows"
