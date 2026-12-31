@@ -18,6 +18,7 @@ import Table from '../../shared/ui/Table.vue'
 import TagField from '../../shared/config/forms/TagField.vue'
 import { tagIssue } from '../../shared/config/tagEdit'
 import SchemaFieldsEditor from '../../shared/config/forms/SchemaFieldsEditor.vue'
+import ShareInboundAction from './internal/ShareInboundAction.vue'
 import QuickInbound from './internal/QuickInbound.vue'
 import InboundShare from './internal/InboundShare.vue'
 import { ShareIcon } from '@heroicons/vue/24/outline'
@@ -294,6 +295,12 @@ const phone = usePhoneLayout()
         :loading="loading && inbounds.length === 0"
         :empty="inbounds.length === 0"
       >
+        <template #extraSelectionActions>
+          <ShareInboundAction
+            dock
+            @click="sharePanel?.open(selectedTags)"
+          />
+        </template>
         <template #empty>
           <p class="text-gray-500 dark:text-gray-500 mb-3">{{ $t('inbounds.empty') }}</p>
           <Button
@@ -347,15 +354,7 @@ const phone = usePhoneLayout()
           </td>
           <td class="col-actions font-medium">
             <div class="flex items-center justify-end gap-1">
-              <button
-                type="button"
-                class="icon-action ui-control"
-                :aria-label="t('nodeShare.title')"
-                :title="t('nodeShare.title')"
-                @click.stop="sharePanel?.open([inbound.tag])"
-              >
-                <ShareIcon class="size-4" />
-              </button>
+              <ShareInboundAction @click="sharePanel?.open([inbound.tag])" />
               <InboundClientExport :inbound="inbound" />
               <IconButton
                 action="edit"

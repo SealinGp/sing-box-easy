@@ -3,7 +3,14 @@ import { useDeployment } from '../useDeployment'
 import { useNavChrome } from './useNavChrome'
 import PopConfirm from '../../shared/ui/PopConfirm.vue'
 import LanguageSwitcher from './LanguageSwitcher.vue'
-import { ArrowLeftOnRectangleIcon, ArrowUpRightIcon } from '@heroicons/vue/24/outline'
+import { ArrowLeftOnRectangleIcon, ArrowDownTrayIcon } from '@heroicons/vue/24/outline'
+import { defineAsyncComponent, ref } from 'vue'
+import { Dialog } from '../../shared/ui/volt'
+const AppUpdateCard = defineAsyncComponent(() => import('../../features/updates/AppUpdateCard.vue'))
+const GitHubAuthCard = defineAsyncComponent(
+  () => import('../../features/account/GitHubAuthCard.vue'),
+)
+const updatesOpen = ref(false)
 defineProps<{ compact?: boolean; hideVersion?: boolean }>()
 const { authEnabled } = useDeployment()
 const {
@@ -37,21 +44,42 @@ const {
       <span class="health-label">{{ serviceLabel }}</span>
     </router-link>
     <div class="nav-utility-row">
-      <router-link
-        v-if="!hideVersion && updateOffered"
-        to="/dashboard/settings"
-        class="nav-version update"
-        :title="$t('settings.update.updateTo', { version: latestVersion })"
-      >
-        {{ latestVersion }}
-        <ArrowUpRightIcon class="h-3 w-3" />
-      </router-link>
-      <span
-        v-else-if="!hideVersion"
-        class="nav-version"
+      <button
+        v-if="!hideVersion"
+        type="button"
+        class="nav-version min-h-8 cursor-pointer focus-visible:outline-2"
+        :class="{ update: updateOffered }"
+        aria-haspopup="dialog"
+        :aria-label="
+          updateOffered
+            ? $t('settings.update.updateTo', { version: latestVersion })
+            : $t('settings.update.title')
+        "
+        :title="
+          updateOffered
+            ? $t('settings.update.updateTo', { version: latestVersion })
+            : $t('settings.update.title')
+        "
+        @click="updatesOpen = true"
       >
         {{ version }}
-      </span>
+        <template v-if="updateOffered">
+          → {{ latestVersion }}
+          <ArrowDownTrayIcon class="size-3" />
+        </template>
+      </button>
+      <Dialog
+        v-if="updatesOpen"
+        v-model:visible="updatesOpen"
+        modal
+        :header="$t('settings.update.title')"
+        class="w-[calc(100vw-2rem)] max-w-xl"
+      >
+        <AppUpdateCard
+          :git-hub-auth-dialog="GitHubAuthCard"
+          embedded
+        />
+      </Dialog>
       <LanguageSwitcher variant="compact" />
       <template v-if="authEnabled">
         <router-link

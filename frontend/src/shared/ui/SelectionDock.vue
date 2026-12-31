@@ -54,6 +54,7 @@ const { t } = useI18n()
                 </span>
               </TooltipTarget>
             </slot>
+            <slot name="extra" />
           </div>
           <TooltipTarget
             as="button"

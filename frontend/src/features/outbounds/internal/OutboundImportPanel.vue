@@ -21,11 +21,10 @@ const {
   error,
   share,
 } = useOutboundImport()
-const jsonExample = JSON.stringify(
-  { type: 'socks', tag: 'relay', server: '192.0.2.10', server_port: 1080 },
-  null,
-  2,
-)
+const importExamples = [
+  'https://panel-a.example:9492/dashboard/inbounds#node-share=…',
+  '{"type":"socks","tag":"relay","server":"192.0.2.10","server_port":1080}',
+].join('\n\n')
 defineExpose({ open: openImportModal })
 </script>
 
@@ -61,7 +60,7 @@ defineExpose({ open: openImportModal })
         </p>
         <Textarea
           v-model="importInput"
-          :placeholder="jsonExample"
+          :placeholder="importExamples"
           :label="$t('outbounds.importModal.content')"
           class="max-sm:[&_textarea]:text-[16px]!"
           :disabled="parsing"

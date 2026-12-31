@@ -389,9 +389,12 @@ export default defineComponent({
                   onCopy: copy,
                   onClear: clear,
                 },
-                slots.selectionActions
-                  ? { default: () => slots.selectionActions?.({ selectedKeys: checked, clear }) }
-                  : undefined,
+                {
+                  ...(slots.selectionActions && {
+                    default: () => slots.selectionActions?.({ selectedKeys: checked, clear }),
+                  }),
+                  extra: slots.extraSelectionActions,
+                },
               )
             : null,
           toolbar && toolbarTarget.value

@@ -112,6 +112,7 @@ defineSlots<{
   cards?: (state: { selected: Set<string>; toggle: (key: string) => void }) => VNode[]
   /** Replaces the Dock's default copy action with page-specific bulk actions. */
   selectionActions?: (state: { selectedKeys: string[]; clear: () => void }) => VNode[]
+  extraSelectionActions?: () => VNode[]
   /** Shown when `empty` and not `loading`. */
   empty?: () => VNode[]
   /** Replaces the default spinner. */
@@ -238,6 +239,12 @@ const skeletonColumns = computed(() => loadingWidths.value.length || props.colum
           name="selectionActions"
           v-bind="state"
         />
+      </template>
+      <template
+        v-if="$slots.extraSelectionActions"
+        #extraSelectionActions
+      >
+        <slot name="extraSelectionActions" />
       </template>
       <template #default>
         <tr
