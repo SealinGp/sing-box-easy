@@ -109,11 +109,12 @@ export default {
     confirm: 'Are you sure you want to delete the outbound {tag}? This action cannot be undone.',
   },
   importModal: {
+    content: 'Node data or link',
     title: 'Import Outbounds',
     instructions:
-      'Paste native outbound JSON (one node, an array or an outbounds configuration), or subscription / node links. Use one line per link.',
-    inputPlaceholder:
-      "Examples:\nhttps://example.com/subscribe?token=xxx\nvmess://eyJhZGQiOiIxMC4xMC4xMC4xMCIsImFpZCI6IjAiLCJob3N0IjoiIiwiaWQiOiI...\nss://YWVzLTI1Ni1nY206cGFzc3dvcmQ={'@'}192.168.1.1:8388#MyNode\ntrojan://password{'@'}example.com:443?sni=example.com#TrojanNode",
+      'Paste node JSON, node links, a subscription or a share link. Use one line per node link.',
+    duplicate: 'Some selected nodes share a name. Choose one node per name.',
+    once: 'Confirming this import redeems the share link.',
     parse: 'Parse',
     parsing: 'Parsing...',
     parsedNodes: 'Parsed Nodes',

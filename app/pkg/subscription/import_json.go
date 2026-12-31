@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/SealinGp/sing-box-easy/app/pkg/fault"
 	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config"
 	"github.com/sagernet/sing-box/option"
 	singjson "github.com/sagernet/sing/common/json"
@@ -20,6 +21,8 @@ func parseNativeNodes(ctx context.Context, input string) ([]option.Outbound, err
 		}
 		if nodes, ok := object["outbounds"]; ok {
 			raw = nodes
+		} else if _, ok := object["inbounds"]; ok {
+			return nil, fault.New(fault.Input, "outboundJson.inbound")
 		} else {
 			raw = append(append([]byte{'['}, raw...), ']')
 		}
@@ -32,6 +35,11 @@ func parseNativeNodes(ctx context.Context, input string) ([]option.Outbound, err
 	for i, node := range objects {
 		if node == nil {
 			return nil, fmt.Errorf("outbounds[%d] must be an object", i)
+		}
+		for _, field := range []string{"listen", "listen_port", "users"} {
+			if _, ok := node[field]; ok {
+				return nil, fault.New(fault.Input, "outboundJson.inbound")
+			}
 		}
 		var kind string
 		_ = json.Unmarshal(node["type"], &kind)

@@ -2,11 +2,10 @@ package outbounds
 
 import (
 	"context"
+	"errors"
 
-	"github.com/SealinGp/sing-box-easy/app/pkg/logger"
 	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config"
 	"github.com/SealinGp/sing-box-easy/app/pkg/singbox/config/outbounds/nodetag"
-	"go.uber.org/zap"
 )
 
 // firstExistingTag returns the first candidate tag already present in the
@@ -31,43 +30,32 @@ func addOutbounds(ctx context.Context, m *config.Manager, outbounds []config.Out
 		return nil, nil, nil
 	}
 
-	// Pre-flight: compute the diff against the current on-disk config so we
-	// can decide whether a save is necessary before we touch anything.
-	current, err := m.GetOutboundsConfig()
-	if err != nil {
-		return nil, nil, err
-	}
-	existingTags := make(map[string]bool, len(current.Outbounds))
-	for _, existing := range current.Outbounds {
-		existingTags[existing.Tag] = true
-	}
-
-	toAdd := make([]config.Outbound, 0, len(outbounds))
-	for _, outbound := range outbounds {
-		// The first candidate is the tag to mint; the rest are older shapes the
-		// same node may already be stored under, so re-adding stays a skip rather
-		// than producing a second copy under a new tag.
-		candidates := nodetag.OutboundTagCandidates(outbound.Tag, outbound)
-		outbound.Tag = candidates[0]
-
-		if existing, found := firstExistingTag(existingTags, candidates); found {
-			skippedTags = append(skippedTags, existing)
-			continue
-		}
-		toAdd = append(toAdd, outbound)
-		addedTags = append(addedTags, outbound.Tag)
-	}
-
-	if len(toAdd) == 0 {
-		logger.Warn("all outbounds already exist; skipping save",
-			zap.Int("input", len(outbounds)),
-			zap.Int("skipped", len(skippedTags)))
-		return addedTags, skippedTags, nil
-	}
-
+	// Decide and append while holding the document lock. Concurrent imports
+	// of the same share must see the first import's committed tags.
+	noChanges := errors.New("all nodes already present")
 	err = m.UpdateOutboundsConfig(ctx, func(cfg *config.SingBoxConfig) error {
-		cfg.Outbounds = append(cfg.Outbounds, toAdd...)
+		existingTags := make(map[string]bool, len(cfg.Outbounds))
+		for _, existing := range cfg.Outbounds {
+			existingTags[existing.Tag] = true
+		}
+		for _, outbound := range outbounds {
+			candidates := nodetag.OutboundTagCandidates(outbound.Tag, outbound)
+			if existing, found := firstExistingTag(existingTags, candidates); found {
+				skippedTags = append(skippedTags, existing)
+				continue
+			}
+			outbound.Tag = candidates[0]
+			cfg.Outbounds = append(cfg.Outbounds, outbound)
+			existingTags[outbound.Tag] = true
+			addedTags = append(addedTags, outbound.Tag)
+		}
+		if len(addedTags) == 0 {
+			return noChanges
+		}
 		return nil
 	})
+	if errors.Is(err, noChanges) {
+		err = nil
+	}
 	return
 }

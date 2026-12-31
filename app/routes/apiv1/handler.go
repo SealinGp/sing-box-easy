@@ -2,6 +2,7 @@ package apiv1
 
 import (
 	"context"
+	"github.com/SealinGp/sing-box-easy/app/pkg/nodeshare"
 
 	"github.com/SealinGp/sing-box-easy/app/bootstrap"
 	"github.com/SealinGp/sing-box-easy/app/pkg/changes"
@@ -29,6 +30,7 @@ import (
 
 // Handler holds all dependencies for v1.12.12 API handlers
 type Handler struct {
+	nodeShares            *nodeshare.Service
 	changes               *changes.Service
 	trafficPolicies       *trafficpolicy.Service
 	system                *system.Service
@@ -61,6 +63,7 @@ func NewHandler(m *bootstrap.Modules) *Handler {
 		planner.SetRules(m.NodeRulesManager)
 	}
 	return &Handler{
+		nodeShares:            nodeshare.New(m.ConfigManager, m.Outbounds),
 		changes:               planner,
 		trafficPolicies:       m.TrafficPolicies,
 		system:                m.System,

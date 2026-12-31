@@ -22,3 +22,16 @@ func TestNativeNodeImport(t *testing.T) {
 		}
 	}
 }
+
+func TestPastedServerConfigExplainsHowToShare(t *testing.T) {
+	for _, input := range []string{
+		`{"type":"shadowsocks","listen":"::","listen_port":8388}`,
+		`[{"type":"vmess","users":[]}]`,
+		`{"inbounds":[]}`,
+	} {
+		_, err := PreviewImport(context.Background(), input)
+		if err == nil || err.Error() != "outboundJson.inbound" {
+			t.Fatalf("expected inbound guidance, got %v", err)
+		}
+	}
+}

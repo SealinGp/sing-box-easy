@@ -109,11 +109,11 @@ export default {
     confirm: '确定要删除出站 {tag} 吗？此操作无法撤销。',
   },
   importModal: {
+    content: '节点内容或链接',
     title: '导入出站',
-    instructions:
-      '粘贴原生出站 JSON（单个节点、数组或含 outbounds 的配置），或输入订阅 / 节点链接。多个链接请每行一个。',
-    inputPlaceholder:
-      "示例：\nhttps://example.com/subscribe?token=xxx\nvmess://eyJhZGQiOiIxMC4xMC4xMC4xMCIsImFpZCI6IjAiLCJob3N0IjoiIiwiaWQiOiI...\nss://YWVzLTI1Ni1nY206cGFzc3dvcmQ={'@'}192.168.1.1:8388#MyNode\ntrojan://password{'@'}example.com:443?sni=example.com#TrojanNode",
+    instructions: '粘贴节点 JSON、节点链接、订阅或分享链接。多个节点链接请每行一个。',
+    duplicate: '所选节点中有重名项。请为每个名称只选择一个节点。',
+    once: '确认导入后，分享链接即失效。',
     parse: '解析',
     parsing: '正在解析...',
     parsedNodes: '已解析节点',

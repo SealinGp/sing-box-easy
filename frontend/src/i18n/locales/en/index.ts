@@ -1,3 +1,4 @@
+import nodeShare from './nodeShare'
 import editor from './editor'
 import checks from './checks'
 import lifecycle from './lifecycle'
@@ -46,6 +47,7 @@ import dualStack from './dualStack'
 import ruleSet from './ruleSet'
 
 export default {
+  nodeShare,
   editor,
   clientExport,
   outboundJson,

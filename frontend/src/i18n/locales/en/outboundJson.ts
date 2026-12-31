@@ -6,5 +6,5 @@ export default {
   syntax: 'Incomplete JSON. Check brackets, quotes and commas.',
   objectRequired: 'Paste one outbound object. Use Import for multiple nodes.',
   typeRequired: 'Missing or unsupported outbound type.',
-  inbound: 'This is a server inbound. Use Copy on the Inbounds page to get its client node.',
+  inbound: 'This is an inbound configuration. Choose “Share as outbound” on the source server.',
 }

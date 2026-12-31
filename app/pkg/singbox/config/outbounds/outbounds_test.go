@@ -211,3 +211,32 @@ func TestReconciliationCannotMergeTwoOutbounds(t *testing.T) {
 		t.Fatal("conflicting rename reached commit")
 	}
 }
+
+func TestConcurrentImportsOfRepeatedNodeSaveOnce(t *testing.T) {
+	m, checks, _ := newManager(t, `{"outbounds":[]}`)
+	node := trojan("relay", "relay.example.org", 443)
+	type outcome struct {
+		added   int
+		skipped int
+		err     error
+	}
+	done := make(chan outcome, 2)
+	for range 2 {
+		go func() {
+			added, skipped, err := addOutbounds(context.Background(), m, []config.Outbound{node, node})
+			done <- outcome{len(added), len(skipped), err}
+		}()
+	}
+	var added, skipped int
+	for range 2 {
+		r := <-done
+		if r.err != nil {
+			t.Fatal(r.err)
+		}
+		added += r.added
+		skipped += r.skipped
+	}
+	if added != 1 || skipped != 3 || checks.validations != 1 || len(outboundTags(t, m)) != 1 {
+		t.Fatalf("added %d skipped %d validations %d", added, skipped, checks.validations)
+	}
+}

@@ -1,133 +1,146 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue/usetoast'
 import { nodesService } from '../nodesClient'
 import { useOutboundsStore } from '../store'
 import type { Outbound } from '../../../shared/config/outbound'
+import {
+  savePending,
+  readPending,
+  clearPending,
+  importShare,
+  isShareInput,
+  newClaimId,
+  previewShare,
+  type ImportRow,
+} from './shareImport'
 
 export function useOutboundImport() {
-  const { t } = useI18n()
+  const { t, te } = useI18n()
   const toast = useToast()
-  const outboundsStore = useOutboundsStore()
+  const store = useOutboundsStore()
   const showImportModal = ref(false)
   const importInput = ref('')
   const parsing = ref(false)
-  const parsedNodes = ref<Outbound[]>([])
-  const selectedNodes = ref<Set<string>>(new Set())
   const importing = ref(false)
-  const resetImportFlow = () => {
-    importInput.value = ''
+  const error = ref('')
+  const parsedNodes = ref<ImportRow[]>([])
+  const selectedNodes = ref(new Set<number>())
+  const share = computed(() => isShareInput(importInput.value))
+  let originals: Outbound[] = []
+  let claimId = ''
+
+  function resetPreview() {
     parsedNodes.value = []
     selectedNodes.value = new Set()
+    originals = []
+    error.value = ''
+    claimId = ''
   }
 
-  const openImportModal = () => {
-    if (parsing.value || importing.value) return
-    resetImportFlow()
+  function openImportModal() {
+    importInput.value = ''
+    resetPreview()
     showImportModal.value = true
   }
 
-  const closeImportModal = () => {
+  function closeImportModal() {
     showImportModal.value = false
-    resetImportFlow()
+    importInput.value = ''
+    resetPreview()
   }
 
-  const parseSubscription = async () => {
+  function message(err: unknown, fallback: string) {
+    if (!(err instanceof Error)) return t(fallback)
+    return te(err.message) ? t(err.message) : err.message
+  }
+
+  async function parseSubscription() {
     if (parsing.value || importing.value) return
-    if (!importInput.value.trim()) {
-      toast.add({
-        severity: 'error',
-        summary: t('outbounds.validation.title'),
-        detail: t('outbounds.toast.inputRequired'),
-        life: 3000,
-      })
+    resetPreview()
+    const input = importInput.value.trim()
+    if (!input) {
+      error.value = t('outbounds.toast.inputRequired')
       return
     }
-
     parsing.value = true
-    parsedNodes.value = []
-    selectedNodes.value = new Set()
-
     try {
-      const lines = importInput.value
-        .split('\n')
-        .map((line) => line.trim())
-        .filter((line) => line.length > 0)
-
-      const linesToParse = lines.join('\n')
-      const { data } = await nodesService.parseNodes(linesToParse)
-      parsedNodes.value = data.nodes
-
-      // Select all by default
-      selectedNodes.value = new Set(data.nodes.map((n) => n.tag))
-
-      if (data.nodes.length === 0) {
-        toast.add({
-          severity: 'warn',
-          summary: t('outbounds.toast.noNodesTitle'),
-          detail: t('outbounds.toast.noNodesDetail'),
-          life: 3000,
-        })
+      if (share.value) {
+        const pending = readPending(input)
+        if (pending) {
+          parsedNodes.value = pending.rows
+          claimId = pending.id
+        } else {
+          parsedNodes.value = await previewShare(input)
+          claimId = newClaimId()
+        }
+      } else {
+        originals = (await nodesService.parseNodes(input)).data.nodes
+        parsedNodes.value = originals
       }
-    } catch (err: any) {
-      toast.add({
-        severity: 'error',
-        summary: t('outbounds.errorTitle.parse'),
-        detail: err.message || t('outbounds.toast.parseFailed'),
-        life: 3000,
-      })
+      if (!parsedNodes.value.length) error.value = t('outbounds.toast.noNodesDetail')
+      selectedNodes.value = new Set(parsedNodes.value.keys())
+    } catch (err) {
+      error.value = message(err, 'outbounds.toast.parseFailed')
     } finally {
       parsing.value = false
     }
   }
 
-  const toggleNode = (tag: string) => {
+  function toggleNode(index: number) {
     if (importing.value) return
-    const next = new Set(selectedNodes.value)
-    if (next.has(tag)) next.delete(tag)
-    else next.add(tag)
-    selectedNodes.value = next
+    if (selectedNodes.value.has(index)) selectedNodes.value.delete(index)
+    else selectedNodes.value.add(index)
   }
 
-  const toggleSelectAll = () => {
-    if (parsing.value || importing.value) return
-    if (selectedNodes.value.size === parsedNodes.value.length) {
-      selectedNodes.value = new Set()
-    } else {
-      selectedNodes.value = new Set(parsedNodes.value.map((n) => n.tag))
-    }
+  function toggleSelectAll() {
+    selectedNodes.value =
+      selectedNodes.value.size === parsedNodes.value.length
+        ? new Set()
+        : new Set(parsedNodes.value.keys())
   }
 
-  const handleImport = async () => {
-    if (parsing.value || importing.value) return
+  async function handleImport() {
+    if (importing.value || !selectedNodes.value.size) return
+    error.value = ''
     importing.value = true
-
     try {
-      const outboundsToAdd: Outbound[] = []
-
-      parsedNodes.value.forEach((node) => {
-        if (selectedNodes.value.has(node.tag)) {
-          outboundsToAdd.push(node)
-        }
-      })
-
-      if (outboundsToAdd.length > 0) {
-        const { data } = await outboundsStore.addOutboundsBatch(outboundsToAdd)
-        toast.add({
-          severity: 'success',
-          summary: t('common.success'),
-          detail: t('outbounds.toast.importedOk', { added: data.added, skipped: data.skipped }),
-          life: 3000,
-        })
-        closeImportModal()
+      const tags = parsedNodes.value
+        .filter((_, index) => selectedNodes.value.has(index))
+        .map((node) => node.tag)
+      if (new Set(tags).size !== tags.length) {
+        error.value = t('outbounds.importModal.duplicate')
+        return
       }
-    } catch (err: any) {
+      let counts
+      if (share.value) {
+        savePending(
+          importInput.value.trim(),
+          claimId,
+          parsedNodes.value.filter((_, i) => selectedNodes.value.has(i)),
+        )
+        counts = await importShare(importInput.value.trim(), tags, claimId)
+        clearPending(importInput.value.trim())
+        await store.fetchOutbounds()
+      } else {
+        counts = (
+          await store.addOutboundsBatch(
+            originals.filter((_, index) => selectedNodes.value.has(index)),
+          )
+        ).data
+      }
       toast.add({
-        severity: 'error',
-        summary: t('outbounds.errorTitle.import'),
-        detail: err.message || t('outbounds.toast.importFailed'),
+        severity: 'success',
+        summary: t('common.success'),
+        detail: t('outbounds.toast.importedOk', {
+          added: counts.added_count,
+          skipped: counts.skipped_count ?? 0,
+        }),
         life: 3000,
       })
+      closeImportModal()
+    } catch (err) {
+      error.value = message(err, 'outbounds.toast.importFailed')
     } finally {
       importing.value = false
     }
@@ -140,12 +153,14 @@ export function useOutboundImport() {
     parsedNodes,
     selectedNodes,
     importing,
+    error,
+    share,
     openImportModal,
     closeImportModal,
     parseSubscription,
     toggleNode,
     toggleSelectAll,
     handleImport,
-    resetImportFlow,
+    resetPreview,
   }
 }

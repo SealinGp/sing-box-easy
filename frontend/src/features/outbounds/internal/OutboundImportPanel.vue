@@ -17,8 +17,15 @@ const {
   toggleNode,
   toggleSelectAll,
   handleImport,
-  resetImportFlow,
+  resetPreview,
+  error,
+  share,
 } = useOutboundImport()
+const jsonExample = JSON.stringify(
+  { type: 'socks', tag: 'relay', server: '192.0.2.10', server_port: 1080 },
+  null,
+  2,
+)
 defineExpose({ open: openImportModal })
 </script>
 
@@ -40,6 +47,13 @@ defineExpose({ open: openImportModal })
     class="w-full max-w-2xl"
   >
     <div class="space-y-4">
+      <p
+        v-if="error"
+        role="alert"
+        class="text-sm text-danger"
+      >
+        {{ error }}
+      </p>
       <!-- Input Section -->
       <div v-if="parsedNodes.length === 0">
         <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">
@@ -47,7 +61,9 @@ defineExpose({ open: openImportModal })
         </p>
         <Textarea
           v-model="importInput"
-          :placeholder="$t('outbounds.importModal.inputPlaceholder')"
+          :placeholder="jsonExample"
+          :label="$t('outbounds.importModal.content')"
+          class="max-sm:[&_textarea]:text-[16px]!"
           :disabled="parsing"
           :rows="6"
           full-width
@@ -66,6 +82,12 @@ defineExpose({ open: openImportModal })
 
       <!-- Parsed Nodes List -->
       <div v-else>
+        <p
+          v-if="share"
+          class="mb-3 text-sm text-text-secondary"
+        >
+          {{ $t('outbounds.importModal.once') }}
+        </p>
         <div class="flex items-center justify-between mb-3">
           <div>
             <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100">
@@ -99,17 +121,17 @@ defineExpose({ open: openImportModal })
         <div
           class="max-h-80 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-surface"
         >
-          <div
-            v-for="node in parsedNodes"
-            :key="node.tag"
+          <label
+            v-for="(node, index) in parsedNodes"
+            :key="index"
             class="flex items-center gap-3 p-3 hover:bg-gray-50 dark:hover:bg-slate-700 border-b border-gray-100 dark:border-gray-800 last:border-0 cursor-pointer"
-            @click="toggleNode(node.tag)"
           >
             <input
               type="checkbox"
-              :checked="selectedNodes.has(node.tag)"
+              :checked="selectedNodes.has(index)"
               class="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
-              @click.stop="toggleNode(node.tag)"
+              @change="toggleNode(index)"
+              :disabled="importing"
             />
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-2">
@@ -124,19 +146,19 @@ defineExpose({ open: openImportModal })
                 </Badge>
               </div>
               <p class="text-xs text-gray-500 dark:text-gray-500 truncate">
-                {{ (node as any).server || '-' }}:{{ (node as any).server_port || '-' }}
+                {{ node.server || '-' }}:{{ node.server_port || '-' }}
               </p>
             </div>
-          </div>
+          </label>
         </div>
 
         <div
-          class="flex justify-between items-center mt-4 pt-4 border-t border-gray-200 dark:border-gray-700"
+          class="flex flex-wrap gap-2 justify-between items-center mt-4 pt-4 border-t border-gray-200 dark:border-gray-700"
         >
           <Button
             variant="ghost"
             :disabled="importing"
-            @click="resetImportFlow"
+            @click="resetPreview"
           >
             {{ $t('outbounds.importModal.backToInput') }}
           </Button>

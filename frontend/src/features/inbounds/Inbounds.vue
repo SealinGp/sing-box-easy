@@ -18,6 +18,9 @@ import Table from '../../shared/ui/Table.vue'
 import TagField from '../../shared/config/forms/TagField.vue'
 import { tagIssue } from '../../shared/config/tagEdit'
 import SchemaFieldsEditor from '../../shared/config/forms/SchemaFieldsEditor.vue'
+import QuickInbound from './internal/QuickInbound.vue'
+import InboundShare from './internal/InboundShare.vue'
+import { ShareIcon } from '@heroicons/vue/24/outline'
 import InboundClientExport from './internal/InboundClientExport.vue'
 import { PlusIcon } from '@heroicons/vue/24/outline'
 import { inboundService } from './client'
@@ -37,6 +40,12 @@ import { ContextPanel, Select } from '../../shared/ui/volt'
 
 const loadPresetEditor = () => import('./internal/InboundPresets.vue')
 const inbounds = ref<Inbound[]>([])
+const selectedTags = ref<string[]>([])
+const sharePanel = ref<InstanceType<typeof InboundShare>>()
+async function shareCreated(tag: string) {
+  if (!inbounds.value.some((node) => node.tag === tag)) await fetchInbounds()
+  sharePanel.value?.open([tag])
+}
 const loading = ref(false)
 const toast = useToast()
 const { t, te } = useI18n()
@@ -251,6 +260,18 @@ const phone = usePhoneLayout()
         name="deployment"
         :refresh="fetchInbounds"
       />
+      <QuickInbound
+        @created="fetchInbounds"
+        @share="shareCreated"
+      />
+      <Button
+        variant="secondary"
+        :disabled="!inbounds.length"
+        @click="sharePanel?.open(selectedTags)"
+      >
+        <ShareIcon class="size-4" />
+        {{ t('nodeShare.title') }}
+      </Button>
       <ModulePresets
         :load-editor="loadPresetEditor"
         kind="inbounds"
@@ -267,6 +288,7 @@ const phone = usePhoneLayout()
 
     <div class="mobile-config-records table-surface">
       <Table
+        v-model:selected-keys="selectedTags"
         :force-cards="phone"
         :scroll="!phone"
         :loading="loading && inbounds.length === 0"
@@ -325,6 +347,15 @@ const phone = usePhoneLayout()
           </td>
           <td class="col-actions font-medium">
             <div class="flex items-center justify-end gap-1">
+              <button
+                type="button"
+                class="icon-action ui-control"
+                :aria-label="t('nodeShare.title')"
+                :title="t('nodeShare.title')"
+                @click.stop="sharePanel?.open([inbound.tag])"
+              >
+                <ShareIcon class="size-4" />
+              </button>
               <InboundClientExport :inbound="inbound" />
               <IconButton
                 action="edit"
@@ -340,6 +371,10 @@ const phone = usePhoneLayout()
       </Table>
     </div>
 
+    <InboundShare
+      ref="sharePanel"
+      :inbounds="inbounds"
+    />
     <!-- Add/Edit Modal -->
     <SplitEditor
       :visible="showModal"

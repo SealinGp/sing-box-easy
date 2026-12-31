@@ -72,6 +72,13 @@ func RegisterRoutes(h *server.Hertz, handler *Handler) {
 	auth.PUT("/settings/subscription-info-keywords", handler.UpdateSubscriptionInfoKeywords)
 
 	// Node Parsing API
+	admin.POST("/node-shares", handler.CreateNodeShare)
+	admin.DELETE("/node-shares/:id", handler.RevokeNodeShare)
+	admin.POST("/node-shares/preview", handler.PreviewNodeShare)
+	admin.POST("/node-shares/import", handler.ImportNodeShare)
+	v1.POST("/node-shares/resolve", handler.ResolveNodeShare)
+	admin.POST("/inbounds/quick", handler.QuickInbound)
+
 	auth.POST("/nodes/parse", handler.ParseNodes)
 	auth.POST("/nodes/from-inbound", handler.PreviewClientProfile)
 

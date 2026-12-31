@@ -49,3 +49,19 @@ func (h *Handler) DeleteInbound(ctx context.Context, c *app.RequestContext) {
 	}
 	respOK(ctx, c, result)
 }
+
+func (h *Handler) QuickInbound(ctx context.Context, c *app.RequestContext) {
+	var req struct {
+		Type string `json:"type"`
+	}
+	if err := c.BindJSON(&req); err != nil {
+		respErr(ctx, c, CodeBadRequest, "nodeShare.unsupported")
+		return
+	}
+	data, err := h.configuration().QuickInbound(ctx, req.Type)
+	if err != nil {
+		respondOperationError(ctx, c, err)
+		return
+	}
+	respOK(ctx, c, data)
+}

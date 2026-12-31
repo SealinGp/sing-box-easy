@@ -38,21 +38,9 @@ export class OutboundService {
     return response.data
   }
 
-  async addOutboundsBatch(outbounds: Outbound[]): Promise<
-    BasicResponse<{
-      total: number
-      added: number
-      skipped: number
-      results: Array<{ tag: string; added: boolean; reason?: string }>
-    }>
-  > {
+  async addOutboundsBatch(outbounds: Outbound[]) {
     const response = await this.api.post<
-      BasicResponse<{
-        total: number
-        added: number
-        skipped: number
-        results: Array<{ tag: string; added: boolean; reason?: string }>
-      }>
+      BasicResponse<{ added_count: number; skipped_count?: number }>
     >('/outbounds/batch', { outbounds })
     return response.data
   }
