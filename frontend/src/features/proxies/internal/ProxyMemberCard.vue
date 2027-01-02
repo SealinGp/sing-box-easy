@@ -31,7 +31,7 @@ const emit = defineEmits<{
     :aria-pressed="group.switchable ? member.name === group.now : undefined"
     :disabled="group.switchable ? switchingTo !== '' : undefined"
     :aria-description="group.switchable ? undefined : $t('proxies.hintAutomatic')"
-    class="flex min-w-0 flex-col gap-1 rounded-control border px-2.5 py-2 text-left transition-colors"
+    class="proxy-member flex min-w-0 flex-col gap-1 rounded-control border px-2.5 py-2 text-left transition-colors"
     :class="[
       member.name === focusedNode ? 'focus-target' : '',
       member.name === group.now
@@ -50,10 +50,10 @@ const emit = defineEmits<{
     ]"
     @click="group.switchable && member.name !== group.now && emit('select', member.name)"
   >
-    <span class="flex min-w-0 items-center gap-1.5">
+    <span class="member-main flex min-w-0 items-center gap-1.5">
       <TooltipTarget
         as="span"
-        class="min-w-0 flex-1 truncate text-xs font-medium"
+        class="member-label min-w-0 flex-1 truncate text-xs font-medium"
         :class="
           group.switchable || member.name === group.now
             ? 'text-gray-900 dark:text-gray-100'
@@ -75,7 +75,7 @@ const emit = defineEmits<{
         tabindex="0"
         :text="$t('connections.details.openProxyGroup', { name: member.name })"
         :aria-label="$t('connections.details.openProxyGroup', { name: member.name })"
-        class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-primary-600 focus-visible:outline-2 focus-visible:outline-primary-500"
+        class="inline-flex h-8 w-8 max-md:size-11 shrink-0 items-center justify-center rounded-control text-primary-600 focus-visible:outline-2 focus-visible:outline-primary-500"
         @click.stop="emit('inspect', member.name)"
         @keydown.enter.stop.prevent="emit('inspect', member.name)"
         @keydown.space.stop.prevent="emit('inspect', member.name)"
@@ -87,16 +87,16 @@ const emit = defineEmits<{
       </TooltipTarget>
     </span>
     <span
-      class="flex items-center justify-between gap-1.5 text-[11px] text-gray-500 dark:text-gray-400"
+      class="member-details flex items-center justify-between gap-1.5 text-[11px] text-gray-500 dark:text-gray-400"
     >
-      <span class="flex min-w-0 items-center gap-1">
+      <span class="member-protocol flex min-w-0 items-center gap-1">
         <TooltipTarget
           v-if="!group.switchable"
           as="span"
           tabindex="0"
           :text="$t('proxies.hintAutomatic')"
           :aria-label="$t('proxies.hintAutomatic')"
-          class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control focus-visible:outline-2 focus-visible:outline-primary-500"
+          class="inline-flex h-8 w-8 max-md:size-11 shrink-0 items-center justify-center rounded-control focus-visible:outline-2 focus-visible:outline-primary-500"
         >
           <LockClosedIcon
             class="h-3.5 w-3.5"
@@ -117,7 +117,7 @@ const emit = defineEmits<{
         as="span"
         role="button"
         tabindex="0"
-        class="lat-badge inline-block min-w-[46px] flex-none rounded-full px-[7px] py-px text-center text-[11px] font-semibold tabular-nums lat-button cursor-pointer transition-[box-shadow,filter] duration-[var(--motion-feedback)] ease-[var(--motion-continuous)] [&:hover:not(:disabled):not([aria-disabled=true])]:shadow-[0_0_0_1.5px_currentColor] focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 disabled:cursor-wait aria-disabled:cursor-wait"
+        class="lat-badge max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-10 inline-block min-w-[46px] flex-none rounded-full px-[7px] py-px text-center text-[11px] font-semibold tabular-nums lat-button cursor-pointer transition-[box-shadow,filter] duration-[var(--motion-feedback)] ease-[var(--motion-continuous)] [&:hover:not(:disabled):not([aria-disabled=true])]:shadow-[0_0_0_1.5px_currentColor] focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 disabled:cursor-wait aria-disabled:cursor-wait"
         :class="[TIER_BADGE[latencyTier(member.delay)], { 'animate-pulse': testing }]"
         :aria-disabled="testing"
         :aria-label="$t('proxies.testNode', { node: displayName(member.name) })"

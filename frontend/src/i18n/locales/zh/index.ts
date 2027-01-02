@@ -1,3 +1,5 @@
+import machine from './machine'
+import ep from './ep'
 import nodeShare from './nodeShare'
 import editor from './editor'
 import checks from './checks'
@@ -58,6 +60,8 @@ export default {
   lab,
   common,
   workspace,
+  machine,
+  ep,
   nav,
   configProblem,
   proxies,

@@ -132,7 +132,7 @@ func (au *Reconciler) Apply(ctx context.Context, subID string, build func(*confi
 		// and regenerate Filter/Group outbounds from the current rule set. This
 		// is a full, deterministic rebuild from (endpoints + rules), so it
 		// handles adds/deletes/renames and multiple subscriptions uniformly.
-		rebuilt, rerr := au.Rebuild(newOutbounds, subID)
+		rebuilt, rerr := au.Rebuild(newOutbounds, subID, c.EndpointTags...)
 		if rerr != nil {
 			return &config.ValidationError{Stage: config.ValidationStagePanelGuard, Err: fmt.Errorf("cannot verify node rule ownership: %w", rerr)}
 		}
@@ -160,7 +160,7 @@ func (au *Reconciler) Apply(ctx context.Context, subID string, build func(*confi
 // current rule set and the endpoints present in `outbounds`, then removes empty
 // groups and their references. Without a rules provider only cleanup runs;
 // the legacy path already handled additions.
-func (au *Reconciler) Rebuild(outbounds []config.Outbound, subID string) ([]config.Outbound, error) {
+func (au *Reconciler) Rebuild(outbounds []config.Outbound, subID string, endpointTags ...string) ([]config.Outbound, error) {
 	if au.nodeRules == nil {
 		return nodegroup.PruneEmptyGroups(nil, outbounds), nil
 	}
@@ -178,7 +178,7 @@ func (au *Reconciler) Rebuild(outbounds []config.Outbound, subID string) ([]conf
 		OptIn:     nodegroup.OptInTags(outbounds),
 	}
 	filterSpecs, groupSpecs, _, others := noderules.BuildSpecs(filters, groups, pool)
-	rebuilt := nodegroup.BuildGroupOutbounds(outbounds, filterSpecs, groupSpecs)
+	rebuilt := nodegroup.BuildGroupOutbounds(outbounds, filterSpecs, groupSpecs, endpointTags...)
 	rebuilt = nodegroup.PruneEmptyGroups(outbounds, rebuilt)
 
 	logger.Info("Rebuilt node-rules groups",

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import EndpointMembers from './EndpointMembers.vue'
+import NestedGroups from './NestedGroups.vue'
 import SplitEditor from '../../../shared/ui/editor/SplitEditor.vue'
 
 import TooltipTarget from '../../../shared/ui/TooltipTarget.vue'
@@ -57,6 +59,13 @@ const filterItems = computed(() =>
     source: f,
     select: () => startEditFilter(f),
   })),
+)
+const directTags = computed(() =>
+  groupForm.extra_tags.filter(
+    (tag) =>
+      !groups.value.some((g) => g.name === tag) &&
+      !state.preview.value?.endpoint_refs?.some((e) => e.tag === tag),
+  ),
 )
 const groupItems = computed(() =>
   groups.value.map((g) => ({
@@ -315,6 +324,7 @@ const groupItems = computed(() =>
       <Button
         variant="secondary"
         size="sm"
+        class="max-md:min-h-11 max-md:min-w-16"
         action
         @click="cancelFilterEdit"
       >
@@ -323,6 +333,7 @@ const groupItems = computed(() =>
       <Button
         variant="primary"
         size="sm"
+        class="max-md:min-h-11 max-md:min-w-16"
         action
         :disabled="blocked"
         :loading="savingEditor"
@@ -371,7 +382,7 @@ const groupItems = computed(() =>
             type="button"
             :aria-pressed="groupForm.filter_ids.includes(f.id)"
             @click="toggleGroupFilter(f.id)"
-            class="min-h-9 cursor-pointer rounded-control border px-3 py-1.5 text-sm font-semibold break-all transition-colors focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none"
+            class="min-h-9 max-md:min-h-11 cursor-pointer rounded-control border px-3 py-1.5 text-sm font-semibold break-all transition-colors focus-visible:outline-2 focus-visible:outline-primary motion-reduce:transition-none"
             :class="
               groupForm.filter_ids.includes(f.id)
                 ? 'bg-primary-600 border-primary-600 text-white'
@@ -389,6 +400,9 @@ const groupItems = computed(() =>
         </div>
       </div>
 
+      <NestedGroups :key="editingGroupId ?? undefined" />
+      <EndpointMembers />
+
       <!--
           Outbounds named directly. Separate from the filter chips above
           because they are a different kind of member: a `direct` outbound is
@@ -405,21 +419,24 @@ const groupItems = computed(() =>
         </label>
 
         <div
-          v-if="groupForm.extra_tags.length"
+          v-if="directTags.length"
           class="flex flex-wrap gap-1"
         >
           <span
-            v-for="tag in groupForm.extra_tags"
+            v-for="tag in directTags"
             :key="tag"
-            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-control text-[11px] bg-emerald-50/60 dark:bg-emerald-950/10 border border-emerald-200/50 dark:border-emerald-900/30 text-emerald-700 dark:text-emerald-400 font-medium"
+            class="inline-flex max-w-full items-center gap-1 px-2 py-0.5 rounded-control text-[11px] bg-emerald-50/60 dark:bg-emerald-950/10 border border-emerald-200/50 dark:border-emerald-900/30 text-emerald-700 dark:text-emerald-400 font-medium"
           >
-            <ProxyLink :tag="tag" />
+            <ProxyLink
+              :tag="tag"
+              class="min-w-0 wrap-anywhere"
+            />
             <TooltipTarget
               as="button"
               type="button"
               :text="t('nodeRules.form.removeMember', { tag })"
               :aria-label="t('nodeRules.form.removeMember', { tag })"
-              class="grid size-8 cursor-pointer place-items-center rounded-control hover:text-danger focus-visible:outline-2 focus-visible:outline-primary"
+              class="grid size-8 shrink-0 max-md:size-11 cursor-pointer place-items-center rounded-control hover:text-danger focus-visible:outline-2 focus-visible:outline-primary"
               @click="removeGroupTag(tag)"
             >
               <XMarkIcon
@@ -450,6 +467,7 @@ const groupItems = computed(() =>
       <Button
         variant="secondary"
         size="sm"
+        class="max-md:min-h-11 max-md:min-w-16"
         action
         @click="cancelGroupEdit"
       >
@@ -458,6 +476,7 @@ const groupItems = computed(() =>
       <Button
         variant="primary"
         size="sm"
+        class="max-md:min-h-11 max-md:min-w-16"
         action
         :disabled="blocked"
         :loading="savingEditor"

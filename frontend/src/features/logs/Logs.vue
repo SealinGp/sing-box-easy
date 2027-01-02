@@ -5,6 +5,7 @@ import IconButton from '../../shared/ui/IconButton.vue'
 import { pendingLogSearch } from '../../shared/runtime/logSearch'
 import { useRoute } from 'vue-router'
 import { coreProfile, matchMigration } from '../../shared/config/coreProfile'
+import { usePhoneLayout } from '../../shared/ui/usePhoneLayout'
 import { useWorkspaceActive } from '../../shared/ui/workspaceContext'
 import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -26,6 +27,7 @@ import { useLogStream, MAX_LINES, type LogFeed } from './useLogStream'
 
 const { t } = useI18n()
 const toast = useToast()
+const phone = usePhoneLayout()
 
 /**
  * Which log is on screen.
@@ -311,7 +313,7 @@ onMounted(async () => {
     </div>
 
     <!-- Status row -->
-    <div class="mb-2 flex items-center gap-3 text-sm shrink-0">
+    <div class="mb-2 flex items-center gap-3 text-sm shrink-0 max-md:flex-wrap max-md:gap-1">
       <span class="flex items-center gap-1.5">
         <span
           class="w-2 h-2 rounded-pill"
@@ -375,11 +377,11 @@ onMounted(async () => {
     </div>
 
     <!-- Filters -->
-    <div class="mb-2 flex shrink-0 flex-wrap items-center gap-2">
+    <div class="mb-2 flex shrink-0 flex-wrap items-center gap-2 max-md:gap-1">
       <select
         v-model="minLevel"
         :aria-label="$t('logs.level.label')"
-        class="h-8 rounded-control border border-gray-300 bg-white px-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+        class="h-8 max-md:h-11 max-md:max-w-[42%] rounded-control border border-gray-300 bg-white px-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
       >
         <option
           v-for="option in LEVEL_OPTIONS"
@@ -393,9 +395,9 @@ onMounted(async () => {
         v-model="query"
         @input="literal = false"
         type="search"
-        :placeholder="$t('logs.searchPlaceholder')"
+        :placeholder="$t(phone ? 'common.search' : 'logs.searchPlaceholder')"
         :aria-label="$t('logs.searchPlaceholder')"
-        class="h-8 min-w-0 flex-[1_1_220px] rounded-control border border-gray-300 bg-white px-2.5 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+        class="h-8 min-w-0 flex-[1_1_220px] max-md:basis-36 max-md:h-11 rounded-control border border-gray-300 bg-white px-2.5 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
       />
 
       <!--

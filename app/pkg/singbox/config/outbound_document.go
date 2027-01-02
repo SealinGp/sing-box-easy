@@ -131,7 +131,7 @@ func (m *Manager) GetOutboundsConfig() (*SingBoxConfig, error) {
 	if err != nil {
 		return nil, err
 	}
-	cfg := &SingBoxConfig{}
+	cfg := &SingBoxConfig{EndpointTags: endpointTags(sections["endpoints"])}
 	cfg.Outbounds = typedOutbounds(records)
 	return cfg, nil
 }
@@ -177,7 +177,7 @@ func (m *Manager) ReconcileOutbounds(ctx context.Context, owns func(string) bool
 			}
 		}
 	}
-	cfg := &SingBoxConfig{}
+	cfg := &SingBoxConfig{EndpointTags: endpointTags(sections["endpoints"])}
 	cfg.Outbounds = typedOutbounds(records)
 	if err := updateFn(cfg); err != nil {
 		return err
@@ -211,4 +211,21 @@ func (m *Manager) ReconcileOutbounds(ctx context.Context, owns func(string) bool
 		return err
 	}
 	return m.saveStructured(ctx, raw, updated)
+}
+
+// Read only the tag so a newer endpoint type survives an outbound rebuild.
+func endpointTags(raw json.RawMessage) []string {
+	var items []struct {
+		Tag string `json:"tag"`
+	}
+	if json.Unmarshal(raw, &items) != nil {
+		return nil
+	}
+	var tags []string
+	for _, item := range items {
+		if item.Tag != "" {
+			tags = append(tags, item.Tag)
+		}
+	}
+	return tags
 }

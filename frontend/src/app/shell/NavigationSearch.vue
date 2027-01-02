@@ -7,6 +7,8 @@ import { searchMenu, type MenuGroup } from '../navigation/menu'
 const props = defineProps<{ groups: MenuGroup[] }>()
 const visible = defineModel<boolean>({ required: true })
 const router = useRouter()
+const triggerSelector = '.nav-search-trigger, [data-mobile-search]'
+const viewportHeight = ref<string>()
 const query = ref('')
 const active = ref(0)
 const input = ref<HTMLInputElement>()
@@ -15,7 +17,7 @@ const results = computed(() => searchMenu(props.groups, query.value))
 watch(query, () => {
   active.value = 0
 })
-watch(visible, async (value) => {
+watch(visible, async (value, _, onCleanup) => {
   if (!value) {
     panel.value?.hide()
     return
@@ -24,14 +26,27 @@ watch(visible, async (value) => {
   active.value = 0
   await nextTick()
   if (!visible.value) return
-  const focused = document.activeElement?.closest<HTMLElement>('.nav-search-trigger')
+  const focused = document.activeElement?.closest<HTMLElement>(triggerSelector)
   const anchor =
     focused ??
-    [...document.querySelectorAll<HTMLElement>('.nav-search-trigger')].find(
+    [...document.querySelectorAll<HTMLElement>(triggerSelector)].find(
       (element) => element.getClientRects().length,
     )
-  if (anchor) panel.value?.showAt(anchor)
-  else visible.value = false
+  if (!anchor) {
+    visible.value = false
+    return
+  }
+  // iOS keeps the layout viewport tall when the software keyboard appears.
+  const viewport = window.visualViewport
+  if (viewport && anchor.hasAttribute('data-mobile-search')) {
+    const resize = () => {
+      viewportHeight.value = viewport.height + 'px'
+    }
+    resize()
+    viewport.addEventListener('resize', resize)
+    onCleanup(() => viewport.removeEventListener('resize', resize))
+  }
+  panel.value?.showAt(anchor)
 })
 async function focusInput() {
   await nextTick()
@@ -58,7 +73,10 @@ async function navigate(index = active.value) {
     @show="focusInput"
     @hide="visible = false"
   >
-    <div class="navigation-search">
+    <div
+      class="navigation-search"
+      :style="{ '--search-viewport': viewportHeight }"
+    >
       <div class="palette-input">
         <MagnifyingGlassIcon class="h-5 w-5 shrink-0" />
         <!-- Ready for typing as soon as the anchored search opens. -->
@@ -74,6 +92,7 @@ async function navigate(index = active.value) {
           :aria-activedescendant="results.length ? 'nav-result-' + active : undefined"
           :placeholder="$t('nav.searchPlaceholder')"
           autocomplete="off"
+          @keydown.esc.stop.prevent="visible = false"
           @keydown.down.prevent="move(1)"
           @keydown.up.prevent="move(-1)"
           @keydown.enter.prevent="navigate()"

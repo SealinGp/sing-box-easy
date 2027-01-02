@@ -1,5 +1,7 @@
 import { useEditorSaved } from '../../../shared/ui/editor/editorContext'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, watch, onMounted, reactive, ref } from 'vue'
+import { useWorkspaceActive } from '../../../shared/ui/workspaceContext'
+import { useOutboundsStore } from '../store'
 import { useFocusTarget } from '../../../shared/ui/useFocusTarget'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
@@ -370,6 +372,7 @@ export function useNodeRulesPage() {
     notice.value = ''
     try {
       await store.apply()
+      await refreshConfigured()
       notice.value = t('nodeRules.applied')
       await store.runPreview()
     } catch (e) {
@@ -385,8 +388,33 @@ export function useNodeRulesPage() {
 
   // A managed outbound's tag IS its Filter's or Group's name, so the name is
   // what an Outbounds/Proxies link carries here.
-  const { isFocused } = useFocusTarget(() => filters.value.length + groups.value.length > 0)
+  const outbounds = useOutboundsStore()
+  const ready = ref(false)
+  const configured = computed(() =>
+    ready.value ? new Set(outbounds.outbounds.map((item) => item.tag)) : null,
+  )
+  async function refreshConfigured() {
+    ready.value = false
+    try {
+      await outbounds.fetchOutbounds()
+      ready.value = true
+    } catch {
+      /* No links without confirmed targets. */
+    }
+  }
+  const active = useWorkspaceActive()
+  watch(
+    active,
+    (on) => {
+      if (on) void refreshConfigured()
+    },
+    { immediate: true },
+  )
+  const { focus, isFocused } = useFocusTarget(() => filters.value.length + groups.value.length > 0)
 
+  watch([active, focus], ([on, tag]) => {
+    if (on && tag) mode.value = 'edit'
+  })
   onMounted(async () => {
     await Promise.all([store.fetchAll(), store.fetchCatalog()])
     await store.runPreview()
@@ -440,5 +468,6 @@ export function useNodeRulesPage() {
     doApply,
     filterName,
     isFocused,
+    configured,
   }
 }

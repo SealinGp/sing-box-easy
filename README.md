@@ -40,7 +40,7 @@ sing-box-easy 是一个带有现代化 Web 界面的 sing-box 配置管理工具
 
 | 系统 | 安装方式 | 文档 |
 | --- | --- | --- |
-| **OpenWrt** / ImmortalWrt / LEDE | `opkg` 安装 `.ipk`，附带 LuCI 菜单入口 | **[openwrt_install.md](openwrt_install.md)** |
+| **OpenWrt** / ImmortalWrt / LEDE | OpenWrt 25.12+ 用 `apk` 安装 `.apk`，旧版用 `opkg` 安装 `.ipk`，附带 LuCI 菜单入口 | **[openwrt_install.md](openwrt_install.md)** |
 | **Debian / Ubuntu** 及衍生版 | 一键脚本 + systemd 服务 | **[debian_install.md](debian_install.md)** |
 
 两份文档都包含：所需的前置条件、初始化向导在该系统上的推荐值、配置文件路径、默认端口与修改方法、服务的启停与重启、升级和卸载，以及常见问题排查。

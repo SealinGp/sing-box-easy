@@ -159,50 +159,54 @@ onMounted(fetchStatus)
       </div>
 
       <div
-        v-if="status.pid"
-        class="text-xs text-gray-600 dark:text-gray-400"
+        v-if="status.pid || status.uptime || lastStartedRelative || status.version"
+        class="grid gap-2 max-md:grid-cols-2 max-md:gap-1 max-md:wrap-anywhere"
       >
-        <p>
-          <span class="font-semibold">{{ $t('overview.pid') }}:</span>
-          {{ status.pid }}
-        </p>
-      </div>
+        <div
+          v-if="status.pid"
+          class="text-xs text-gray-600 dark:text-gray-400"
+        >
+          <p>
+            <span class="font-semibold">{{ $t('overview.pid') }}:</span>
+            {{ status.pid }}
+          </p>
+        </div>
 
-      <div
-        v-if="status.uptime"
-        class="text-xs text-gray-600 dark:text-gray-400"
-      >
-        <p>
-          <span class="font-semibold">{{ $t('overview.uptime') }}:</span>
-          {{ status.uptime }}
-        </p>
-      </div>
+        <div
+          v-if="status.uptime"
+          class="text-xs text-gray-600 dark:text-gray-400"
+        >
+          <p>
+            <span class="font-semibold">{{ $t('overview.uptime') }}:</span>
+            {{ status.uptime }}
+          </p>
+        </div>
 
-      <div
-        v-if="lastStartedRelative"
-        class="text-xs text-gray-600 dark:text-gray-400"
-      >
-        <p>
-          <span class="font-semibold">{{ $t('overview.lastStarted') }}:</span>
-          <TooltipTarget
-            as="span"
-            :text="lastStartedAbsolute"
-          >
-            {{ lastStartedRelative }}
-          </TooltipTarget>
-        </p>
-      </div>
+        <div
+          v-if="lastStartedRelative"
+          class="text-xs text-gray-600 dark:text-gray-400"
+        >
+          <p>
+            <span class="font-semibold">{{ $t('overview.lastStarted') }}:</span>
+            <TooltipTarget
+              as="span"
+              :text="lastStartedAbsolute"
+            >
+              {{ lastStartedRelative }}
+            </TooltipTarget>
+          </p>
+        </div>
 
-      <div
-        v-if="status.version"
-        class="text-xs text-gray-600 dark:text-gray-400"
-      >
-        <p>
-          <span class="font-semibold">{{ $t('overview.version') }}:</span>
-          {{ status.version }}
-        </p>
+        <div
+          v-if="status.version"
+          class="text-xs text-gray-600 dark:text-gray-400"
+        >
+          <p>
+            <span class="font-semibold">{{ $t('overview.version') }}:</span>
+            {{ status.version }}
+          </p>
+        </div>
       </div>
-
       <div class="pt-2 border-t border-gray-200 dark:border-gray-700">
         <div class="grid grid-cols-3 gap-2">
           <Button

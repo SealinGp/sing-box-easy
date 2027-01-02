@@ -1,4 +1,4 @@
-// Outbound Node Rules page strings.
+// Group Rules page strings.
 export default {
   form: {
     keyword: 'Keyword',
@@ -21,17 +21,18 @@ export default {
     interval: 'Test interval',
     tolerance: 'Tolerance (ms)',
   },
-  title: 'Outbound Node Rules',
+  title: 'Group Rules',
   subtitle:
-    'Auto-organize subscription nodes into Filters (keyword-matched buckets) and Groups (sets of Filters).',
+    'Auto-organize subscription nodes into Filters (keyword-matched buckets) and Groups (filters, nested groups and outbounds).',
   preview: 'Preview',
   applyNow: 'Apply Now',
   applying: 'Applying…',
-  applied: 'Node rules applied to config.',
+  applied: 'Group rules applied to config.',
   templates: 'Quick-add templates',
   filters: 'Filters (Region Nodes)',
   groups: 'Groups (Group Nodes)',
   addFilter: 'Add Filter',
+  groupCycle: 'Would create a cycle',
   addGroup: 'Add Group',
   modal: {
     addFilter: 'Add Filter',
@@ -91,7 +92,7 @@ export default {
     codesHint: 'Hover a code to see every spelling it expands to.',
   },
   noMatchers: 'no matchers',
-  noFilters: 'no filters selected',
+  noFilters: 'no members selected',
   noGroups: 'No groups yet.',
   fallback: 'Fallback',
   fallbackHint: 'Catches every node that matches no other Filter. Cannot be deleted.',

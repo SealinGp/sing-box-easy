@@ -13,8 +13,10 @@ const subscriptionName = (tag: string) => names.value[nodeSubscriptionId(tag)]
 <template>
   <OutboundsList
     :subscription-name="subscriptionName"
+    :subscription-id="nodeSubscriptionId"
+    :subscriptions="names"
     :node-label="nodeNameWithoutSubscription"
   >
-    <template #source="{ name }"><SubscriptionSource :name="name" /></template>
+    <template #source="{ tag }"><SubscriptionSource :name="tag" /></template>
   </OutboundsList>
 </template>

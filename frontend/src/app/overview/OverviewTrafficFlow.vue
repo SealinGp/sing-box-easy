@@ -39,6 +39,15 @@ const {
   connecting,
   error,
 } = useConnectionsPage()
+import { livePaths } from './livePaths'
+import { inject } from 'vue'
+const samples = inject(livePaths, null)
+watch(active, (rows) => {
+  if (samples) samples.value = rows
+})
+onBeforeUnmount(() => {
+  if (samples) samples.value = []
+})
 const service = useServiceStore()
 onMounted(() => service.startPolling())
 onBeforeUnmount(() => service.stopPolling())

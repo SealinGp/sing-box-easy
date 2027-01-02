@@ -1,65 +1,89 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import InstanceBadge from '../../features/instance/Badge.vue'
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import {
-  ChevronRightIcon,
-  EllipsisHorizontalCircleIcon,
-  MagnifyingGlassIcon,
-  XMarkIcon,
-} from '@heroicons/vue/24/outline'
+import { CheckIcon, ChevronRightIcon, XMarkIcon } from '@heroicons/vue/24/outline'
 import { isMenuActive, type MenuGroup } from '../navigation/menu'
+import { useMobileMenu } from './useMobileMenu'
+import { useInterfaceMotion } from '../../shared/ui/useInterfaceMotion'
 import { useNavChrome } from './useNavChrome'
 import { useDeployment } from '../useDeployment'
 import { workspaceLabel } from '../navigation/workspaceLabels'
 import { useConfirm } from '../../shared/ui/useConfirm'
+import MobileDock from './MobileDock.vue'
 import LanguageSwitcher from './LanguageSwitcher.vue'
 
 const props = defineProps<{ menuItems: MenuGroup[] }>()
 defineEmits<{ search: [] }>()
 const { t } = useI18n()
 const route = useRoute()
-const dialog = ref<HTMLDialogElement>()
-const open = ref(false)
-const primary = computed(() => props.menuItems.find((group) => group.id === 'monitor')?.items ?? [])
-const secondary = computed(() => props.menuItems.filter((group) => group.id !== 'monitor'))
+const { dialog, open, showMore, closeMore, onClosed } = useMobileMenu()
+const motion = useInterfaceMotion()
+const settingsPath = '/dashboard/settings'
+const settings = computed(() =>
+  props.menuItems.flatMap((group) => group.items).find((item) => item.path === settingsPath),
+)
+const floatingButton =
+  'mobile-glass inline-flex h-13 items-center justify-center gap-2 text-base font-semibold text-text-primary focus-visible:outline-2 focus-visible:outline-primary motion-safe:transition-transform motion-safe:active:scale-95'
+const primary = computed(() => {
+  const all = props.menuItems.flatMap((group) => group.items)
+  return ['overview', 'proxies', 'connections', 'logs'].flatMap((path) =>
+    all.filter((item) => item.path === '/dashboard/' + path),
+  )
+})
+const secondary = computed(() =>
+  props.menuItems
+    .filter((group) => group.id !== 'monitor')
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => item.path !== settingsPath),
+    })),
+)
 const { serviceLabel, serviceDotClass, handleLogout } = useNavChrome()
 const { authEnabled } = useDeployment()
 const { confirm } = useConfirm()
-const isPrimary = computed(() => primary.value.some((item) => item.path === route.path))
-const names = ['nav.overview', 'nav.mobileProxies', 'nav.liveConnections', 'nav.logs']
-const heading = computed(() => {
-  const index = primary.value.findIndex((item) => item.path === route.path)
-  return index === -1 ? workspaceLabel(route.path, t) : t(names[index]!)
-})
+const heading = computed(
+  () =>
+    primary.value.find((item) => item.path === route.path)?.name ?? workspaceLabel(route.path, t),
+)
 async function signOut() {
-  closeMore()
-  await nextTick()
+  await closeMore()
   if (await confirm({ message: t('nav.confirmSignOut'), confirmLabel: t('nav.signOut') }))
     await handleLogout()
 }
-function showMore() {
-  dialog.value?.showModal()
-  open.value = true
+// Let lazy routes mount under the menu before fading it out. Selecting the
+// current destination won't change the route, so dismiss it directly.
+function closeIfCurrent(path: string) {
+  if (path === route.path) void closeMore()
 }
-function closeMore() {
-  dialog.value?.close()
-}
-watch(() => route.path, closeMore)
+watch(
+  () => route.fullPath,
+  (_, __, onCleanup) => {
+    if (!open.value) return
+    // Give Safari one paint to commit the new pane under the opaque menu.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => void closeMore())
+    })
+    onCleanup(() => cancelAnimationFrame(frame))
+  },
+  { flush: 'post' },
+)
 </script>
 
 <template>
   <header
-    class="order-first flex min-w-0 shrink-0 items-center gap-2 bg-bg-primary px-4 pt-[env(safe-area-inset-top)]"
+    class="order-first flex min-w-0 shrink-0 items-center gap-2 bg-bg-primary px-3 pt-[env(safe-area-inset-top)]"
   >
     <img
       src="/logo.svg"
       alt=""
-      class="size-7 shrink-0"
+      class="size-6 shrink-0"
     />
-    <p class="min-w-0 flex-1 truncate py-3 text-[22px] font-bold tracking-tight">
-      {{ heading }}
-    </p>
+    <div class="min-w-0 flex-1 py-1">
+      <p class="truncate text-base font-semibold tracking-tight">{{ heading }}</p>
+      <RouterLink to="/dashboard/overview"><InstanceBadge inline /></RouterLink>
+    </div>
     <span
       v-if="route.path === '/dashboard/overview'"
       class="flex shrink-0 items-center gap-1.5 text-sm text-text-secondary"
@@ -70,116 +94,124 @@ watch(() => route.path, closeMore)
       />
       {{ serviceLabel }}
     </span>
-    <button
-      type="button"
-      class="-mr-2 grid size-11 shrink-0 place-items-center rounded-xl text-primary focus-visible:outline-2"
-      :title="t('nav.search')"
-      :aria-label="t('nav.search')"
-      @click="$emit('search')"
-    >
-      <MagnifyingGlassIcon class="size-5" />
-    </button>
   </header>
-  <nav
-    class="order-last grid shrink-0 grid-cols-5 border-t border-border bg-bg-secondary px-1 pt-1 pb-[max(5px,env(safe-area-inset-bottom))]"
-    :aria-label="t('nav.navigation')"
-  >
-    <RouterLink
-      v-for="(item, index) in primary"
-      :key="item.path"
-      :to="item.path"
-      class="flex min-h-14 min-w-0 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 text-center text-xs text-text-secondary focus-visible:outline-2 aria-[current=page]:font-bold aria-[current=page]:text-primary"
-    >
-      <span
-        class="grid h-7 w-12 place-items-center rounded-full"
-        :class="{ 'bg-primary/12': item.path === route.path }"
-      >
-        <component
-          :is="item.icon"
-          class="size-5"
-        />
-      </span>
-      <span class="max-w-full truncate">{{ t(names[index] ?? '') }}</span>
-    </RouterLink>
-    <button
-      type="button"
-      class="flex min-h-14 touch-manipulation flex-col items-center justify-center gap-0.5 rounded-lg text-xs focus-visible:outline-2"
-      :class="isPrimary ? 'text-text-secondary' : 'font-bold text-primary'"
-      aria-haspopup="dialog"
-      aria-controls="mobile-dashboard-menu"
-      :aria-expanded="open"
-      @click="showMore"
-    >
-      <span
-        class="grid h-7 w-12 place-items-center rounded-full"
-        :class="{ 'bg-primary/12': !isPrimary }"
-      >
-        <EllipsisHorizontalCircleIcon class="size-5" />
-      </span>
-      {{ t('nav.more') }}
-    </button>
-  </nav>
+  <MobileDock
+    :items="primary"
+    :open="open"
+    @search="$emit('search')"
+    @more="showMore"
+  />
   <dialog
     id="mobile-dashboard-menu"
     ref="dialog"
     :aria-label="t('nav.more')"
-    class="fixed inset-x-0 bottom-0 m-0 mt-auto max-h-[85dvh] w-full max-w-none overscroll-contain rounded-t-3xl bg-bg-secondary px-4 pb-[max(16px,env(safe-area-inset-bottom))] text-text-primary backdrop:bg-black/40"
-    @close="open = false"
+    class="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden border-0 bg-bg-primary p-0 text-text-primary backdrop:bg-transparent"
+    :class="[
+      open
+        ? 'opacity-100 duration-[var(--motion-panel)] ease-[var(--motion-enter)]'
+        : 'opacity-0 duration-[var(--motion-feedback)] ease-[var(--motion-continuous)]',
+      motion ? 'motion-safe:transition-opacity' : 'transition-none',
+    ]"
+    @cancel.prevent="closeMore"
+    @close="onClosed"
   >
-    <div class="sticky top-0 z-10 flex min-h-14 items-center justify-between bg-bg-secondary">
-      <h2 class="text-xl font-semibold">{{ t('nav.more') }}</h2>
-      <button
-        type="button"
-        class="grid size-11 place-items-center rounded-lg focus-visible:outline-2"
-        :title="t('nav.close')"
-        :aria-label="t('nav.close')"
-        @click="closeMore"
-      >
-        <XMarkIcon class="size-6" />
-      </button>
-    </div>
-    <section
-      v-for="group in secondary"
-      :key="group.id"
-      class="mb-4"
+    <div
+      tabindex="-1"
+      autofocus
+      class="h-full overflow-y-auto outline-none overscroll-contain scroll-pb-24 px-3 pt-[max(1rem,env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))]"
+      :class="[
+        { 'translate-y-3 pointer-events-none': !open },
+        motion && 'motion-safe:transition-transform duration-[inherit] ease-[inherit]',
+      ]"
     >
-      <h3 class="mb-1 px-2 text-sm font-medium text-text-secondary">{{ group.name }}</h3>
-      <div class="divide-y divide-border-light rounded-2xl bg-bg-primary px-3">
+      <section
+        v-for="group in secondary"
+        :key="group.id"
+        class="mb-3"
+      >
+        <h3 class="mb-1 px-3 text-sm font-semibold text-text-secondary">{{ group.name }}</h3>
         <RouterLink
           v-for="item in group.items"
           :key="item.path"
           :to="item.path"
-          class="flex min-h-12 items-center gap-3 text-base font-medium focus-visible:outline-2"
+          class="flex min-h-11 items-center gap-2.5 rounded-xl px-3 text-sm font-medium active:bg-text-primary/10 focus-visible:outline-2 focus-visible:outline-primary aria-[current=page]:bg-text-primary/10 aria-[current=page]:font-semibold"
           :aria-current="isMenuActive(item.path, route.path) ? 'page' : undefined"
-          @click="closeMore"
+          @click="closeIfCurrent(item.path)"
         >
           <component
             :is="item.icon"
-            class="size-5 shrink-0 text-primary"
+            class="size-5 shrink-0"
           />
           <span class="flex-1">{{ item.name }}</span>
-          <ChevronRightIcon class="size-4 shrink-0 text-text-secondary" />
+          <CheckIcon
+            v-if="isMenuActive(item.path, route.path)"
+            class="size-5 shrink-0 text-primary"
+          />
+          <ChevronRightIcon
+            v-else
+            class="size-4 shrink-0 text-text-secondary"
+          />
         </RouterLink>
+      </section>
+      <div
+        class="flex flex-wrap items-center gap-3 border-t border-border px-2 pt-2 [&_button]:min-h-11"
+      >
+        <LanguageSwitcher />
+        <template v-if="authEnabled">
+          <RouterLink
+            class="flex min-h-11 items-center text-primary"
+            to="/dashboard/profile"
+            @click="closeIfCurrent('/dashboard/profile')"
+          >
+            {{ t('nav.profile') }}
+          </RouterLink>
+          <button
+            class="ml-auto text-primary"
+            type="button"
+            @click="signOut"
+          >
+            {{ t('nav.signOut') }}
+          </button>
+        </template>
       </div>
-    </section>
-    <div class="flex flex-wrap items-center gap-3 border-t border-border pt-2 [&_button]:min-h-11">
-      <LanguageSwitcher />
-      <template v-if="authEnabled">
-        <RouterLink
-          class="flex min-h-11 items-center text-primary"
-          to="/dashboard/profile"
-          @click="closeMore"
-        >
-          {{ t('nav.profile') }}
-        </RouterLink>
-        <button
-          class="ml-auto text-primary"
-          type="button"
-          @click="signOut"
-        >
-          {{ t('nav.signOut') }}
-        </button>
-      </template>
+    </div>
+    <div
+      class="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center gap-2 bg-linear-to-t from-bg-primary/90 via-bg-primary/40 to-transparent pt-6 pb-[max(1rem,env(safe-area-inset-bottom))]"
+      :class="[
+        { 'translate-y-1 scale-90': !open },
+        motion && 'motion-safe:transition-transform duration-[inherit] ease-[inherit]',
+      ]"
+    >
+      <RouterLink
+        v-if="settings"
+        :to="settings.path"
+        class="px-5"
+        :class="[floatingButton, { 'pointer-events-auto': open }]"
+        @click="closeIfCurrent(settings.path)"
+      >
+        <component
+          :is="settings.icon"
+          class="size-5"
+        />
+        {{ settings.name }}
+      </RouterLink>
+      <button
+        type="button"
+        class="w-13"
+        :class="[floatingButton, { 'pointer-events-auto': open }]"
+        :title="t('nav.close')"
+        :aria-label="t('nav.close')"
+        @click="closeMore"
+      >
+        <XMarkIcon
+          class="size-6"
+          :class="[
+            { '-rotate-45': !open },
+            motion &&
+              'motion-safe:transition-transform duration-[var(--motion-panel)] ease-[var(--motion-enter)]',
+          ]"
+        />
+      </button>
     </div>
   </dialog>
 </template>

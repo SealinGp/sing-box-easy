@@ -1,11 +1,11 @@
 // 出站页（Outbounds.vue）+ 节点列表组件（NodeList.vue）。
 export default {
   title: '出站管理',
-  // 出站父页面的标签页（节点列表 / 订阅 / 节点规则）。
+  // 出站父页面的标签页（节点列表 / 订阅 / 分组规则）。
   tabs: {
-    list: '出站',
+    list: '出站列表',
     subscriptions: '订阅',
-    nodeRules: '节点规则',
+    nodeRules: '分组规则',
   },
   add: '添加出站',
   addFirst: '添加第一个出站',
@@ -16,7 +16,7 @@ export default {
   selectOutbound: '选择 {tag}',
   empty: '尚未配置出站',
   table: {
-    subscription: '所属订阅',
+    subscription: '来源',
     tag: '标签',
     type: '类型',
     server: '服务器',
@@ -52,10 +52,10 @@ export default {
       tolerance: '容差（毫秒）',
       interrupt_exist_connections: '切换时中断已有连接',
     },
-    managedByRulesTitle: '由节点规则管理',
+    managedByRulesTitle: '由分组规则管理',
     managedByRules:
-      '该出站由节点规则重新生成。在此保存的修改会在下次应用规则时被覆盖 —— 请改为编辑对应的过滤器或分组。',
-    openNodeRule: '在节点规则中打开「{name}」',
+      '该出站由分组规则重新生成。在此保存的修改会在下次应用规则时被覆盖 —— 请改为编辑对应的过滤器或分组。',
+    openNodeRule: '在分组规则中打开「{name}」',
     defaultFirst: '第一个成员（默认）',
     noOptionsHint: '该出站类型没有可配置项，其行为是固定的。',
     tag: '标签 *',

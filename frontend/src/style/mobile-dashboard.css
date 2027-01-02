@@ -1,7 +1,18 @@
 @reference "../style.css";
 
 .mobile-dashboard {
-  --space-gutter: 1rem;
+  --space-gutter: 0.625rem;
+  --space-card: 0.625rem;
+  --space-stack: 0.625rem;
+  --text-lg: 0.9375rem;
+  --text-xl: 1.0625rem;
+  --text-2xl: 1.125rem;
+  --text-3xl: 1.1875rem;
+  --text-lg--line-height: 1.25rem;
+  --text-xl--line-height: 1.375rem;
+  --text-2xl--line-height: 1.5rem;
+  --text-3xl--line-height: 1.625rem;
+  @apply text-sm;
   font-family:
     'PingFang SC',
     -apple-system,
@@ -9,12 +20,62 @@
     sans-serif;
 }
 
-.mobile-dashboard :is(input:not([type='checkbox'], [type='radio']), textarea, select) {
-  font-size: 16px;
+.mobile-dashboard :is(input:not([type='checkbox'], [type='radio']), textarea) {
+  /* Keep iOS from zooming on focus. */
+  @apply text-[16px] placeholder:text-sm;
+}
+
+/* Keep page spacing independent of touch target sizes. */
+.mobile-dashboard .page-shell {
+  @apply py-2;
+}
+
+.mobile-dashboard .dashboard-content :is(.space-y-3, .space-y-4, .space-y-5, .space-y-6) {
+  @apply space-y-2;
+}
+
+.mobile-dashboard .dashboard-content :is(.liquid-glass, .overview-card, .mobile-proxy-summary) {
+  @apply p-2.5;
+}
+
+.mobile-dashboard .masonry-layout > .liquid-glass {
+  @apply mb-2;
+}
+
+.mobile-dashboard .section-toolbar {
+  @apply mb-2 gap-1.5;
+}
+
+.mobile-dashboard .section-toolbar h1 {
+  @apply text-lg;
+}
+
+.mobile-dashboard .section-toolbar-actions {
+  @apply gap-1.5;
+}
+
+.mobile-dashboard .tab-nav-shell .ui-page-view > .pt-2 {
+  @apply pt-0;
+}
+
+.mobile-dashboard .tab-navigation {
+  @apply gap-3;
+}
+
+.mobile-dashboard [data-split-editor] .panel-form-body {
+  @apply p-2.5;
+}
+
+.mobile-dashboard [data-split-editor] :is(header, footer) {
+  @apply gap-2 px-2.5 py-1.5;
+}
+
+.mobile-dashboard .masonry-container > .mb-4 {
+  @apply mb-2;
 }
 
 .mobile-dashboard .overview-grid {
-  @apply flex flex-col gap-3;
+  @apply flex flex-col gap-2;
 }
 
 .mobile-dashboard .overview-tile {
@@ -46,7 +107,7 @@
 }
 
 .mobile-dashboard .mobile-log-feed [data-log-row] {
-  @apply grid-cols-[auto_1fr] gap-x-2 gap-y-1 border-white/15 px-4 py-2.5;
+  @apply grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 border-white/15 px-2.5 py-1.5;
 }
 
 .mobile-dashboard .mobile-log-feed [data-log-row] > :nth-child(2) {
@@ -57,20 +118,31 @@
   @apply col-span-full text-white;
 }
 
+/* The full-screen menu already fades into the destination. Suppress the
+   workspace's separate fade-through-empty while the dialog is on top. */
+.mobile-dashboard:has(#mobile-dashboard-menu[open]) .workspace-stack > .ui-swap-enter-active,
+.mobile-dashboard:has(#mobile-dashboard-menu[open]) .workspace-stack > .ui-swap-leave-active {
+  @apply transition-none;
+}
+
+.mobile-dashboard:has(#mobile-dashboard-menu[open]) .workspace-stack > .ui-swap-enter-from {
+  @apply transform-none opacity-100;
+}
+
 .mobile-dashboard .workspace-tabs {
   display: none;
 }
 
 .mobile-dashboard .collection-cards {
-  @apply p-0;
+  @apply gap-2 p-0;
 }
 
 .mobile-dashboard .collection-card {
-  @apply gap-2 px-4 py-3;
+  @apply gap-1.5 rounded-xl px-2.5 py-2;
 }
 
 .mobile-dashboard .subscription-card {
-  @apply gap-3 p-4;
+  @apply gap-2 p-2.5;
 }
 
 .mobile-dashboard :is(.mobile-connections, .collection-toolbar, .card-actions) button {
@@ -82,7 +154,7 @@
 }
 
 .mobile-dashboard .mobile-proxy-summary {
-  @apply order-last;
+  @apply order-last mb-0 min-h-14;
 }
 
 .mobile-dashboard .mobile-overview-default .mobile-proxy-summary {
@@ -90,7 +162,53 @@
 }
 
 .mobile-dashboard .mobile-proxy-members {
-  @apply grid-cols-1;
+  @apply grid-cols-1 gap-1 mb-2 px-2;
+}
+
+/* Give the member name and protocol their own lines beside the actions. */
+.mobile-dashboard .mobile-proxy-members > .proxy-member {
+  @apply grid grid-flow-col grid-cols-[minmax(0,1fr)] grid-rows-2 items-center gap-x-1 gap-y-0 px-2 py-0.5;
+  min-block-size: 3rem;
+  contain-intrinsic-block-size: auto 3rem;
+}
+
+.mobile-dashboard .proxy-member :is(.member-main, .member-details, .member-protocol) {
+  @apply contents;
+}
+
+.mobile-dashboard .proxy-member .member-label {
+  @apply col-start-1 row-start-1 self-end text-sm;
+}
+
+.mobile-dashboard .proxy-member .member-protocol > .truncate {
+  @apply col-start-1 row-start-2 self-start;
+}
+
+/* History, inspection, lock and latency are optional. Let grid place the visible ones. */
+.mobile-dashboard .proxy-member .member-main > :not(.member-label),
+.mobile-dashboard .proxy-member .member-protocol > [tabindex],
+.mobile-dashboard .proxy-member .lat-badge {
+  @apply row-span-full inline-flex min-h-11 min-w-11 items-center justify-center;
+}
+
+.mobile-dashboard .proxy-member .member-main [role='button'] {
+  @apply size-11;
+}
+
+.mobile-dashboard .proxy-heading {
+  @apply gap-x-1.5 gap-y-0 px-2.5 py-1;
+}
+
+.mobile-dashboard .proxy-heading .proxy-current {
+  @apply flex-1 basis-20 whitespace-nowrap;
+}
+
+.mobile-dashboard .proxy-heading .proxy-tools {
+  @apply order-last gap-1;
+}
+
+.mobile-dashboard .proxy-groups > div {
+  @apply gap-2;
 }
 
 .mobile-dashboard .traffic-overview-card {
@@ -109,11 +227,11 @@
 }
 
 .mobile-dashboard .mobile-config-records .collection-card {
-  @apply grid grid-cols-2 gap-x-3 gap-y-2;
+  @apply grid grid-cols-2 items-center gap-x-2 gap-y-1;
 }
 
 .mobile-dashboard .mobile-config-records .collection-card > .col-select {
-  @apply col-span-full;
+  @apply absolute left-0 top-0;
 }
 
 .mobile-dashboard .mobile-config-records .record-position {
@@ -121,15 +239,61 @@
 }
 
 .mobile-dashboard .mobile-config-records .record-title {
-  @apply col-span-full pr-9 text-lg;
+  @apply col-span-full flex min-h-7 items-center pr-9 text-base;
 }
 
-.mobile-dashboard .mobile-config-records .record-title .collection-field-label {
+.mobile-dashboard .collection-card .card-actions {
+  @apply top-0 right-0;
+}
+
+.mobile-dashboard .collection-card .card-actions-trigger,
+.mobile-dashboard .collection-card .table-checkbox {
+  @apply size-11;
+}
+
+.mobile-dashboard .collection-field-label {
+  @apply mb-0 text-xs;
+}
+
+.mobile-dashboard .mobile-config-records .collection-card:has(.col-select) .record-title {
+  @apply pl-9;
+}
+
+.mobile-dashboard .outbound-records .collection-card {
+  @apply grid-cols-[minmax(0,1fr)_minmax(7rem,36%)];
+}
+
+.mobile-dashboard .outbound-records .record-port {
+  @apply self-start;
+}
+
+.mobile-dashboard .outbound-records .record-empty {
   @apply hidden;
 }
 
-.mobile-dashboard .mobile-config-records .record-source {
-  @apply col-span-full;
+.mobile-dashboard .outbound-records :is(.record-source, .record-type) .collection-field-label,
+.mobile-dashboard .mobile-config-records .record-title .collection-field-label {
+  @apply sr-only;
+}
+
+.mobile-dashboard .outbound-records .record-source {
+  @apply text-xs;
+}
+
+.mobile-dashboard .outbound-records .record-type {
+  @apply col-start-2 justify-self-end;
+}
+
+.mobile-dashboard .outbound-filters > div {
+  @apply w-[36%] gap-1;
+}
+
+.mobile-dashboard .outbound-filters > div:has(button) {
+  @apply w-[48%];
+}
+
+.mobile-dashboard .outbound-filters > input {
+  @apply min-w-0 flex-1 basis-32;
 }
 
 .mobile-dashboard .mobile-config-records .record-source:has(.collection-field-content:empty) {
@@ -137,5 +301,84 @@
 }
 
 .mobile-dashboard .dashboard-content :is(.panel-form-body, .page-shell) .ui-control {
-  min-height: 44px;
+  @apply min-h-11;
+}
+
+/* Selection controls and search are teleported to body. */
+body:has(.mobile-dashboard) {
+  --dock-inset: max(0.875rem, env(safe-area-inset-bottom));
+  --dock-clearance: calc(4.25rem + var(--dock-inset));
+}
+
+/* Keep search above the keyboard even as filtering shrinks the popover. */
+body:has(.mobile-dashboard) .navigation-search-popover {
+  @apply top-[max(1rem,env(safe-area-inset-top))]!;
+}
+
+body:has(.mobile-dashboard) .navigation-search .palette-footer {
+  @apply hidden;
+}
+
+body:has(.mobile-dashboard) .navigation-search .palette-results {
+  max-height: min(
+    50dvh,
+    380px,
+    max(3rem, var(--search-viewport, 100dvh) - 8rem - env(safe-area-inset-top))
+  );
+}
+
+body:has(.mobile-dashboard) .navigation-search .palette-input input {
+  @apply text-[16px];
+}
+
+.mobile-dashboard .workspace-pane {
+  @apply pb-[var(--dock-clearance)] scroll-pb-[var(--dock-clearance)];
+}
+
+.mobile-dashboard .workspace-pane:has(.has-selection-dock) {
+  @apply pb-[calc(4rem+var(--dock-clearance))] scroll-pb-[calc(4rem+var(--dock-clearance))];
+}
+
+.mobile-dashboard .workspace-pane[inert] {
+  @apply invisible;
+}
+
+.mobile-dashboard .workspace-stack [data-split-editor] {
+  @apply bottom-[var(--dock-clearance)];
+}
+
+/* The inset highlights keep both rims visible as cards pass beneath the glass. */
+.mobile-glass {
+  @apply rounded-full bg-bg-secondary/50 backdrop-blur-[7px] backdrop-saturate-150 dark:bg-bg-secondary/60;
+  --dock-glint: rgb(255 255 255 / 88%);
+  --dock-edge: rgb(255 255 255 / 42%);
+  box-shadow:
+    inset 0 1px 1px var(--dock-glint),
+    inset 0 -1px 1px var(--dock-edge),
+    inset 0 0 0 1px var(--dock-edge),
+    0 0 0 0.5px rgb(0 0 0 / 14%),
+    0 3px 9px rgb(0 0 0 / 7%),
+    0 8px 26px rgb(0 0 0 / 12%);
+}
+
+@media (prefers-color-scheme: dark) {
+  .mobile-glass {
+    --dock-glint: rgb(255 255 255 / 32%);
+    --dock-edge: rgb(255 255 255 / 12%);
+  }
+}
+
+.dock-lifted {
+  @apply bg-bg-secondary/75 shadow-md ring-1 ring-inset ring-white/50 motion-safe:scale-110;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .mobile-glass {
+    @apply bg-bg-secondary!;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .mobile-glass {
+    @apply bg-bg-secondary! backdrop-filter-none;
+  }
 }

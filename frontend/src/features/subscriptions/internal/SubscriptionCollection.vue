@@ -7,6 +7,7 @@ import TruncatedText from '../../../shared/ui/TruncatedText.vue'
 import SubscriptionActions from './SubscriptionActions.vue'
 import type { Subscription } from '../model'
 import { computed, type UnwrapRef } from 'vue'
+import { FOCUS_PAGES } from '../../../shared/focusTarget'
 import { useFocusTarget } from '../../../shared/ui/useFocusTarget'
 import { useI18n } from 'vue-i18n'
 import type { useSubscriptionsPage } from './useSubscriptionsPage'
@@ -68,6 +69,12 @@ const phone = usePhoneLayout()
             :name="subscription.name"
             :href="officialLink(subscription)"
           />
+          <RouterLink
+            class="inline-flex min-h-8 items-center text-xs text-primary hover:underline focus-visible:outline-2"
+            :to="{ path: FOCUS_PAGES.outbounds, query: { subscription: subscription.id } }"
+          >
+            {{ $t('nav.viewOutbounds') }} →
+          </RouterLink>
         </td>
         <td>
           <StatusIndicator
@@ -132,24 +139,31 @@ const phone = usePhoneLayout()
                   :name="subscription.name"
                   :href="officialLink(subscription)"
                 />
-                <div class="flex items-center gap-1 min-w-0">
-                  <span class="text-xs text-gray-400 dark:text-gray-500 shrink-0">
-                    {{ $t('subscriptions.table.id') }}
-                  </span>
-                  <TooltipTarget
-                    as="span"
-                    class="font-mono text-xs text-gray-500 dark:text-gray-400 truncate"
-                    :text="subscription.id"
+                <div class="flex flex-wrap items-center justify-between gap-x-2">
+                  <RouterLink
+                    class="inline-flex min-h-8 max-md:min-h-11 items-center text-xs text-primary hover:underline focus-visible:outline-2"
+                    :to="{ path: FOCUS_PAGES.outbounds, query: { subscription: subscription.id } }"
                   >
-                    {{ subscription.id }}
-                  </TooltipTarget>
-                  <CopyIcon
-                    :text="subscription.id"
-                    size="xs"
-                    :label="$t('subscriptions.tooltip.copyId')"
-                  />
+                    {{ $t('nav.viewOutbounds') }} →
+                  </RouterLink>
+                  <div class="flex items-center gap-1 min-w-0">
+                    <span class="text-xs text-gray-400 dark:text-gray-500 shrink-0">
+                      {{ $t('subscriptions.table.id') }}
+                    </span>
+                    <TooltipTarget
+                      as="span"
+                      class="font-mono text-xs text-gray-500 dark:text-gray-400 truncate"
+                      :text="subscription.id"
+                    >
+                      {{ subscription.id }}
+                    </TooltipTarget>
+                    <CopyIcon
+                      :text="subscription.id"
+                      size="xs"
+                      :label="$t('subscriptions.tooltip.copyId')"
+                    />
+                  </div>
                 </div>
-
                 <div class="flex items-center gap-1 min-w-0">
                   <TooltipTarget
                     as="span"

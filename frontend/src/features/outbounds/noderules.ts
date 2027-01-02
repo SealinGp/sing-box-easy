@@ -68,6 +68,7 @@ export interface PreviewFilter {
 }
 
 export interface PreviewResult {
+  endpoint_refs?: import('../../shared/config/endpoint').EndpointRef[]
   endpoints: number
   filters: PreviewFilter[]
   unmatched: string[]

@@ -1,4 +1,4 @@
-// 出站节点规则页面文案。
+// 分组规则页面文案。
 export default {
   form: {
     keyword: '关键词',
@@ -21,16 +21,18 @@ export default {
     interval: '测试间隔',
     tolerance: '容差（毫秒）',
   },
-  title: '出站节点规则',
-  subtitle: '将订阅节点自动归类到「过滤器」(按关键词匹配的集合)与「分组」(过滤器的集合)。',
+  title: '分组规则',
+  subtitle:
+    '将订阅节点自动归类到「过滤器」(按关键词匹配的集合)与「分组」(可包含过滤器、其他分组和出站)。',
   preview: '预览',
   applyNow: '立即应用',
   applying: '应用中…',
-  applied: '节点规则已应用到配置。',
+  applied: '分组规则已应用到配置。',
   templates: '快速添加模板',
   filters: '过滤器(地区节点)',
   groups: '分组(组节点)',
   addFilter: '新增过滤器',
+  groupCycle: '会形成循环引用',
   addGroup: '新增分组',
   modal: {
     addFilter: '添加过滤器',
@@ -89,7 +91,7 @@ export default {
     codesHint: '将鼠标悬停在代码上可查看它展开的所有写法。',
   },
   noMatchers: '无匹配项',
-  noFilters: '未选择过滤器',
+  noFilters: '未选择成员',
   noGroups: '暂无分组。',
   fallback: '兜底',
   fallbackHint: '收纳所有未匹配到其他过滤器的节点,不可删除。',

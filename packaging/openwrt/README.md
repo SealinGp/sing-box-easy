@@ -9,7 +9,20 @@ CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o bui
 sh packaging/openwrt/build-ipk.sh build/sing-box-easy 1.4.0 aarch64_generic out/
 ```
 
+For OpenWrt 25.12+, use apk-tools 3 in a disposable Alpine container.
+Both builders source `stage.sh` for the same payload and service hooks.
+For release builds, copy the Vite output into `app/webui/dist` before compiling Go.
+
+```sh
+mkdir -p out
+docker run --rm -v "$PWD:/src:ro" -v "$PWD/out:/out" -w /src alpine:3.23 \
+  sh packaging/openwrt/build-apk.sh build/sing-box-easy 1.4.0 aarch64_generic /out
+```
+
 ## Install on the router
+
+For APK, verify the release checksum and follow the [installation guide](../../openwrt_install.md).
+For opkg:
 
 ```sh
 opkg install ./sing-box-easy_<version>_<arch>.ipk
@@ -29,7 +42,7 @@ access. Keep the port LAN-only (the default firewall does not expose it to
 WAN), or set `server.auth: "enabled"` in `/etc/sing-box-easy/app.yml` to
 require login like on other platforms.
 
-Install sing-box itself with `opkg install sing-box` (OpenWrt ≥ 23.05
+Install sing-box itself with `apk add sing-box` or `opkg install sing-box` (OpenWrt ≥ 23.05
 packages feed) or from the panel's init wizard.
 
 ## Architectures

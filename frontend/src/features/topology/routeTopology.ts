@@ -77,7 +77,7 @@ function collectDefinedTags(config: SingBoxConfig | null | undefined): Map<strin
   const defined = new Map<string, string>()
   // Endpoints (wireguard and friends) are dialable by tag exactly like an
   // outbound, so leaving them out would report a working config as broken.
-  for (const list of [config?.outbounds, (config as any)?.endpoints]) {
+  for (const list of [config?.outbounds, config?.endpoints]) {
     for (const entry of Array.isArray(list) ? list : []) {
       if (!isRecord(entry)) continue
       const tag = typeof entry.tag === 'string' ? entry.tag : ''

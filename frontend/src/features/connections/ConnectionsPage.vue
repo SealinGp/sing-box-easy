@@ -3,7 +3,12 @@ import { vScrollActivity } from '../../shared/ui/scrollActivity'
 import type { ColumnKey } from './connectionsTable'
 import TooltipTarget from '../../shared/ui/TooltipTarget.vue'
 import Tooltip from '../../shared/ui/Tooltip.vue'
-import { InformationCircleIcon, WrenchScrewdriverIcon } from '@heroicons/vue/24/outline'
+import {
+  InformationCircleIcon,
+  WrenchScrewdriverIcon,
+  PlayIcon,
+  PauseIcon,
+} from '@heroicons/vue/24/outline'
 import ConnectionSourcePicker from './ConnectionSourcePicker.vue'
 import ConnectionTableSettings from './internal/ConnectionTableSettings.vue'
 import ConnectionPresentation from './internal/ConnectionPresentation.vue'
@@ -83,7 +88,7 @@ const displayLayout = computed(() => (phone.value ? 'cards' : layout.value))
 
 <template>
   <div class="mobile-connections page-shell space-y-3">
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2 max-md:gap-1">
       <div
         class="inline-flex gap-0.5 rounded-control bg-gray-100 p-0.5 dark:bg-gray-700/60"
         role="tablist"
@@ -95,7 +100,7 @@ const displayLayout = computed(() => (phone.value ? 'cards' : layout.value))
           type="button"
           role="tab"
           :aria-selected="tab === name"
-          class="h-7 whitespace-nowrap rounded px-2.5 text-sm"
+          class="h-7 whitespace-nowrap rounded px-2.5 text-sm max-md:px-1 max-md:text-xs"
           :class="
             tab === name
               ? 'bg-white font-semibold text-gray-900 shadow-sm dark:bg-gray-800 dark:text-gray-100'
@@ -123,7 +128,7 @@ const displayLayout = computed(() => (phone.value ? 'cards' : layout.value))
         <template #default="{ describedBy }">
           <button
             type="button"
-            class="tips-icon inline-flex size-7 items-center justify-center rounded-full text-text-secondary cursor-help transition-colors duration-150 hover:text-primary focus-visible:text-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-1 motion-reduce:transition-none"
+            class="tips-icon inline-flex size-7 max-md:size-11 items-center justify-center rounded-full text-text-secondary cursor-help transition-colors duration-150 hover:text-primary focus-visible:text-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-1 motion-reduce:transition-none"
             :aria-label="$t('connections.tips.label')"
             :aria-describedby="describedBy"
           >
@@ -146,11 +151,13 @@ const displayLayout = computed(() => (phone.value ? 'cards' : layout.value))
       <input
         v-model="query"
         type="search"
-        :placeholder="$t('connections.searchPlaceholder')"
+        :placeholder="$t(phone ? 'common.search' : 'connections.searchPlaceholder')"
+        :title="$t('connections.searchPlaceholder')"
         :aria-label="$t('connections.searchPlaceholder')"
-        class="h-8 min-w-0 flex-[1_1_200px] rounded-control border border-gray-300 bg-white px-2.5 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+        class="h-8 min-w-0 flex-[1_1_200px] max-md:order-2 max-md:h-11 max-md:basis-24 rounded-control border border-gray-300 bg-white px-2.5 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
       />
       <ConnectionSourcePicker
+        class="max-md:order-1"
         v-model="source"
         :options="devices"
         :total="pool.length"
@@ -158,7 +165,7 @@ const displayLayout = computed(() => (phone.value ? 'cards' : layout.value))
       <TooltipTarget
         as="button"
         type="button"
-        class="inline-flex h-8 w-8 items-center justify-center rounded-control border border-gray-300 bg-white text-gray-700 hover:border-primary-500 hover:text-primary-700 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300"
+        class="inline-flex h-8 w-8 max-md:ml-auto max-md:size-11 items-center justify-center rounded-control border border-gray-300 bg-white text-gray-700 hover:border-primary-500 hover:text-primary-700 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300"
         :aria-label="$t('connections.settings.title')"
         :text="$t('connections.settings.title')"
         @click="
@@ -172,7 +179,9 @@ const displayLayout = computed(() => (phone.value ? 'cards' : layout.value))
       </TooltipTarget>
       <button
         type="button"
-        class="h-8 rounded-control border px-3 text-sm font-medium"
+        class="h-8 rounded-control border px-3 text-sm font-medium max-md:size-11"
+        :title="$t(paused ? 'connections.resume' : 'connections.pause')"
+        :aria-label="$t(paused ? 'connections.resume' : 'connections.pause')"
         :class="
           paused
             ? 'border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300'
@@ -181,12 +190,19 @@ const displayLayout = computed(() => (phone.value ? 'cards' : layout.value))
         :aria-pressed="paused"
         @click="paused = !paused"
       >
-        {{ paused ? $t('connections.resume') : $t('connections.pause') }}
+        <component
+          :is="paused ? PlayIcon : PauseIcon"
+          class="mx-auto size-4 md:hidden"
+          aria-hidden="true"
+        />
+        <span class="max-md:hidden">
+          {{ paused ? $t('connections.resume') : $t('connections.pause') }}
+        </span>
       </button>
       <button
         v-if="tab === 'closed'"
         type="button"
-        class="h-8 rounded-control border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:border-primary-500 disabled:opacity-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300"
+        class="h-8 max-md:order-3 max-md:px-2 max-md:text-xs rounded-control border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:border-primary-500 disabled:opacity-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300"
         :disabled="closed.length === 0"
         @click="clearClosed"
       >
@@ -195,7 +211,7 @@ const displayLayout = computed(() => (phone.value ? 'cards' : layout.value))
       <button
         v-else
         type="button"
-        class="h-8 rounded-control border border-red-400 bg-white px-3 text-sm font-medium text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-gray-800 dark:hover:bg-red-950/40"
+        class="h-8 max-md:order-3 max-md:px-2 max-md:text-xs rounded-control border border-red-400 bg-white px-3 text-sm font-medium text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-gray-800 dark:hover:bg-red-950/40"
         :disabled="active.length === 0 || closingAll"
         @click="closeAll"
       >
@@ -203,7 +219,7 @@ const displayLayout = computed(() => (phone.value ? 'cards' : layout.value))
       </button>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2 max-md:gap-1">
       <div
         class="inline-flex rounded-control border border-border p-0.5"
         :aria-label="$t('connections.flow.view')"
@@ -214,7 +230,7 @@ const displayLayout = computed(() => (phone.value ? 'cards' : layout.value))
           :key="view"
           type="button"
           :aria-pressed="mode === view"
-          class="rounded px-3 py-1.5 text-xs"
+          class="rounded px-3 py-1.5 text-xs max-md:px-1"
           :class="
             mode === view
               ? 'bg-primary-50 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300'
@@ -231,10 +247,10 @@ const displayLayout = computed(() => (phone.value ? 'cards' : layout.value))
         v-model:dense="dense"
       />
       <label class="ml-auto flex items-center gap-2 text-xs">
-        {{ $t('connections.flow.sort') }}
+        <span class="max-md:sr-only">{{ $t('connections.flow.sort') }}</span>
         <select
           :value="sortKey"
-          class="max-w-36 rounded-control border border-border bg-bg-secondary px-2 py-1.5"
+          class="max-w-36 max-md:h-11 max-md:max-w-24 max-md:px-1 max-md:text-xs rounded-control border border-border bg-bg-secondary px-2 py-1.5"
           @change="onSort(($event.target as HTMLSelectElement).value as ColumnKey)"
         >
           <option
@@ -249,7 +265,7 @@ const displayLayout = computed(() => (phone.value ? 'cards' : layout.value))
       <TooltipTarget
         as="button"
         type="button"
-        class="h-8 w-8 rounded-control border border-border"
+        class="h-8 w-8 max-md:size-11 rounded-control border border-border"
         :aria-label="$t(ascending ? 'connections.flow.descending' : 'connections.flow.ascending')"
         :text="$t(ascending ? 'connections.flow.descending' : 'connections.flow.ascending')"
         @click="onSort(sortKey)"

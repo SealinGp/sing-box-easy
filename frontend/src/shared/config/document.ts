@@ -52,6 +52,7 @@ export interface SingBoxConfig {
   }
   dns?: DNSOptions
   inbounds?: InboundType[]
+  endpoints?: import('./endpoint').EndpointRef[]
   outbounds?: Outbound[]
   route?: {
     rules?: RouteRule[]

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import RuleMembers from './internal/RuleMembers.vue'
+import RuleTargets from './internal/RuleTargets.vue'
 import ProxyLink from '../../shared/ui/ProxyLink.vue'
 import PageTransition from '../../shared/ui/PageTransition.vue'
 import IconButton from '../../shared/ui/IconButton.vue'
@@ -38,7 +40,6 @@ const {
   removeGroup,
   addTemplate,
   doApply,
-  filterName,
   isFocused,
 } = state
 </script>
@@ -47,7 +48,7 @@ const {
     <!-- Header: subtitle + actions -->
     <div class="flex flex-wrap items-center justify-between gap-2">
       <p class="text-sm text-gray-500 dark:text-gray-400">{{ t('nodeRules.subtitle') }}</p>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 max-md:w-full max-md:justify-between">
         <!--
           Two modes, one control. A segmented switch rather than a pair of
           buttons: the pill shows which view you are in, which a button that
@@ -64,7 +65,7 @@ const {
             type="button"
             role="tab"
             :aria-selected="mode === option.value"
-            class="px-2.5 py-1 text-xs font-semibold rounded-control transition-colors duration-200 cursor-pointer"
+            class="max-md:min-h-10 max-md:px-4 px-2.5 py-1 text-xs font-semibold rounded-control transition-colors duration-200 cursor-pointer"
             :class="
               mode === option.value
                 ? 'bg-bg-secondary text-primary-700 dark:text-primary-400 shadow-surface'
@@ -127,7 +128,7 @@ const {
             <button
               v-for="tpl in templates"
               :key="tpl.id"
-              class="border border-primary-200 dark:border-primary-800 hover:border-primary-500 hover:bg-primary-50 dark:hover:bg-primary-950/20 text-primary-700 dark:text-primary-400 text-xs font-semibold px-2 py-1 rounded-control transition-colors cursor-pointer"
+              class="max-md:min-h-11 border border-primary-200 dark:border-primary-800 hover:border-primary-500 hover:bg-primary-50 dark:hover:bg-primary-950/20 text-primary-700 dark:text-primary-400 text-xs font-semibold px-2 py-1 rounded-control transition-colors cursor-pointer"
               :title="tpl.description"
               @click="addTemplate(tpl.id)"
             >
@@ -146,7 +147,7 @@ const {
                 {{ t('nodeRules.filters') }}
               </h2>
               <button
-                class="node-rule-primary-button shadow-none bg-primary-600 hover:bg-primary-500 text-white text-xs font-bold px-2 py-1 rounded-control transition-colors cursor-pointer flex items-center gap-1"
+                class="node-rule-primary-button max-md:min-h-11 max-md:px-3 shadow-none bg-primary-600 hover:bg-primary-500 text-white text-xs font-bold px-2 py-1 rounded-control transition-colors cursor-pointer flex items-center gap-1"
                 @click="startCreateFilter"
               >
                 <PlusIcon class="h-3.5 w-3.5" />
@@ -165,7 +166,7 @@ const {
                 <div class="min-w-0 space-y-1">
                   <div class="flex items-center gap-2 flex-wrap">
                     <span class="font-bold text-sm text-text-primary truncate">
-                      <ProxyLink :tag="f.name" />
+                      {{ f.name }}
                     </span>
                     <span
                       class="px-2 py-0.5 rounded-pill text-[10px] font-bold uppercase tracking-wider bg-primary-100 dark:bg-primary-950/40 text-primary-700 dark:text-primary-400"
@@ -180,6 +181,7 @@ const {
                     </span>
                     <span class="text-xs text-gray-400 font-mono">P{{ f.priority }}</span>
                   </div>
+                  <RuleTargets :name="f.name" />
                   <div
                     v-if="!f.is_fallback"
                     class="flex flex-wrap gap-1"
@@ -213,7 +215,7 @@ const {
                     {{ t('nodeRules.fallbackHint') }}
                   </div>
                 </div>
-                <div class="flex gap-0.5 shrink-0">
+                <div class="flex gap-0.5 shrink-0 max-md:[&_.icon-action]:size-11">
                   <IconButton
                     action="edit"
                     @click="startEditFilter(f)"
@@ -239,7 +241,7 @@ const {
                 {{ t('nodeRules.groups') }}
               </h2>
               <button
-                class="node-rule-primary-button shadow-none bg-primary-600 hover:bg-primary-500 text-white text-xs font-bold px-2 py-1 rounded-control transition-colors cursor-pointer flex items-center gap-1"
+                class="node-rule-primary-button max-md:min-h-11 max-md:px-3 shadow-none bg-primary-600 hover:bg-primary-500 text-white text-xs font-bold px-2 py-1 rounded-control transition-colors cursor-pointer flex items-center gap-1"
                 @click="startCreateGroup"
               >
                 <PlusIcon class="h-3.5 w-3.5" />
@@ -258,35 +260,14 @@ const {
                 <div class="min-w-0 space-y-1">
                   <div class="flex items-center gap-2">
                     <span class="font-bold text-sm text-text-primary truncate">
-                      <ProxyLink :tag="g.name" />
+                      {{ g.name }}
                     </span>
                     <span class="text-xs text-gray-400 font-mono">P{{ g.priority }}</span>
                   </div>
-                  <div class="flex flex-wrap gap-1">
-                    <span
-                      v-for="fid in g.filter_ids"
-                      :key="fid"
-                      class="px-2 py-0.5 rounded-surface text-[11px] bg-bg-tertiary border border-border text-text-secondary font-medium"
-                    >
-                      <ProxyLink :tag="filterName(fid)" />
-                    </span>
-                    <span
-                      v-for="tag in g.extra_tags ?? []"
-                      :key="`t${tag}`"
-                      class="px-2 py-0.5 rounded-surface text-[11px] bg-emerald-50/60 dark:bg-emerald-950/10 border border-emerald-200/50 dark:border-emerald-900/30 text-emerald-700 dark:text-emerald-400 font-medium"
-                      :title="t('nodeRules.groupTagBadgeTitle')"
-                    >
-                      <ProxyLink :tag="tag" />
-                    </span>
-                    <span
-                      v-if="!g.filter_ids.length && !(g.extra_tags ?? []).length"
-                      class="text-xs text-gray-400 italic"
-                    >
-                      {{ t('nodeRules.noFilters') }}
-                    </span>
-                  </div>
+                  <RuleMembers :group="g" />
+                  <RuleTargets :name="g.name" />
                 </div>
-                <div class="flex gap-0.5 shrink-0">
+                <div class="flex gap-0.5 shrink-0 max-md:[&_.icon-action]:size-11">
                   <IconButton
                     action="edit"
                     @click="startEditGroup(g)"

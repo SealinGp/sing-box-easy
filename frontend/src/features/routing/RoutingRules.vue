@@ -75,6 +75,8 @@ const editorItems = computed(() =>
     startEditRule,
   ),
 )
+import { useFocusTarget } from '../../shared/ui/useFocusTarget'
+const { isFocused } = useFocusTarget(() => ownersReady.value && results.value.length > 0)
 </script>
 
 <template>
@@ -197,6 +199,7 @@ const editorItems = computed(() =>
           <RoutingRuleItem
             v-for="{ item: rule, index } in results"
             :key="reorder.keyAt(index)"
+            :class="{ 'focus-target': isFocused(String(index + 1)) }"
             :rule="rule"
             :owner="rows[index]?.owner"
             :index="index"

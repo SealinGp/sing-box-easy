@@ -237,7 +237,9 @@ const summary = computed(() => {
         @pointerleave="onLeave"
       >
         <!-- Speed: download (filled) and upload on one axis. -->
-        <div class="relative [&_svg]:block [&_svg]:size-full [&_svg]:overflow-visible h-[110px]">
+        <div
+          class="relative [&_svg]:block [&_svg]:size-full [&_svg]:overflow-visible h-[110px] max-md:h-16"
+        >
           <span
             class="pointer-events-none absolute top-0.5 left-0 z-1 text-[10px] tabular-nums text-text-tertiary"
           >
@@ -299,7 +301,9 @@ const summary = computed(() => {
         </div>
 
         <!-- Connection count: its own panel, its own axis, the same time axis. -->
-        <div class="relative [&_svg]:block [&_svg]:size-full [&_svg]:overflow-visible h-11">
+        <div
+          class="relative [&_svg]:block [&_svg]:size-full [&_svg]:overflow-visible h-11 max-md:h-7"
+        >
           <span
             class="pointer-events-none absolute top-0.5 left-0 z-1 text-[10px] tabular-nums text-text-tertiary"
           >
@@ -408,7 +412,7 @@ const summary = computed(() => {
       </p>
 
       <dl
-        class="mt-2.5 grid grid-cols-3 gap-2 border-t border-border pt-2.5 [&_dt]:text-[10px] [&_dt]:tracking-wide [&_dt]:uppercase [&_dt]:text-text-secondary [&_dd]:m-0 [&_dd]:text-[14px] [&_dd]:font-semibold [&_dd]:tabular-nums [&_dd]:text-text-primary"
+        class="mt-2.5 grid grid-cols-3 gap-2 border-t border-border pt-2.5 max-md:mt-1.5 max-md:pt-1.5 [&_dt]:text-[10px] [&_dt]:tracking-wide [&_dt]:uppercase [&_dt]:text-text-secondary [&_dd]:m-0 [&_dd]:text-[14px] [&_dd]:font-semibold [&_dd]:tabular-nums [&_dd]:text-text-primary"
       >
         <div>
           <dt>{{ $t('overview.connections.totalDown') }}</dt>

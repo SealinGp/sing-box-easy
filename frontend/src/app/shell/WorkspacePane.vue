@@ -1,11 +1,19 @@
 <script setup lang="ts">
 import { ref, computed, provide, reactive, shallowReactive, watch } from 'vue'
+import NodeFlow from '../navigation/NodeFlow.vue'
+import { FOCUS_PAGES } from '../../shared/focusTarget'
 import { routeLocationKey, type RouteLocationNormalizedLoaded } from 'vue-router'
 import { activation } from '../../shared/config/activation'
 import ActivationNotice from '../../shared/config/ActivationNotice.vue'
 import Button from '../../shared/ui/Button.vue'
 import { editorHostKey, editorSavedKey } from '../../shared/ui/editor/editorContext'
 import { workspaceKey } from '../../shared/ui/workspaceContext'
+const nodePages: string[] = [
+  FOCUS_PAGES.proxies,
+  FOCUS_PAGES.outbounds,
+  FOCUS_PAGES.nodeRules,
+  FOCUS_PAGES.subscriptions,
+]
 const props = defineProps<{ route: RouteLocationNormalizedLoaded; active: boolean }>()
 const emit = defineEmits<{ dirty: [value: boolean] }>()
 // Each page sees its own route, including nested RouterViews and query links.
@@ -74,6 +82,7 @@ watch(
       class="workspace-pane"
       :class="{ 'workspace-pane-fill': pageRoute.path === '/dashboard/config' }"
     >
+      <NodeFlow v-if="nodePages.includes(pageRoute.path)" />
       <RouterView :route="pageRoute" />
     </div>
   </section>

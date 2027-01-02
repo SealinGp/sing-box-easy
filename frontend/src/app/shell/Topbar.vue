@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InstanceBadge from '../../features/instance/Badge.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
@@ -18,12 +19,12 @@ defineEmits<{ search: [] }>()
 const route = useRoute()
 const primaryPaths = [
   'overview',
-  'outbounds/subscriptions',
+  'proxies',
   'outbounds/list',
-  'inbounds',
+  'outbounds/node-rules',
+  'outbounds/subscriptions',
   'route',
   'dns',
-  'logs',
 ].map((path) => '/dashboard/' + path)
 const allItems = computed(() => props.menuItems.flatMap((group) => group.items))
 const primaryItems = computed(() =>
@@ -81,6 +82,7 @@ watch([() => route.path, () => props.menuItems], measure, { flush: 'post' })
             width="28"
             height="28"
           />
+          <InstanceBadge class="max-w-32" />
         </router-link>
       </div>
       <nav

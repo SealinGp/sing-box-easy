@@ -6,7 +6,8 @@ import ConfigProblemDialog from './recovery/ConfigProblemDialog.vue'
 </script>
 
 <template>
-  <div class="min-h-screen bg-bg-primary">
+  <!-- Match the dashboard height so Safari cannot pan the document behind the workspace. -->
+  <div class="min-h-dvh bg-bg-primary">
     <router-view />
     <Toast position="top-center" />
     <ConfirmDialog />

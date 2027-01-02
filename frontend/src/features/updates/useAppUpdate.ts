@@ -92,12 +92,12 @@ export function useAppUpdate() {
       },
   )
 
-  /** True when opkg owns this install, so updates go through a package. */
-  const isOpkgManaged = computed(() => selfUpdate.value.method === 'opkg')
+  /** True when a package manager owns this install, so updates go through a package. */
+  const isPackageManaged = computed(() => ['opkg', 'apk'].includes(selfUpdate.value.method))
 
   /** True when the panel can install a prepared package without SSH. */
   const canInstallPackage = computed(
-    () => isOpkgManaged.value && Boolean(selfUpdate.value.install_supported),
+    () => isPackageManaged.value && Boolean(selfUpdate.value.install_supported),
   )
 
   /** The prepared package, once a prepare task has finished. */
@@ -208,7 +208,7 @@ export function useAppUpdate() {
   }
 
   /**
-   * Download and verify the .ipk for an opkg-managed install. Resolves once
+   * Download and verify the OpenWrt package. Resolves once
    * the task is accepted; the file lands on the router and the finished task
    * carries the command to run.
    */
@@ -433,7 +433,7 @@ export function useAppUpdate() {
     currentVersion,
     latestVersion,
     selfUpdate,
-    isOpkgManaged,
+    isPackageManaged,
     canInstallPackage,
     plan,
     refreshStatus,

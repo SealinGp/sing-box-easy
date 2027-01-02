@@ -58,6 +58,7 @@ const props = defineProps<{
   switchingTo: string
   /** True when the node-rules engine generates this group. */
   managed?: boolean
+  configured?: boolean
   focusedNode?: string
   inspectable?: boolean
   selectionOnly?: boolean
@@ -165,7 +166,7 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
     :class="{ 'is-open': open }"
   >
     <div
-      class="group/head flex cursor-pointer select-none flex-wrap items-center gap-x-2.5 gap-y-1 rounded-surface px-3 py-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
+      class="proxy-heading group/head flex cursor-pointer select-none flex-wrap items-center gap-x-2.5 gap-y-1 rounded-surface px-3 py-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
       :role="hideHeader ? undefined : 'button'"
       :tabindex="hideHeader ? undefined : 0"
       :aria-expanded="hideHeader ? undefined : open"
@@ -176,7 +177,7 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
     >
       <span
         v-if="!hideHeader"
-        class="text-sm font-semibold text-gray-900 group-hover/head:text-primary-700 dark:text-gray-100 dark:group-hover/head:text-primary-300"
+        class="max-md:break-all text-sm font-semibold text-gray-900 group-hover/head:text-primary-700 dark:text-gray-100 dark:group-hover/head:text-primary-300"
       >
         {{ group.name }}
       </span>
@@ -200,16 +201,16 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
         controls in the header — the row is the expand toggle.
       -->
       <RouterLink
-        v-if="managed"
-        :to="focusLink(FOCUS_PAGES.nodeRules, group.name)"
-        :title="$t('proxies.fromNodeRulesHint')"
-        class="inline-flex items-center gap-1 rounded-pill bg-primary-100 px-2 py-0.5 text-[10px] font-semibold text-primary-700 hover:bg-primary-200 dark:bg-primary-950/40 dark:text-primary-300 dark:hover:bg-primary-900/60"
+        v-if="managed || configured"
+        :to="focusLink(managed ? FOCUS_PAGES.nodeRules : FOCUS_PAGES.outbounds, group.name)"
+        :title="$t(managed ? 'proxies.fromNodeRulesHint' : 'nav.viewOutbounds')"
+        class="inline-flex items-center gap-1 max-md:min-h-9 max-md:text-xs rounded-pill bg-primary-100 px-2 py-0.5 text-[10px] font-semibold text-primary-700 hover:bg-primary-200 dark:bg-primary-950/40 dark:text-primary-300 dark:hover:bg-primary-900/60"
         @click.stop
         @keydown.enter.stop
         @keydown.space.stop
       >
         <AdjustmentsHorizontalIcon class="h-3 w-3" />
-        <span>{{ $t('proxies.fromNodeRules') }}</span>
+        <span>{{ $t(managed ? 'proxies.fromNodeRules' : 'nav.outboundConfig') }}</span>
       </RouterLink>
       <span
         v-if="group.auto_selection?.previous && group.auto_selection?.last_switched"
@@ -228,7 +229,9 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
         </i18n-t>
         · {{ new Date(group.auto_selection.last_switched).toLocaleTimeString() }}
       </span>
-      <span class="ml-auto flex items-center gap-1.5">
+      <span
+        class="proxy-tools ml-auto flex max-w-full items-center gap-1.5 max-md:flex-wrap max-md:justify-end"
+      >
         <ProxyAutoSelection
           v-if="group.switchable && !selectionOnly"
           :group="group"
@@ -243,7 +246,7 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
           what it just opened.
         -->
         <span
-          class="group-search group/search inline-flex h-6 items-center rounded-lg border border-transparent transition-colors duration-[var(--motion-feedback)] ease-[var(--motion-continuous)] [&.is-open]:border-border-dark [&.is-open]:bg-bg-primary/60 [&.is-open:focus-within]:border-primary"
+          class="group-search group/search inline-flex max-md:h-11 h-6 items-center rounded-lg border border-transparent transition-colors duration-[var(--motion-feedback)] ease-[var(--motion-continuous)] [&.is-open]:border-border-dark [&.is-open]:bg-bg-primary/60 [&.is-open:focus-within]:border-primary"
           :class="{ 'is-open': searching }"
           @click.stop
         >
@@ -264,7 +267,7 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
           <TooltipTarget
             as="button"
             type="button"
-            class="group-search-toggle relative inline-flex h-[22px] w-6 flex-none items-center justify-center rounded-[7px] text-text-secondary transition-colors duration-[var(--motion-feedback)] ease-[var(--motion-continuous)] hover:text-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-1"
+            class="group-search-toggle relative inline-flex max-md:size-11 h-[22px] w-6 flex-none items-center justify-center rounded-[7px] text-text-secondary transition-colors duration-[var(--motion-feedback)] ease-[var(--motion-continuous)] hover:text-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-1"
             :aria-expanded="searching"
             :aria-label="
               searching
@@ -290,7 +293,7 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
           v-if="!selectionOnly"
           as="button"
           type="button"
-          class="lat-badge inline-block min-w-[46px] flex-none rounded-full px-[7px] py-px text-center text-[11px] font-semibold tabular-nums lat-button cursor-pointer transition-[box-shadow,filter] duration-[var(--motion-feedback)] ease-[var(--motion-continuous)] [&:hover:not(:disabled):not([aria-disabled=true])]:shadow-[0_0_0_1.5px_currentColor] focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 disabled:cursor-wait aria-disabled:cursor-wait"
+          class="lat-badge max-md:min-h-10 inline-block min-w-[46px] flex-none rounded-full px-[7px] py-px text-center text-[11px] font-semibold tabular-nums lat-button cursor-pointer transition-[box-shadow,filter] duration-[var(--motion-feedback)] ease-[var(--motion-continuous)] [&:hover:not(:disabled):not([aria-disabled=true])]:shadow-[0_0_0_1.5px_currentColor] focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 disabled:cursor-wait aria-disabled:cursor-wait"
           :class="[TIER_BADGE[groupTier], { 'animate-pulse': testing }]"
           :disabled="testing"
           :aria-label="$t('proxies.testGroup', { group: group.name })"
@@ -308,7 +311,7 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
       </span>
       <span
         v-if="!hideHeader"
-        class="flex min-w-0 basis-full items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400"
+        class="proxy-current flex min-w-0 basis-full items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400"
       >
         {{ $t('proxies.current') }}
         <TooltipTarget

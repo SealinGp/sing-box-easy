@@ -11,6 +11,8 @@ import (
 // It embeds option.Options so all fields are directly accessible
 type SingBoxConfig struct {
 	option.Options
+	// Dialable tags from the same document snapshot as typed outbound edits.
+	EndpointTags []string `json:"-"`
 }
 
 // UnmarshalJSON implements custom JSON unmarshaling with all required registries

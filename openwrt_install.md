@@ -1,6 +1,6 @@
 # 在 OpenWrt 上安装 sing-box-easy
 
-适用于 OpenWrt 及其衍生版（ImmortalWrt、LEDE、Lean 等）。安装包为 `.ipk`，通过 `opkg` 安装。
+适用于 OpenWrt 及其衍生版（ImmortalWrt、LEDE、Lean 等）。OpenWrt 25.12+ 使用 `apk` 和 `.apk`，旧版使用 `opkg` 和 `.ipk`。衍生版以设备实际安装的包管理器为准。
 
 > 本文假设这是一次**全新安装**。如果路由器上已经装了 OpenClash / homeproxy / PassWall 等代理插件，请先读 [0. 与其他代理插件共存](#0-与其他代理插件共存)。
 
@@ -61,8 +61,11 @@ uci show dhcp.@dnsmasq[0] | grep -E "server|noresolv"
 安装 sing-box 内核与依赖：
 
 ```sh
-opkg update
-opkg install sing-box kmod-tun ca-bundle
+if command -v apk >/dev/null; then
+    apk update && apk add sing-box kmod-tun ca-bundle
+else
+    opkg update && opkg install sing-box kmod-tun ca-bundle
+fi
 sing-box version
 ```
 
@@ -70,13 +73,11 @@ sing-box version
 
 ---
 
-## 2. 选择正确的 ipk
+## 2. 选择安装包和架构
 
 先查看架构：
 
 ```sh
-opkg print-architecture
-# 或
 . /etc/openwrt_release && echo "$DISTRIB_ARCH"
 ```
 
@@ -86,13 +87,31 @@ opkg print-architecture
 | `aarch64_generic` | `sing-box-easy_<ver>_aarch64_generic.ipk` | 树莓派 4/5、多数 ARM64 路由器 |
 | `arm_cortex-a7` | `sing-box-easy_<ver>_arm_cortex-a7.ipk` | 部分 ARMv7 路由器 |
 
-> 架构不在表里时，请在 [Releases](https://github.com/SealinGp/sing-box-easy/releases) 页面确认是否有对应包。
+> APK 使用表中相同的架构和文件名，将后缀换成 `.apk`。架构不在表里时，请在 [Releases](https://github.com/SealinGp/sing-box-easy/releases) 页面确认是否有对应包。
 
 ---
 
 ## 3. 下载、校验并安装
 
-> 若当前是通过代理插件才能访问 GitHub，请**在停用旧插件之前**先把 ipk 下载好。
+> 若当前是通过代理插件才能访问 GitHub，请**在停用旧插件之前**先把安装包和校验文件下载好。
+
+### OpenWrt 25.12+（apk）
+
+从 [Releases](https://github.com/SealinGp/sing-box-easy/releases) 选择提供 APK 的版本，修改下面的版本号。第三方本地包未由系统软件源签名，只有在确认来源可信且 SHA-256 校验通过后才使用 `--allow-untrusted`。
+
+```sh
+cd /tmp || exit 1
+VER=1.2.6  # 示例，替换为实际提供 APK 的版本
+. /etc/openwrt_release
+FILE="sing-box-easy_${VER}_${DISTRIB_ARCH}.apk"
+BASE="https://github.com/SealinGp/sing-box-easy/releases/download/v${VER}"
+wget -O "$FILE" "$BASE/$FILE" &&
+wget -O "$FILE.sha256" "$BASE/$FILE.sha256" &&
+sha256sum -c "$FILE.sha256" &&
+apk add --allow-untrusted "/tmp/$FILE"
+```
+
+### 旧版（opkg）
 
 ```sh
 cd /tmp
@@ -130,7 +149,7 @@ logread | grep 'sing-box-easy\[' | tail -5
 
 | 步骤 | 推荐值 | 原因 |
 | --- | --- | --- |
-| **1 安装 sing-box** | 跳过（已用 opkg 装好） | beta 选项在 OpenWrt 上不支持 |
+| **1 安装 sing-box** | 跳过（已用包管理器装好） | beta 选项在 OpenWrt 上不支持 |
 | **2 日志** | 级别 `info`；**输出路径留空** | 留空才会写到 syslog，面板的日志页通过 `logread` 读取。填了文件路径而该文件不存在时，日志页会一直是空的。需要用 DNS 诊断的规则归因时临时改成 `debug` |
 | **3 Clash API** | `0.0.0.0:9090`；外部 UI `/etc/sing-box/ui`；缓存 `/etc/sing-box/cache.db` | 端口若已被其他插件占用请换一个（如 `9092`）。缓存要放持久化目录：它保存节点选择和**规则集缓存**，开机时无需联网即可启动 |
 | **4 面板 UI** | 保持默认 | 目录不存在时 sing-box 会自行下载 |
@@ -286,7 +305,9 @@ sing-box check -c /etc/sing-box/config.json
 
 ## 8. 升级
 
-ipk 安装的实例文件归 opkg 管理，面板不会像 tarball 安装那样直接替换二进制（那会让 opkg 的文件记录错乱），而是通过 opkg 升级：
+**APK** 在「设置 → 应用更新」下载匹配架构的安装包。校验成功后，通过 SSH 执行面板给出的命令。也可重复第 3 节的 APK 安装流程。升级时会保留修改过的配置，请检查同目录的 `.apk-new` 文件。
+
+**IPK** 安装的实例文件归 opkg 管理，面板不会像 tarball 安装那样直接替换二进制（那会让 opkg 的文件记录错乱），而是通过 opkg 升级：
 
 **自动（推荐）**：在「设置 → 应用更新」点「更新到 vX」。面板会下载并校验对应架构的 ipk，自动执行 `opkg install`，随后面板重启、页面自动刷新。期间页面会失联几秒，**sing-box 本身不受影响**。
 
@@ -310,7 +331,7 @@ opkg install /tmp/sing-box-easy_<新版本>_<架构>.ipk
 
 ```sh
 /etc/init.d/sing-box-easy stop
-opkg remove sing-box-easy
+if command -v apk >/dev/null; then apk del sing-box-easy; else opkg remove sing-box-easy; fi
 
 # 配置和数据不会被自动删除，需要时手动清理：
 rm -rf /etc/sing-box-easy

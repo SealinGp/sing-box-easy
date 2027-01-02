@@ -55,6 +55,7 @@ export default {
     // OpenWrt ipk 安装：文件归 opkg 管理，且其 prerm 会停掉本服务，
     // 因此由面板下载校验安装包，实际安装交给用户执行。
     opkg: {
+      apkManaged: '本实例由 apk 管理（{arch}）。下载并校验 APK 后，请通过 SSH 执行显示的安装命令。',
       managedAuto:
         '本实例由 opkg 管理（{arch}）。更新时面板会下载并校验对应的 .ipk，自动安装并重启面板，代理本身不受影响。',
       downloadOnly: '仅下载',
@@ -77,7 +78,7 @@ export default {
       orFromFeed: '或从已配置的软件源升级：',
       copied: '已复制',
       copyFailed: '无法写入剪贴板，请手动选择命令',
-      restartNote: 'opkg 会先停止面板、安装后再启动，因此本页面会短暂失联，恢复后请刷新。',
+      restartNote: '软件包管理器会先停止面板、安装后再启动，因此本页面会短暂失联，恢复后请刷新。',
     },
     toast: {
       started: '更新已开始',

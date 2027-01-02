@@ -38,7 +38,7 @@ export interface UpdateTask {
 }
 
 /** How this install can be upgraded. */
-export type SelfUpdateMethod = 'tarball' | 'opkg'
+export type SelfUpdateMethod = 'tarball' | 'opkg' | 'apk'
 
 /**
  * Which upgrade path applies to this install. An opkg-managed install is

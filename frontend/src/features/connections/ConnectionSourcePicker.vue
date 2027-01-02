@@ -97,7 +97,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside))
     <button
       ref="trigger"
       type="button"
-      class="flex h-8 max-w-[240px] items-center gap-2 rounded-control border border-gray-300 bg-white px-2.5 text-left text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+      class="flex h-8 max-w-[240px] max-md:max-w-28 max-md:gap-1 max-md:text-xs max-md:px-2 items-center gap-2 rounded-control border border-gray-300 bg-white px-2.5 text-left text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
       aria-haspopup="listbox"
       :aria-expanded="open"
       :aria-label="$t('connections.device.label')"

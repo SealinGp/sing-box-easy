@@ -142,10 +142,11 @@ const routes: RouteRecordRaw[] = [
         component: Overview,
       },
       {
-        path: 'inbounds',
-        name: 'DashboardInbounds',
-        component: Inbounds,
+        path: 'endpoints',
+        name: 'DashboardEndpoints',
+        component: () => import('../../features/endpoints/Endpoints.vue'),
       },
+      { path: 'inbounds', name: 'DashboardInbounds', component: Inbounds },
       {
         path: 'outbounds',
         name: 'DashboardOutbounds',

@@ -1,5 +1,5 @@
 import { useEditorSaved } from '../../../shared/ui/editor/editorContext'
-import { ref, onMounted, watch, computed } from 'vue'
+import { ref, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Outbound } from '../../../shared/config/outbound'
 import { useToast } from 'primevue/usetoast'
@@ -387,10 +387,6 @@ export function useOutboundsPage() {
       }, 300)
       onCleanup(() => clearTimeout(timer))
     }
-  })
-
-  onMounted(() => {
-    outboundsStore.fetchOutbounds()
   })
 
   return {

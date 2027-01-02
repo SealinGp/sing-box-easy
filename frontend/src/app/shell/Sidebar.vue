@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InstanceBadge from '../../features/instance/Badge.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -140,10 +141,7 @@ onBeforeUnmount(() => {
         width="30"
         height="30"
       />
-      <span>
-        Sing Box Easy
-        <span class="nav-brand-caption">{{ $t('nav.workspace') }}</span>
-      </span>
+      <InstanceBadge />
     </router-link>
     <button
       class="nav-search-trigger"

@@ -1,6 +1,8 @@
 package install
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -36,7 +38,19 @@ func TestBuildInstallCommandLinux(t *testing.T) {
 }
 
 func TestBuildInstallCommandOpenwrt(t *testing.T) {
+	t.Run("latest uses apk when available", func(t *testing.T) {
+		dir := t.TempDir()
+		t.Setenv("PATH", dir)
+		if err := os.WriteFile(filepath.Join(dir, "apk"), []byte("#!/bin/sh"), 0755); err != nil {
+			t.Fatal(err)
+		}
+		got, err := buildOpenwrtInstallCommand("", false)
+		if err != nil || got != "apk update && apk add sing-box" {
+			t.Fatal(got, err)
+		}
+	})
 	t.Run("latest uses opkg", func(t *testing.T) {
+		t.Setenv("PATH", t.TempDir())
 		got, err := buildInstallCommand(sysinfo.SystemOpenWRT, "", false)
 		if err != nil {
 			t.Fatalf("buildInstallCommand() error = %v", err)

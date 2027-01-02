@@ -21,6 +21,9 @@ import { Select, ContextPanel } from '../../shared/ui/volt'
 import { PlusIcon, ArrowDownTrayIcon } from '@heroicons/vue/24/outline'
 import { resolveOutboundFields } from '../../schemas/outboundFields'
 import { FOCUS_PAGES, focusLink } from '../../shared/focusTarget'
+import { useOutboundLinks } from './internal/useOutboundLinks'
+import OutboundSourceFilter from './internal/OutboundSourceFilter.vue'
+import { sourceMatches } from './internal/outboundSources'
 import { useOutboundsPage } from './internal/useOutboundsPage'
 import OutboundImportPanel from './internal/OutboundImportPanel.vue'
 const {
@@ -56,10 +59,12 @@ const {
   loading,
 } = useOutboundsPage()
 const props = defineProps<{
+  subscriptions: Readonly<Record<string, string>>
+  subscriptionId: (tag: string) => string
   subscriptionName: (tag: string) => string | undefined
   nodeLabel: (tag: string) => string
 }>()
-const { query, results } = useListSearch(
+const { query, results: searched } = useListSearch(
   () => outbounds.value,
   (node) => [
     node.tag,
@@ -70,7 +75,16 @@ const { query, results } = useListSearch(
     props.subscriptionName(node.tag),
   ],
 )
-watch(query, () => selectedOutbounds.value.clear(), { flush: 'sync' })
+const { source, classify, isFocused, change } = useOutboundLinks(
+  props.subscriptionId,
+  query,
+  showModal,
+  openAddModal,
+)
+const results = computed(() =>
+  searched.value.filter(({ item }) => sourceMatches(classify(item.tag), source.value)),
+)
+watch([query, source], () => selectedOutbounds.value.clear(), { flush: 'sync' })
 const allSelected = computed(
   () =>
     results.value.length > 0 &&
@@ -91,11 +105,15 @@ const phone = usePhoneLayout()
 
 <template>
   <div>
-    <div class="mb-4 grid gap-4 sm:flex sm:flex-wrap sm:items-end sm:justify-between">
+    <div
+      class="mb-2 flex flex-wrap items-center justify-between gap-2 md:mb-4 md:items-end md:gap-4"
+    >
       <div>
-        <h1 class="text-2xl font-semibold text-text-primary">{{ $t('outbounds.tabs.list') }}</h1>
-        <p class="mt-1 text-xs text-text-secondary">
-          {{ $t('outbounds.count', outbounds.length) }}
+        <h1 class="max-md:sr-only text-2xl font-semibold text-text-primary">
+          {{ $t('outbounds.tabs.list') }}
+        </h1>
+        <p class="text-xs text-text-secondary md:mt-1">
+          {{ $t('outbounds.count', results.length) }}
         </p>
       </div>
       <div class="flex min-h-9 min-w-0 flex-wrap items-center justify-end gap-2">
@@ -141,11 +159,20 @@ const phone = usePhoneLayout()
       </div>
     </div>
 
-    <ListSearch
-      v-model="query"
-      :label="$t('managed.search.outbounds')"
-    />
-    <div class="mobile-config-records table-surface">
+    <div class="outbound-filters flex flex-wrap items-start gap-x-2 max-md:gap-y-2 max-md:mb-2">
+      <OutboundSourceFilter
+        :source="source"
+        :subscriptions="subscriptions"
+        :subscription-id="subscriptionId"
+        @change="change"
+      />
+      <ListSearch
+        v-model="query"
+        class="max-md:h-11 max-md:mb-0"
+        :label="$t('managed.search.outbounds')"
+      />
+    </div>
+    <div class="mobile-config-records outbound-records table-surface">
       <!--
         The select-all checkbox means this header needs markup, not just
         labels, so it uses #head rather than the `columns` prop.
@@ -158,9 +185,11 @@ const phone = usePhoneLayout()
         :empty="!results.length"
       >
         <template #empty>
-          <p class="mb-3">{{ $t(query.trim() ? 'common.noMatch' : 'outbounds.empty') }}</p>
+          <p class="mb-3">
+            {{ $t(query.trim() || source ? 'common.noMatch' : 'outbounds.empty') }}
+          </p>
           <Button
-            v-if="!query.trim()"
+            v-if="!query.trim() && !source"
             @click="openAddModal"
             variant="primary"
             size="sm"
@@ -195,6 +224,7 @@ const phone = usePhoneLayout()
         <tr
           v-for="{ item: outbound, index: i } in results"
           :key="outbound.tag"
+          :class="{ 'focus-target': isFocused(outbound.tag) }"
           :data-selected="selectedOutbounds.has(outbound.tag)"
         >
           <td class="col-select">
@@ -211,7 +241,7 @@ const phone = usePhoneLayout()
           <td class="record-position font-medium text-gray-900 dark:text-gray-100">{{ i + 1 }}</td>
           <td class="record-title font-medium text-gray-900 dark:text-gray-100">
             <span
-              class="block truncate"
+              class="block truncate max-md:whitespace-normal max-md:wrap-anywhere"
               :title="outbound.tag"
             >
               <ProxyLink :tag="outbound.tag">{{ nodeLabel(outbound.tag) || i }}</ProxyLink>
@@ -221,17 +251,34 @@ const phone = usePhoneLayout()
             class="record-source"
             data-cell-tooltip="false"
           >
+            <RouterLink
+              v-if="classify(outbound.tag) === 'rules'"
+              :to="focusLink(FOCUS_PAGES.nodeRules, outbound.tag)"
+              class="text-primary hover:underline focus-visible:outline-2"
+            >
+              {{ $t('nav.nodeRules') }}
+            </RouterLink>
+            <span
+              v-else-if="classify(outbound.tag) === 'local'"
+              class="text-text-secondary"
+            >
+              {{ $t('nav.localSource') }}
+            </span>
             <slot
+              v-else
               name="source"
-              :name="outbound.tag"
+              :tag="outbound.tag"
             />
           </td>
-          <td>
+          <td class="record-type">
             <Badge :variant="getOutboundBadgeVariant(outbound.type)">
               {{ getOutboundTypeLabel(outbound.type) }}
             </Badge>
           </td>
-          <td class="text-gray-900 dark:text-gray-100">
+          <td
+            class="record-server text-gray-900 dark:text-gray-100"
+            :class="{ 'record-empty': !(outbound as any).server }"
+          >
             <span
               class="block truncate"
               :title="(outbound as any).server"
@@ -239,7 +286,10 @@ const phone = usePhoneLayout()
               {{ (outbound as any).server || '-' }}
             </span>
           </td>
-          <td class="text-gray-900 dark:text-gray-100">
+          <td
+            class="record-port text-gray-900 dark:text-gray-100"
+            :class="{ 'record-empty': !(outbound as any).server_port }"
+          >
             {{ (outbound as any).server_port || '-' }}
           </td>
           <td class="col-actions font-medium">

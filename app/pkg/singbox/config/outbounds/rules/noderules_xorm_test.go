@@ -250,3 +250,39 @@ func TestManager_URLTestDefaultsDoNotOverrideOrLeakIntoSelectors(t *testing.T) {
 		t.Errorf("a selector was given url-test settings: (%q, %q, %d)", selector.TestURL, selector.TestInterval, selector.TestTolerance)
 	}
 }
+
+func TestNestedGroupLifecycle(t *testing.T) {
+	m := newTestManager(t)
+	add := func(name, tag string) *Group {
+		g, err := m.CreateGroup(&Group{Name: name, ExtraTags: []string{tag}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return g
+	}
+	leaf := add("Asia", "direct")
+	mid := add("Auto", "Asia")
+	add("Google", "Auto")
+	for _, tag := range []string{"Asia", "Auto", "Google"} {
+		leaf.ExtraTags = []string{tag}
+		if _, err := m.UpdateGroup(leaf); !errors.Is(err, ErrInvalidInput) {
+			t.Fatalf("cycle via %s accepted: %v", tag, err)
+		}
+	}
+	leaf.Name = "Japan"
+	leaf.ExtraTags = []string{"direct"}
+	if _, err := m.UpdateGroup(leaf); err != nil {
+		t.Fatal(err)
+	}
+	got, err := m.GetGroup(mid.ID)
+	if err != nil || len(got.ExtraTags) != 1 || got.ExtraTags[0] != "Japan" {
+		t.Fatalf("rename: %+v %v", got, err)
+	}
+	if err := m.DeleteGroup(leaf.ID); err != nil {
+		t.Fatal(err)
+	}
+	got, err = m.GetGroup(mid.ID)
+	if err != nil || len(got.ExtraTags) != 0 {
+		t.Fatalf("delete: %+v %v", got, err)
+	}
+}

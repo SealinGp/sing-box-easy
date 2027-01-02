@@ -7,7 +7,7 @@
   @apply pb-16;
 }
 body:has(.mobile-dashboard) .selection-dock {
-  bottom: calc(4.25rem + max(5px, env(safe-area-inset-bottom)));
+  bottom: var(--dock-clearance);
 }
 .table-surface:has(.collection-cards, .subscription-cards) {
   border: 0;

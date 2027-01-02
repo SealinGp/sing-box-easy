@@ -36,7 +36,7 @@ function label(key: string) {
 </script>
 <template>
   <footer
-    class="sticky bottom-0 z-10 -mx-2 space-y-2 rounded-control border-t border-border bg-bg-secondary px-2 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))]"
+    class="sticky bottom-[var(--dock-clearance,0px)] z-10 -mx-2 space-y-2 rounded-control border-t border-border bg-bg-secondary px-2 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))]"
   >
     <div
       v-if="error"

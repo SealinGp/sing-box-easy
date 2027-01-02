@@ -34,3 +34,15 @@ test('Compatibility is discoverable and distinct from the editor with an issue c
   expect(isMenuActive('/dashboard/config', path!)).toBe(false)
   expect(searchMenu(groups, 'configuration')[0]?.name).toBe('nav.config (2)')
 })
+
+test('node workspace keeps four independent routes and legacy search names', () => {
+  const menu = createMenu((key) => key)
+  expect(menu.find((g) => g.id === 'nodes')?.items.map((item) => item.path)).toEqual([
+    '/dashboard/proxies',
+    '/dashboard/outbounds/list',
+    '/dashboard/outbounds/node-rules',
+    '/dashboard/outbounds/subscriptions',
+  ])
+  expect(searchMenu(menu, '节点规则')[0]?.path).toBe('/dashboard/outbounds/node-rules')
+  expect(searchMenu(menu, '代理')[0]?.path).toBe('/dashboard/proxies')
+})

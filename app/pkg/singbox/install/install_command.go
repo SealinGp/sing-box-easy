@@ -2,6 +2,7 @@ package install
 
 import (
 	"fmt"
+	"os/exec"
 	"runtime"
 
 	"github.com/SealinGp/sing-box-easy/app/pkg/platform/sysinfo"
@@ -41,9 +42,12 @@ func buildInstallCommand(systemType sysinfo.SystemType, version string, beta boo
 func buildOpenwrtInstallCommand(version string, beta bool) (string, error) {
 	if beta {
 		return "", fmt.Errorf("beta installs are not supported on OpenWrt; " +
-			"install a specific version or use `opkg install sing-box`")
+			"install a specific version or use the system package manager")
 	}
 	if version == "" {
+		if _, err := exec.LookPath("apk"); err == nil {
+			return "apk update && apk add sing-box", nil
+		}
 		return "opkg update && opkg install sing-box", nil
 	}
 

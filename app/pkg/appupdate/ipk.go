@@ -30,8 +30,8 @@ type SelfUpdateInfo struct {
 	// Automatic reports whether the panel can complete the update on its own.
 	// False for opkg installs: opkg would stop this very service mid-install.
 	Automatic bool `json:"automatic"`
-	// Architecture is the opkg arch of the installed package, naming the ipk
-	// variant to fetch. Empty unless Method is opkg.
+	// Architecture is the full OpenWrt package architecture, naming the
+	// variant to fetch. Empty for tarball installs.
 	Architecture string `json:"architecture"`
 	// FeedProvides reports whether a configured opkg feed offers this package,
 	// i.e. whether `opkg upgrade` can work. FeedKnown is false when the feed
@@ -48,6 +48,9 @@ type SelfUpdateInfo struct {
 
 // DetectSelfUpdate resolves how this install can be upgraded.
 func DetectSelfUpdate() SelfUpdateInfo {
+	if info, ok := inspectAPK("/lib/apk/db/installed"); ok {
+		return info
+	}
 	install := InspectOpkg()
 	if !install.Managed {
 		return SelfUpdateInfo{Method: SelfUpdateTarball, Automatic: true}
@@ -115,10 +118,13 @@ func feedUpgradeCommand() string {
 // with a Plan attached and never transitions to `restarting`.
 func (u *Updater) StartIpkPrepare(tag string) (*Task, error) {
 	info := DetectSelfUpdate()
-	if info.Method != SelfUpdateOpkg {
-		return nil, fmt.Errorf("this instance was not installed via opkg; use the standard update instead")
+	if info.Method != SelfUpdateOpkg && info.Method != SelfUpdateAPK {
+		return nil, fmt.Errorf("this instance is not package-managed; use the standard update instead")
 	}
-	if info.Architecture == "" {
+	if !packageArch.MatchString(info.Architecture) {
+		if info.Method == SelfUpdateAPK {
+			return nil, fmt.Errorf("missing or invalid APK architecture")
+		}
 		return nil, fmt.Errorf("could not determine the opkg architecture of the installed package; " +
 			"check `opkg status " + opkgPackageName + "`")
 	}
@@ -161,7 +167,7 @@ func (u *Updater) StartIpkPrepare(tag string) (*Task, error) {
 	u.running = task
 	u.mu.Unlock()
 
-	logger.Info("Preparing ipk for manual install",
+	logger.Info("Preparing package for manual install",
 		zap.String("task_id", task.id),
 		zap.String("tag", target.TagName),
 		zap.String("arch", info.Architecture),
@@ -170,7 +176,7 @@ func (u *Updater) StartIpkPrepare(tag string) (*Task, error) {
 	go func() {
 		plan, err := u.prepareIpk(task, target.TagName, info)
 		if err != nil {
-			logger.Error("ipk prepare failed",
+			logger.Error("package prepare failed",
 				zap.String("task_id", task.ID()),
 				zap.String("tag", target.TagName),
 				zap.Error(err))
@@ -178,7 +184,7 @@ func (u *Updater) StartIpkPrepare(tag string) (*Task, error) {
 			return
 		}
 		task.succeedWithPlan(plan)
-		logger.Info("ipk ready for manual install",
+		logger.Info("package ready for manual install",
 			zap.String("task_id", task.ID()),
 			zap.String("path", plan.Path),
 			zap.Bool("verified", plan.Verified))
@@ -189,7 +195,7 @@ func (u *Updater) StartIpkPrepare(tag string) (*Task, error) {
 
 // prepareIpk downloads the architecture-matched ipk and verifies its checksum.
 func (u *Updater) prepareIpk(task *Task, tag string, info SelfUpdateInfo) (*IpkPlan, error) {
-	assetName := IpkAssetName(tag, info.Architecture)
+	assetName, url := packageAsset(tag, info)
 	destPath := filepath.Join(ipkDownloadDir, assetName)
 
 	// A partial file from an interrupted run would otherwise be appended to or
@@ -199,7 +205,7 @@ func (u *Updater) prepareIpk(task *Task, tag string, info SelfUpdateInfo) (*IpkP
 	}
 
 	task.setProgress(5, "Downloading "+assetName+"...")
-	sum, err := u.download(task, IpkAssetURL(tag, info.Architecture), destPath)
+	sum, err := u.download(task, url, destPath)
 	if err != nil {
 		return nil, err
 	}
@@ -210,7 +216,10 @@ func (u *Updater) prepareIpk(task *Task, tag string, info SelfUpdateInfo) (*IpkP
 	}
 
 	task.setProgress(80, "Verifying checksum...")
-	verified, err := u.verifyIpkChecksum(tag, info.Architecture, sum)
+	verified, err := u.verifyPackageChecksum(tag, assetName, url, sum)
+	if err == nil && !verified && info.Method == SelfUpdateAPK {
+		err = fmt.Errorf("APK checksum unavailable")
+	}
 	if err != nil {
 		// A mismatch means the file on disk is untrustworthy — do not leave it
 		// lying around for someone to install by hand.
@@ -230,6 +239,9 @@ func (u *Updater) prepareIpk(task *Task, tag string, info SelfUpdateInfo) (*IpkP
 		SizeBytes:    stat.Size(),
 		Command:      ipkInstallCommand(destPath, CompareVersions(tag, Current()) < 0),
 	}
+	if info.Method == SelfUpdateAPK {
+		plan.Command = "apk add --allow-untrusted " + shellQuote(destPath)
+	}
 	if info.FeedProvides {
 		plan.FeedCommand = feedUpgradeCommand()
 	}
@@ -238,31 +250,31 @@ func (u *Updater) prepareIpk(task *Task, tag string, info SelfUpdateInfo) (*IpkP
 	return plan, nil
 }
 
-// verifyIpkChecksum compares the downloaded sum against the published sidecar.
+// verifyPackageChecksum compares the downloaded sum against the published sidecar.
 // Reports whether verification actually happened: a missing sidecar is
 // tolerated (older releases may not publish one) but must not be presented to
 // the operator as a verified download.
 //
 // The sidecar records the build-time path ("ipk-out/<name>.ipk"), so only the
 // first field — the digest — is compared.
-func (u *Updater) verifyIpkChecksum(tag, arch, actualSum string) (bool, error) {
-	body, err := u.fetchText(IpkChecksumURL(tag, arch))
+func (u *Updater) verifyPackageChecksum(tag, assetName, url, actualSum string) (bool, error) {
+	body, err := u.fetchText(url + ".sha256")
 	if err != nil {
-		logger.Warn("ipk checksum sidecar unreachable; skipping verification",
+		logger.Warn("package checksum sidecar unreachable; skipping verification",
 			zap.String("tag", tag), zap.Error(err))
 		return false, nil
 	}
 
 	fields := strings.Fields(body)
 	if len(fields) == 0 {
-		logger.Warn("ipk checksum sidecar is empty; skipping verification",
+		logger.Warn("package checksum sidecar is empty; skipping verification",
 			zap.String("tag", tag))
 		return false, nil
 	}
 
 	if expected := strings.ToLower(fields[0]); expected != actualSum {
 		return false, fmt.Errorf("checksum mismatch for %s: expected %s, got %s",
-			IpkAssetName(tag, arch), expected, actualSum)
+			assetName, expected, actualSum)
 	}
 	return true, nil
 }

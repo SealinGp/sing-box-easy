@@ -40,7 +40,9 @@ import {
 import { ContextPanel, Select } from '../../shared/ui/volt'
 
 const loadPresetEditor = () => import('./internal/InboundPresets.vue')
+import { useFocusTarget } from '../../shared/ui/useFocusTarget'
 const inbounds = ref<Inbound[]>([])
+const { isFocused } = useFocusTarget(() => inbounds.value.length > 0)
 const selectedTags = ref<string[]>([])
 const sharePanel = ref<InstanceType<typeof InboundShare>>()
 async function shareCreated(tag: string) {
@@ -325,6 +327,7 @@ const phone = usePhoneLayout()
         <tr
           v-for="inbound in inbounds"
           :key="inbound.tag"
+          :class="{ 'focus-target': isFocused(inbound.tag) }"
         >
           <td class="record-title font-medium text-gray-900 dark:text-gray-100">
             {{ inbound.tag }}

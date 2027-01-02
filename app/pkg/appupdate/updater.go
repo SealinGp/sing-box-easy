@@ -232,6 +232,9 @@ func (u *Updater) CheckStatus(force bool) *Status {
 		return status
 	}
 
+	if status.SelfUpdate.Method == SelfUpdateAPK {
+		status.AssetName, _ = packageAsset(latest.TagName, status.SelfUpdate)
+	}
 	status.LatestVersion = latest.TagName
 	status.LatestURL = latest.HTMLURL
 	status.LatestNotes = latest.Body
@@ -278,7 +281,9 @@ func (u *Updater) StartUpdate(tag string) (*Task, error) {
 	// feed actually carries the package, which for a GitHub-released ipk it
 	// usually does not. Sending the operator to a command that cannot work is
 	// what the old unconditional message did.
-	if info := DetectSelfUpdate(); info.Method == SelfUpdateOpkg {
+	if info := DetectSelfUpdate(); info.Method == SelfUpdateAPK {
+		return nil, fmt.Errorf("managed by apk; prepare the APK package instead")
+	} else if info.Method == SelfUpdateOpkg {
 		if info.FeedProvides {
 			return nil, fmt.Errorf("this instance is managed by opkg; update it with %q", feedUpgradeCommand())
 		}

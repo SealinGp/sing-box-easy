@@ -230,3 +230,19 @@ func TestBuildGroupOutbounds_GroupExtraTagsOnly(t *testing.T) {
 		t.Errorf("Bypass members = %v, want %v", membersOf(t, bypass), want)
 	}
 }
+
+func TestNestedGroupsResolveAgainstFreshMembers(t *testing.T) {
+	groups := []GroupSpec{{Name: "Google", ExtraTags: []string{"Auto", "Auto"}}, {Name: "Auto", ExtraTags: []string{"Asia"}}, {Name: "Asia", ExtraTags: []string{"direct"}}}
+	got := BuildGroupOutbounds([]config.Outbound{{Tag: "direct", Type: "direct"}}, nil, groups)
+	if len(got) != 4 || got[1].Tag != "Google" || !slices.Equal(membersOf(t, got[1]), []string{"Auto"}) {
+		t.Fatalf("unexpected order or members: %+v", got)
+	}
+	groups[2].ExtraTags = []string{"Google"}
+	if rebuilt := BuildGroupOutbounds(got, nil, groups); len(rebuilt) != 1 {
+		t.Fatalf("stale cycle: %+v", rebuilt)
+	}
+	groups[2].ExtraTags = nil
+	if rebuilt := BuildGroupOutbounds(got, nil, groups); len(rebuilt) != 1 {
+		t.Fatalf("stale child: %+v", rebuilt)
+	}
+}

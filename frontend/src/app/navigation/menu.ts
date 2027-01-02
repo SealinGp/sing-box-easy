@@ -44,12 +44,6 @@ export function createMenu(t: (key: string) => string, findings = 0): MenuGroup[
       items: [
         item('nav.overview', ChartBarIcon, 'overview', 'status service traffic 流量 状态'),
         item(
-          'nav.liveProxies',
-          ServerStackIcon,
-          'proxies',
-          'proxies nodes groups selector switch latency delay 代理 节点 切换 延迟 测速',
-        ),
-        item(
           'nav.liveConnections',
           ArrowsRightLeftIcon,
           'connections',
@@ -59,22 +53,27 @@ export function createMenu(t: (key: string) => string, findings = 0): MenuGroup[
       ],
     },
     {
-      id: 'connections',
-      name: t('nav.connections'),
+      id: 'nodes',
+      name: t('nav.nodeWorkspace'),
       items: [
-        item('nav.inbounds', ArrowDownTrayIcon, 'inbounds', 'listen tun 入站'),
-        item('nav.outbounds', ArrowUpTrayIcon, 'outbounds/list', 'nodes proxies 出站 节点'),
         item(
-          'nav.subscriptions',
-          ArrowPathIcon,
-          'outbounds/subscriptions',
-          'subscription feeds update 订阅',
+          'nav.liveProxies',
+          ServerStackIcon,
+          'proxies',
+          'proxies nodes groups selector switch latency delay 代理 节点 切换 延迟 测速',
         ),
+        item('nav.outbounds', ArrowUpTrayIcon, 'outbounds/list', 'nodes proxies 出站 节点'),
         item(
           'nav.nodeRules',
           AdjustmentsHorizontalIcon,
           'outbounds/node-rules',
-          'filters groups 节点规则 分组',
+          'node rules filters groups 节点规则 分组',
+        ),
+        item(
+          'nav.subscriptions',
+          ArrowPathIcon,
+          'outbounds/subscriptions',
+          'connections subscription feeds update 订阅',
         ),
       ],
     },
@@ -82,6 +81,13 @@ export function createMenu(t: (key: string) => string, findings = 0): MenuGroup[
       id: 'network',
       name: t('nav.network'),
       items: [
+        item('nav.inbounds', ArrowDownTrayIcon, 'inbounds', 'listen tun 入站'),
+        item(
+          'nav.endpoints',
+          ArrowsRightLeftIcon,
+          'endpoints',
+          'wireguard tailscale endpoints 端点 隧道',
+        ),
         item('nav.dns', GlobeAltIcon, 'dns', 'dns resolver 域名'),
         item('nav.route', MapIcon, 'route', 'routing rules 路由'),
         item(

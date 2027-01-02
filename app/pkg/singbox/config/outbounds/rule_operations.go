@@ -63,6 +63,9 @@ func (h *Service) GetFilters(ctx context.Context) (any, error) {
 
 func (h *Service) CreateFilter(ctx context.Context, req FilterRequest) (any, error) {
 
+	if err := h.checkRule("", req.Name, nil); err != nil {
+		return nil, err
+	}
 	created, err := h.nodeRulesManager.CreateFilter(req.toFilter(""))
 	if err != nil {
 		return nil, err
@@ -72,6 +75,9 @@ func (h *Service) CreateFilter(ctx context.Context, req FilterRequest) (any, err
 
 func (h *Service) UpdateFilter(ctx context.Context, id string, req FilterRequest) (any, error) {
 
+	if err := h.checkRule("", req.Name, nil); err != nil {
+		return nil, err
+	}
 	updated, err := h.nodeRulesManager.UpdateFilter(req.toFilter(id))
 	if err != nil {
 		return nil, err
@@ -108,6 +114,9 @@ func (h *Service) GetGroups(ctx context.Context) (any, error) {
 
 func (h *Service) CreateGroup(ctx context.Context, req GroupRequest) (any, error) {
 
+	if err := h.checkRule("", req.Name, req.ExtraTags); err != nil {
+		return nil, err
+	}
 	created, err := h.nodeRulesManager.CreateGroup(&rules.Group{
 		Name:      req.Name,
 		FilterIDs: req.FilterIDs,
@@ -122,6 +131,9 @@ func (h *Service) CreateGroup(ctx context.Context, req GroupRequest) (any, error
 
 func (h *Service) UpdateGroup(ctx context.Context, id string, req GroupRequest) (any, error) {
 
+	if err := h.checkRule(id, req.Name, req.ExtraTags); err != nil {
+		return nil, err
+	}
 	updated, err := h.nodeRulesManager.UpdateGroup(&rules.Group{
 		ID:        id,
 		Name:      req.Name,
@@ -159,6 +171,9 @@ func (h *Service) ApplyNodeRuleTemplate(ctx context.Context, id string) (any, er
 	tpl, ok := rules.TemplateByID(id)
 	if !ok {
 		return nil, fault.New(fault.Missing, "template not found: "+id)
+	}
+	if err := h.checkRule("", tpl.Name, nil); err != nil {
+		return nil, err
 	}
 	created, err := h.nodeRulesManager.CreateFilter(&rules.Filter{
 		Name:         tpl.Name,
@@ -234,10 +249,11 @@ func (h *Service) PreviewNodeRules(ctx context.Context) (any, error) {
 	// (the `direct` outbounds). They are absent from `unmatched` by design, so
 	// without this the picker could not see them at all.
 	return map[string]any{
-		"endpoints": len(pool.Endpoints),
-		"filters":   preview,
-		"unmatched": others,
-		"optional":  pool.OptIn,
+		"endpoints":     len(pool.Endpoints),
+		"filters":       preview,
+		"unmatched":     others,
+		"optional":      pool.OptIn,
+		"endpoint_refs": h.endpointRefs(),
 	}, nil
 }
 
@@ -265,7 +281,7 @@ func (h *Service) ApplyNodeRules(ctx context.Context) (any, error) {
 			OptIn:     nodegroup.OptInTags(cfg.Outbounds),
 		}
 		filterSpecs, groupSpecs, _, others := rules.BuildSpecs(filters, groups, pool)
-		cfg.Outbounds = nodegroup.BuildGroupOutbounds(cfg.Outbounds, filterSpecs, groupSpecs)
+		cfg.Outbounds = nodegroup.BuildGroupOutbounds(cfg.Outbounds, filterSpecs, groupSpecs, cfg.EndpointTags...)
 		endpoints = len(pool.Endpoints)
 		unmatched = len(others)
 		emittedFilters = len(filterSpecs)

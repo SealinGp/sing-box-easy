@@ -13,6 +13,8 @@ import { FILTER_THRESHOLD } from '../../shared/ui/selectFilter'
 import { routeService } from './client'
 import { useToast } from 'primevue'
 
+import { useEndpointActions } from '../../shared/config/endpointActions'
+const actions = useEndpointActions()
 const catalog = useConfigCatalog()
 const toast = useToast()
 const { t } = useI18n()
@@ -50,6 +52,11 @@ const finalOptions = computed(() => {
       items: nodes.map((o) => ({ label: o.tag, value: o.tag })),
     })
   }
+  if (catalog.endpoints.value.length)
+    sections.push({
+      label: t('nav.endpoints'),
+      items: catalog.endpoints.value.map((e) => ({ value: e.tag, label: e.tag + ' · ' + e.type })),
+    })
   return sections
 })
 
@@ -65,7 +72,7 @@ const fetchAll = async () => {
   try {
     const [finalRes, outboundsRes, dnsRes] = await Promise.all([
       routeService.getRouteFinal(),
-      catalog.readOutbounds(),
+      catalog.fetchOutbounds().then(() => catalog.outbounds.value),
       catalog.readServers(),
     ])
     finalRoute.value = finalRes.data.final || ''
@@ -185,6 +192,22 @@ onMounted(() => {
             :disabled="saving"
             @change="onFinalChange"
           />
+          <Button
+            v-if="actions?.admin.value"
+            variant="ghost"
+            size="sm"
+            @click="actions.create((tag) => (finalRoute = tag))"
+          >
+            + {{ t('ep.create') }}
+          </Button>
+          <Button
+            v-if="finalRoute !== persisted.final"
+            size="sm"
+            :loading="saving"
+            @click="onFinalChange"
+          >
+            {{ t('common.save') }}
+          </Button>
           <ProxyLink
             v-if="finalRoute"
             :tag="finalRoute"

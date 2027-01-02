@@ -14,8 +14,11 @@
 
 /** Pages that understand `?focus=`. */
 export const FOCUS_PAGES = {
+  endpoints: '/dashboard/endpoints',
+  inbounds: '/dashboard/inbounds',
   nodeRules: '/dashboard/outbounds/node-rules',
   proxies: '/dashboard/proxies',
+  outbounds: '/dashboard/outbounds/list',
   ruleSets: '/dashboard/route/rule-sets',
   subscriptions: '/dashboard/outbounds/subscriptions',
 } as const

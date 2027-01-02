@@ -2,7 +2,7 @@ name: Release
 
 # Build the frontend once, cross-compile the backend for every supported
 # Linux architecture (frontend embedded via go:embed), and publish per-arch
-# tarballs + OpenWrt ipk packages as GitHub Release assets.
+# tarballs + OpenWrt ipk and apk packages as GitHub Release assets.
 #
 # Triggers:
 #   - Pushing a tag like `v1.0.0` builds and publishes that release.
@@ -211,6 +211,15 @@ jobs:
           echo "IPK_PATH=$IPK_PATH" >> "$GITHUB_ENV"
           ls -lh ipk-out/
 
+      - name: Build and test OpenWrt apk
+        env:
+          ARCH: ${{ matrix.openwrt_arch }}
+        run: |
+          mkdir -p apk-out
+          docker run --rm -v "$PWD:/src:ro" -v "$PWD/apk-out:/out" -w /src alpine:3.23 \
+            sh packaging/openwrt/build-apk.sh build/sing-box-easy "${TAG#v}" "$ARCH" /out
+          (cd apk-out && for file in *.apk; do sha256sum "$file" > "$file.sha256"; done)
+
       - name: Upload release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -218,4 +227,5 @@ jobs:
           gh release upload "$TAG" \
             "$ASSET_NAME" "$ASSET_NAME.sha256" \
             "$IPK_PATH" "$IPK_PATH.sha256" \
+            apk-out/*.apk apk-out/*.apk.sha256 \
             --clobber

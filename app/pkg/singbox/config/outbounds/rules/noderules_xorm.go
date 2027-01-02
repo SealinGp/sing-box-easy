@@ -115,7 +115,7 @@ func (m *ManagerXORM) CreateFilter(f *Filter) (*Filter, error) {
 	if err := validateFilterSettings(f); err != nil {
 		return nil, err
 	}
-	dup, err := m.nameTaken(new(repo.FilterRule), f.Name, "")
+	dup, err := m.filterNameTaken(f.Name, "")
 	if err != nil {
 		return nil, err
 	}
@@ -162,7 +162,7 @@ func (m *ManagerXORM) UpdateFilter(f *Filter) (*Filter, error) {
 	if err := validateFilterSettings(f); err != nil {
 		return nil, err
 	}
-	dup, err := m.nameTaken(new(repo.FilterRule), f.Name, f.ID)
+	dup, err := m.filterNameTaken(f.Name, f.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -280,92 +280,21 @@ func (m *ManagerXORM) GetGroup(id string) (*Group, error) {
 	return groupFromRow(&row)
 }
 
-// CreateGroup inserts a new Group.
-func (m *ManagerXORM) CreateGroup(g *Group) (*Group, error) {
-	if err := validateName(g.Name); err != nil {
-		return nil, err
-	}
-	dup, err := m.nameTaken(new(repo.GroupRule), g.Name, "")
-	if err != nil {
-		return nil, err
-	}
-	if dup {
-		return nil, fmt.Errorf("group name %q: %w", g.Name, ErrDuplicateName)
-	}
-	ids, err := marshalIDs(g.FilterIDs)
-	if err != nil {
-		return nil, err
-	}
-	extras, err := marshalIDs(g.ExtraTags)
-	if err != nil {
-		return nil, err
-	}
-	row := &repo.GroupRule{
-		ID:        fmt.Sprintf("group_%d", time.Now().UnixNano()),
-		Name:      g.Name,
-		FilterIDs: ids,
-		ExtraTags: extras,
-		Priority:  g.Priority,
-	}
-	if _, err := m.e.Insert(row); err != nil {
-		return nil, fmt.Errorf("failed to insert group: %w", err)
-	}
-	return groupFromRow(row)
-}
-
-// UpdateGroup updates an existing Group.
-func (m *ManagerXORM) UpdateGroup(g *Group) (*Group, error) {
-	if _, err := m.GetGroup(g.ID); err != nil {
-		return nil, err
-	}
-	if err := validateName(g.Name); err != nil {
-		return nil, err
-	}
-	dup, err := m.nameTaken(new(repo.GroupRule), g.Name, g.ID)
-	if err != nil {
-		return nil, err
-	}
-	if dup {
-		return nil, fmt.Errorf("group name %q: %w", g.Name, ErrDuplicateName)
-	}
-	ids, err := marshalIDs(g.FilterIDs)
-	if err != nil {
-		return nil, err
-	}
-	extras, err := marshalIDs(g.ExtraTags)
-	if err != nil {
-		return nil, err
-	}
-	row := &repo.GroupRule{Name: g.Name, FilterIDs: ids, ExtraTags: extras, Priority: g.Priority}
-	if _, err := m.e.ID(g.ID).Cols("name", "filter_ids", "extra_tags", "priority").Update(row); err != nil {
-		return nil, fmt.Errorf("failed to update group %q: %w", g.ID, err)
-	}
-	return m.GetGroup(g.ID)
-}
-
-// DeleteGroup removes a Group.
-func (m *ManagerXORM) DeleteGroup(id string) error {
-	if _, err := m.GetGroup(id); err != nil {
-		return err
-	}
-	if _, err := m.e.ID(id).Delete(new(repo.GroupRule)); err != nil {
-		return fmt.Errorf("failed to delete group %q: %w", id, err)
-	}
-	return nil
-}
-
 // ---- helpers ----
 
-func (m *ManagerXORM) nameTaken(bean interface{}, name, excludeID string) (bool, error) {
+func (m *ManagerXORM) filterNameTaken(name, excludeID string) (bool, error) {
 	session := m.e.Where("name = ?", name)
 	if excludeID != "" {
 		session = session.And("id != ?", excludeID)
 	}
-	has, err := session.Exist(bean)
+	has, err := session.Exist(new(repo.FilterRule))
 	if err != nil {
 		return false, fmt.Errorf("failed to check name uniqueness: %w", err)
 	}
-	return has, nil
+	if has {
+		return true, nil
+	}
+	return m.e.Where("name = ?", name).Exist(new(repo.GroupRule))
 }
 
 // validateName enforces a non-empty name for both filters and groups.

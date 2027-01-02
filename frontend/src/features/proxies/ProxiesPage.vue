@@ -9,7 +9,12 @@
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { BoltIcon } from '@heroicons/vue/24/outline'
+import {
+  BoltIcon,
+  ArrowsUpDownIcon,
+  ChevronDoubleUpIcon,
+  ChevronDoubleDownIcon,
+} from '@heroicons/vue/24/outline'
 import TooltipTarget from '../../shared/ui/TooltipTarget.vue'
 import ProxyGroupsSkeleton from './internal/ProxyGroupsSkeleton.vue'
 import ProxyGroupCard from './ProxyGroupCard.vue'
@@ -24,9 +29,14 @@ import {
 } from './internal/proxyGroups'
 import { useWorkspaceActive } from '../../shared/ui/workspaceContext'
 import type { EndpointRef } from '../../shared/config/endpoint'
+import { useRouter } from 'vue-router'
+import { focusLink, FOCUS_PAGES } from '../../shared/focusTarget'
 import { useProxyContext } from './context'
 
+const emit = defineEmits<{ unavailable: [message: string] }>()
+const router = useRouter()
 const props = defineProps<{
+  available: boolean
   managed: ReadonlySet<string>
   statusPending: boolean
   configured?: readonly EndpointRef[]
@@ -48,8 +58,15 @@ const {
   testGroup,
   testNode,
   testAll,
-} = useRuntimeProxies(running, () => t('proxies.loadFailed'))
+} = useRuntimeProxies(
+  computed(() => running.value && props.available),
+  () => t('proxies.loadFailed'),
+)
 
+watch(error, (message) => {
+  if (message && (!view.value || message.includes('clash_api.external_controller')))
+    emit('unavailable', message)
+})
 const initialLoading = computed(
   () => props.statusPending || (running.value && loading.value && !view.value),
 )
@@ -167,31 +184,41 @@ const onTestAll = async () => {
     ref="page"
     class="page-shell space-y-3"
   >
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2 max-md:gap-1.5">
       <input
         v-model="query"
         type="search"
         :placeholder="$t('proxies.searchPlaceholder')"
         :aria-label="$t('proxies.searchPlaceholder')"
-        class="h-8 min-w-0 flex-[1_1_200px] rounded-control border border-gray-300 bg-white px-2.5 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+        class="max-md:h-11 max-md:basis-0 h-8 min-w-0 flex-[1_1_200px] rounded-control border border-gray-300 bg-white px-2.5 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
       />
-      <select
-        v-model="sort"
-        :aria-label="$t('proxies.sort.label')"
-        class="h-8 rounded-control border border-gray-300 bg-white px-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+      <div
+        class="relative flex items-center justify-center rounded-control max-md:size-11 max-md:border max-md:border-border max-md:bg-bg-secondary focus-within:outline-2 focus-within:outline-primary"
+        :title="$t('proxies.sort.label')"
       >
-        <option
-          v-for="option in SORTS"
-          :key="option.value"
-          :value="option.value"
+        <ArrowsUpDownIcon
+          aria-hidden="true"
+          class="size-4 md:hidden"
+          :class="{ 'text-primary stroke-2': sort !== 'default' }"
+        />
+        <select
+          v-model="sort"
+          :aria-label="$t('proxies.sort.label')"
+          class="max-md:absolute max-md:inset-0 max-md:size-full max-md:opacity-0 h-8 rounded-control border border-gray-300 bg-white px-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
         >
-          {{ $t(option.labelKey) }}
-        </option>
-      </select>
+          <option
+            v-for="option in SORTS"
+            :key="option.value"
+            :value="option.value"
+          >
+            {{ $t(option.labelKey) }}
+          </option>
+        </select>
+      </div>
       <TooltipTarget
         as="button"
         type="button"
-        class="inline-flex size-9 items-center justify-center rounded-control border border-border bg-bg-secondary text-text-primary hover:text-primary-600 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
+        class="inline-flex size-9 max-md:size-11 items-center justify-center rounded-control border border-border bg-bg-secondary text-text-primary hover:text-primary-600 focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"
         :disabled="!view || testingAll || testing.size > 0 || testingNodes.size > 0"
         :aria-label="$t('proxies.testAll')"
         :aria-busy="testingAll"
@@ -205,11 +232,19 @@ const onTestAll = async () => {
       </TooltipTarget>
       <button
         type="button"
-        class="h-8 rounded-control border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 transition-colors hover:border-primary-500 hover:text-primary-700 disabled:opacity-60 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300"
+        :title="allOpen ? $t('proxies.collapseAll') : $t('proxies.expandAll')"
+        class="max-md:size-11 max-md:bg-bg-secondary h-8 rounded-control border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 transition-colors hover:border-primary-500 hover:text-primary-700 disabled:opacity-60 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300"
         :disabled="!view"
         @click="toggleAll"
       >
-        {{ allOpen ? $t('proxies.collapseAll') : $t('proxies.expandAll') }}
+        <component
+          :is="allOpen ? ChevronDoubleUpIcon : ChevronDoubleDownIcon"
+          class="mx-auto size-4 md:hidden"
+          aria-hidden="true"
+        />
+        <span class="max-md:sr-only">
+          {{ allOpen ? $t('proxies.collapseAll') : $t('proxies.expandAll') }}
+        </span>
       </button>
     </div>
 
@@ -304,6 +339,9 @@ const onTestAll = async () => {
             :testing-nodes="testingNodes"
             :switching-to="switchingTo(entry.group.name)"
             :managed="managed.has(entry.group.name)"
+            :configured="configured?.some((item) => item.tag === entry.group.name)"
+            inspectable
+            @inspect="router.push(focusLink(FOCUS_PAGES.proxies, $event))"
             :focused-node="focusIsGroup ? '' : focus"
             :class="{ 'focus-target': isFocused(entry.group.name), 'bulk-layout': bulkLayout }"
             @toggle="toggle(entry.group.name)"

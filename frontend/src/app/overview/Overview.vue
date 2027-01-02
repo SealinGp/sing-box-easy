@@ -45,6 +45,12 @@ const cards = [
 /** The one card that takes a whole row: the flow diagram needs the width. */
 const WIDE_CARD = 'route-topology'
 const defaults = cards.map((card) => card.id)
+import Relationship from '../../features/instance/Relationship.vue'
+import { provide, shallowRef } from 'vue'
+import { livePaths } from './livePaths'
+import type { Sample } from '../../features/instance/paths'
+const samples = shallowRef<Sample[]>([])
+provide(livePaths, samples)
 provideConnections()
 const { t } = useI18n()
 const phone = usePhoneLayout()
@@ -69,6 +75,11 @@ onMounted(load)
 
 <template>
   <div class="page-shell masonry-container">
+    <Relationship
+      v-if="!enabled"
+      :samples="samples"
+      :running="service.status ? service.status.status !== 'stopped' : undefined"
+    />
     <div
       v-if="!enabled"
       class="mb-4 flex flex-wrap items-center justify-between gap-2"

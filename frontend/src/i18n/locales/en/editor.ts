@@ -48,7 +48,7 @@ export default {
     reserved: '" {\'|\'} " is reserved for subscription nodes',
     slash: 'A tag cannot contain "/"',
     taken: 'This tag is already used',
-    managed: 'Node rules manage this tag. Change it there.',
+    managed: 'Group rules manage this tag. Change it there.',
     subscription:
       'A subscription manages this node and would restore its tag on refresh, so it cannot be changed here.',
   },

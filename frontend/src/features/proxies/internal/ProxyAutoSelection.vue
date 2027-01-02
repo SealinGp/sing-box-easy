@@ -78,7 +78,7 @@ const stamp = (value?: string) =>
   >
     <button
       type="button"
-      class="inline-flex min-h-8 items-center gap-1 rounded-control border border-border px-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-primary-500"
+      class="inline-flex max-md:min-h-11 min-h-8 items-center gap-1 rounded-control border border-border px-2 text-xs font-medium focus-visible:outline-2 focus-visible:outline-primary-500"
       :class="status?.enabled ? 'text-primary-600 dark:text-primary-400' : 'text-text-secondary'"
       :aria-expanded="open"
       :aria-controls="panelId"

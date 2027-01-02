@@ -1,4 +1,4 @@
-// Package rules implements "Outbound Node Rules": a two-level grouping
+// Package rules implements "Outbound Node Rules": a nested grouping
 // system that automatically organizes subscription-fetched endpoint outbounds
 // into Filters and Groups on every subscription update.
 //
@@ -7,8 +7,8 @@
 //     "<name> <server:port> | <subID>".
 //   - Filter (user term: "Region Node"): a named, keyword/tag-matched bucket of
 //     endpoints. Materializes as one urltest (default) or selector outbound.
-//   - Group (user term: "Group Node"): a named, ordered set of Filters.
-//     Materializes as one selector outbound whose members are Filter tags.
+//   - Group (user term: "Group Node"): a named selector of filters,
+//     other groups and directly selected outbounds.
 //   - "Other Nodes": a mandatory, undeletable fallback Filter that catches every
 //     endpoint matching zero non-fallback Filters.
 //

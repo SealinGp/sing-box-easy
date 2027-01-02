@@ -13,6 +13,12 @@ import ProxyLink from '../../ui/ProxyLink.vue'
  * which can be added or removed) stays readable next to rendering (which
  * control a `duration` gets).
  */
+import { useEndpointActions } from '../endpointActions'
+const actions = useEndpointActions()
+function selectCreated(tag: string) {
+  const values = Array.isArray(props.value) ? props.value : []
+  emit('change', props.field.control === 'outbound-list' ? [...values, tag] : tag)
+}
 import { useConfigCatalog } from '../catalog'
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -147,6 +153,13 @@ const groupMemberOptions = computed(() => {
     .filter((outbound) => outbound.tag && outbound.tag !== selfTag)
     .map((outbound) => ({ value: outbound.tag as string, label: outbound.tag as string }))
 
+  for (const ep of endpoints.value) {
+    if (ep.tag && ep.tag !== selfTag)
+      options.push({
+        value: ep.tag,
+        label: t('common.endpointTag', { tag: ep.tag, type: ep.type }),
+      })
+  }
   // A group can reference a tag that was since renamed or deleted. Dropping it
   // from the options would drop it from the chips too, and the next save would
   // look like the operator had removed a member. Keep it, flagged.
@@ -445,6 +458,18 @@ function onNumber(raw: string | number) {
   >
     {{ t('proxies.openFocused', { name: value }) }}
   </ProxyLink>
+  <button
+    v-if="
+      !disabled &&
+      actions?.admin.value &&
+      (field.control === 'outbound' || field.control === 'outbound-list')
+    "
+    class="py-1 text-xs text-primary"
+    type="button"
+    @click="actions.create(selectCreated)"
+  >
+    + {{ t('ep.create') }}
+  </button>
   <details
     v-if="field.control === 'outbound-list' && Array.isArray(value) && value.length"
     class="text-xs"

@@ -85,7 +85,7 @@ type GroupSpec struct {
 //
 // Immutability: the input slice and its option structs are never mutated; every
 // generated outbound gets a fresh options pointer.
-func BuildGroupOutbounds(existing []config.Outbound, filters []FilterSpec, groups []GroupSpec) []config.Outbound {
+func BuildGroupOutbounds(existing []config.Outbound, filters []FilterSpec, groups []GroupSpec, endpointTags ...string) []config.Outbound {
 	// 1. Build the emitted Filter outbounds (skip empties) and remember which
 	//    Filter names actually produced an outbound, so Groups can reference only
 	//    live ones.
@@ -114,21 +114,37 @@ func BuildGroupOutbounds(existing []config.Outbound, filters []FilterSpec, group
 
 	// 2. Build Group outbounds referencing emitted Filters plus any directly
 	//    named outbounds (ExtraTags) that actually resolve.
+	managedNames := managedNameSet(filters, groups)
 	existingTags := make(map[string]struct{}, len(existing))
+	for _, tag := range endpointTags {
+		existingTags[tag] = struct{}{}
+	}
 	for _, ob := range existing {
-		if ob.Tag != "" {
+		if _, owned := managedNames[ob.Tag]; !owned && ob.Tag != "" {
 			existingTags[ob.Tag] = struct{}{}
 		}
 	}
 
+	byName := make(map[string]GroupSpec)
 	for _, g := range groups {
-		if g.Name == "" {
-			continue
+		if g.Name != "" {
+			byName[g.Name] = g
+			order = append(order, g.Name)
 		}
+	}
+	// Resolve children before parents, independently of display order. Mark
+	// before descent so a legacy cycle cannot emit a back edge.
+	visited := make(map[string]bool)
+	var build func(GroupSpec)
+	build = func(g GroupSpec) {
+		if visited[g.Name] || g.Name == "" {
+			return
+		}
+		visited[g.Name] = true
 		members := make([]string, 0, len(g.FilterNames)+len(g.ExtraTags))
 		seen := make(map[string]struct{}, len(g.FilterNames)+len(g.ExtraTags))
 		for _, fn := range g.FilterNames {
-			if !emittedFilter[fn] {
+			if _, collision := byName[fn]; collision || !emittedFilter[fn] {
 				continue
 			}
 			if _, dup := seen[fn]; dup {
@@ -145,8 +161,11 @@ func BuildGroupOutbounds(existing []config.Outbound, filters []FilterSpec, group
 			if _, dup := seen[tag]; dup {
 				continue
 			}
+			if child, ok := byName[tag]; ok {
+				build(child)
+			}
 			_, exists := existingTags[tag]
-			if !exists && !emittedFilter[tag] {
+			if _, live := managed[tag]; !exists && !live {
 				// Names an outbound that is not in the config (renamed,
 				// deleted, or a Filter that came out empty). Writing it would
 				// stop sing-box from starting.
@@ -156,21 +175,22 @@ func BuildGroupOutbounds(existing []config.Outbound, filters []FilterSpec, group
 			members = append(members, tag)
 		}
 		if len(members) == 0 {
-			continue
+			return
 		}
 		managed[g.Name] = config.Outbound{
 			Tag:     g.Name,
 			Type:    "selector",
 			Options: &option.SelectorOutboundOptions{Outbounds: members},
 		}
-		order = append(order, g.Name)
+	}
+	for _, g := range groups {
+		build(g)
 	}
 
 	// 3. Rebuild the outbound list: replace previously-generated managed
 	//    outbounds in place, drop now-empty ones, keep everything else verbatim.
 	result := make([]config.Outbound, 0, len(existing)+len(managed))
 	placed := make(map[string]bool, len(managed))
-	managedNames := managedNameSet(filters, groups)
 
 	for _, ob := range existing {
 		if _, isManagedName := managedNames[ob.Tag]; isManagedName {

@@ -126,6 +126,15 @@ func RegisterRoutes(h *server.Hertz, handler *Handler) {
 	auth.DELETE("/dns/rules/:index", handler.DeleteDNSRule)
 
 	// Inbound Management APIs
+	auth.GET("/system/instance", handler.GetInstance)
+	auth.GET("/system/instance/topology", handler.GetInstanceTopology)
+	admin.PUT("/settings/instance", handler.SaveInstance)
+	auth.GET("/endpoints", handler.ListEndpoints)
+	admin.GET("/endpoints/:tag", handler.GetEndpoint)
+	admin.POST("/endpoints", handler.SaveEndpoint)
+	admin.PUT("/endpoints/:tag", handler.SaveEndpoint)
+	admin.DELETE("/endpoints/:tag", handler.SaveEndpoint)
+
 	auth.GET("/inbounds", handler.GetInbounds)
 	auth.POST("/inbounds", handler.AddInbound)
 	auth.GET("/inbounds/:tag", handler.GetInboundByTag)

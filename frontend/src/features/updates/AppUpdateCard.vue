@@ -29,7 +29,7 @@ const {
   currentVersion,
   latestVersion,
   selfUpdate,
-  isOpkgManaged,
+  isPackageManaged,
   canInstallPackage,
   plan,
   installPackage,
@@ -133,7 +133,7 @@ const {
         prepare-and-copy path is offered.
       -->
       <div
-        v-if="canUpdate && isOpkgManaged && canInstallPackage"
+        v-if="canUpdate && isPackageManaged && canInstallPackage"
         class="ml-auto flex items-center gap-2"
       >
         <button
@@ -157,7 +157,7 @@ const {
         </PopConfirm>
       </div>
       <button
-        v-else-if="canUpdate && isOpkgManaged"
+        v-else-if="canUpdate && isPackageManaged"
         @click="runPrepare"
         :disabled="!canUpdate"
         class="ml-auto flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-control hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
@@ -188,12 +188,16 @@ const {
 
     <!-- How an update works on this host. -->
     <p
-      v-if="isOpkgManaged"
+      v-if="isPackageManaged"
       class="text-sm text-gray-500 dark:text-gray-400 mb-3"
     >
       {{
         $t(
-          canInstallPackage ? 'settings.update.opkg.managedAuto' : 'settings.update.opkg.managed',
+          selfUpdate.method === 'apk'
+            ? 'settings.update.opkg.apkManaged'
+            : canInstallPackage
+              ? 'settings.update.opkg.managedAuto'
+              : 'settings.update.opkg.managed',
           { arch: selfUpdate.architecture || '?' },
         )
       }}

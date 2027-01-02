@@ -1,11 +1,11 @@
 // Outbounds page (Outbounds.vue) + node list component (NodeList.vue).
 export default {
   title: 'Outbounds Management',
-  // Tab labels for the Outbounds parent view (node list / subscriptions / node rules).
+  // Tab labels for the Outbounds parent view (node list / subscriptions / group rules).
   tabs: {
     list: 'Outbounds',
     subscriptions: 'Subscriptions',
-    nodeRules: 'Node Rules',
+    nodeRules: 'Group Rules',
   },
   add: 'Add Outbound',
   addFirst: 'Add Your First Outbound',
@@ -16,7 +16,7 @@ export default {
   selectOutbound: 'Select {tag}',
   empty: 'No outbounds configured',
   table: {
-    subscription: 'Subscription',
+    subscription: 'Source',
     tag: 'Tag',
     type: 'Type',
     server: 'Server',
@@ -52,10 +52,10 @@ export default {
       tolerance: 'Tolerance (ms)',
       interrupt_exist_connections: 'Interrupt existing connections on switch',
     },
-    managedByRulesTitle: 'Managed by node rules',
+    managedByRulesTitle: 'Managed by group rules',
     managedByRules:
-      'This outbound is rebuilt from your node rules. Changes saved here are discarded the next time the rules are applied — edit the matching Filter or Group instead.',
-    openNodeRule: 'Open “{name}” in node rules',
+      'This outbound is rebuilt from your group rules. Changes saved here are discarded the next time the rules are applied — edit the matching Filter or Group instead.',
+    openNodeRule: 'Open “{name}” in group rules',
     defaultFirst: 'First member (default)',
     noOptionsHint: 'This outbound type has no options — its behaviour is fixed.',
     tag: 'Tag *',

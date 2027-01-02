@@ -58,6 +58,8 @@ export default {
     // service. The panel prepares the package, then installs it through a
     // helper that outlives it — or hands the operator the command.
     opkg: {
+      apkManaged:
+        'Managed by apk ({arch}). After downloading and verifying the APK, run the displayed command over SSH.',
       managedAuto:
         'This install is managed by opkg ({arch}). Updating downloads and verifies the right .ipk, installs it and restarts the panel. The proxy itself keeps running.',
       downloadOnly: 'Download only',
@@ -81,7 +83,7 @@ export default {
       copied: 'Copied',
       copyFailed: 'Could not copy to the clipboard — select the command manually',
       restartNote:
-        'opkg stops the panel, installs the package and starts it again, so this page will briefly lose contact. Reload once it returns.',
+        'The package manager stops the panel, installs the package and starts it again, so this page will briefly lose contact. Reload once it returns.',
     },
     toast: {
       started: 'Update started',

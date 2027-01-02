@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import { defineAsyncComponent } from 'vue'
+import { useEndpointEditor } from './useEndpointEditor'
+const EndpointEditor = defineAsyncComponent(
+  () => import('../../features/endpoints/EndpointEditor.vue'),
+)
+const { editor, closeEditor } = useEndpointEditor()
 import { createSubscriptionJobs, jobsKey } from '../../features/subscriptions/subscriptionJobs'
 import { activation, restartKey } from '../../shared/config/activation'
 import { serviceControlService } from '../../features/service/client'
@@ -17,6 +23,14 @@ import { useDeployment } from '../useDeployment'
 import { createMenu, type MenuItem } from '../navigation/menu'
 import '../../style/navigation.css'
 
+import { useInstance } from '../../features/instance/store'
+const device = useInstance()
+watch(
+  () => activation.current.value?.saved,
+  () => void device.load(),
+  { immediate: true },
+)
+onBeforeUnmount(device.reset)
 const jobs = createSubscriptionJobs()
 provide(jobsKey, jobs)
 onBeforeUnmount(jobs.dispose)
@@ -105,7 +119,10 @@ function shortcut(event: KeyboardEvent) {
 }
 let timer: ReturnType<typeof setInterval>
 function checkDrift() {
-  if (!document.hidden) void activation.refresh()
+  if (!document.hidden) {
+    void activation.refresh()
+    void device.load(!!device.graph)
+  }
   if (!document.hidden && !coreProfile.loading.value) void coreProfile.refresh()
 }
 onMounted(() => {
@@ -127,6 +144,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <EndpointEditor
+    v-if="editor"
+    :suggestion="editor.suggestion"
+    @close="closeEditor()"
+    @saved="closeEditor"
+  />
   <div
     class="liquid-app dashboard-shell"
     :class="{ 'horizontal-shell': useTopbar, 'mobile-dashboard': phone }"

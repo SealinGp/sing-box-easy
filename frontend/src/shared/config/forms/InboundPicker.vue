@@ -20,6 +20,12 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ change: [value: unknown] }>()
 const { t } = useI18n()
+import { useEndpointActions } from '../endpointActions'
+const actions = useEndpointActions()
+function created(tag: string) {
+  loaded.value = [...loaded.value, { value: tag, label: tag }]
+  emit('change', [...selected.value, tag])
+}
 const catalog = useConfigCatalog()
 const loaded = ref<TagOption[]>([])
 const loading = ref(true)
@@ -95,4 +101,12 @@ onMounted(async () => {
     show-clear
     @update:model-value="(tag: string | null) => emit('change', tag || undefined)"
   />
+  <button
+    v-if="multiple && !disabled && actions?.admin.value"
+    type="button"
+    class="py-1 text-xs text-primary"
+    @click="actions.create(created)"
+  >
+    + {{ t('ep.create') }}
+  </button>
 </template>
