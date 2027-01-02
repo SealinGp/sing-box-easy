@@ -63,7 +63,7 @@ watch(
         class="flex items-center bg-bg-secondary"
       >
         <div
-          class="flow-group-heading relative flex min-w-0 w-full min-h-[42px] items-center gap-[9px] border-b border-border bg-bg-secondary px-4 py-[9px] text-left text-[12px] [&_strong]:min-w-0 [&_strong]:truncate [&_strong]:font-semibold max-[700px]:flex-wrap max-[700px]:px-2.5"
+          class="flow-group-heading relative flex min-w-0 w-full min-h-[42px] items-center gap-[9px] border-b border-border bg-bg-secondary px-4 py-[9px] text-left text-[12px] [&_strong]:min-w-0 [&_strong]:truncate [&_strong]:font-semibold max-[700px]:gap-1 max-[700px]:px-2 max-[700px]:py-0 max-[700px]:min-h-11"
         >
           <button
             type="button"
@@ -77,27 +77,35 @@ watch(
             @click="toggle(group.ip)"
           />
           <ComputerDesktopIcon class="h-4 w-4 shrink-0" />
-          <strong>{{ settings.labels[group.ip] || group.ip || '–' }}</strong>
           <span
-            v-if="settings.labels[group.ip]"
-            class="min-w-0 truncate text-text-secondary tabular-nums"
+            class="contents max-[700px]:flex max-[700px]:min-w-0 max-[700px]:flex-1 max-[700px]:flex-col"
           >
-            {{ group.ip }}
+            <strong>{{ settings.labels[group.ip] || group.ip || '–' }}</strong>
+            <span
+              v-if="settings.labels[group.ip]"
+              class="min-w-0 truncate text-text-secondary tabular-nums"
+            >
+              {{ group.ip }}
+            </span>
           </span>
           <CopyIcon
             v-if="group.ip"
-            class="relative shrink-0"
+            class="relative shrink-0 max-[700px]:size-11"
             :text="group.ip"
             :label="$t('connections.copyDeviceIp', { ip: group.ip })"
           />
-          <span class="text-text-secondary tabular-nums whitespace-nowrap text-[11px]">
-            {{ $t('connections.flow.count', { n: group.rows.length }) }}
-          </span>
           <span
-            class="ml-auto text-text-secondary tabular-nums whitespace-nowrap text-[11px] [&_span]:ml-2 max-[700px]:flex-1 max-[700px]:text-right max-[700px]:[&_span]:hidden"
+            class="contents max-[700px]:flex max-[700px]:shrink-0 max-[700px]:flex-col max-[700px]:items-end"
           >
-            ↓ {{ formatRate(group.down) }}/s
-            <span>↑ {{ formatRate(group.up) }}/s</span>
+            <span class="text-text-secondary tabular-nums whitespace-nowrap text-[11px]">
+              {{ $t('connections.flow.count', { n: group.rows.length }) }}
+            </span>
+            <span
+              class="ml-auto text-text-secondary tabular-nums whitespace-nowrap text-[11px] [&_span]:ml-2 max-[700px]:[&_span]:hidden"
+            >
+              ↓ {{ formatRate(group.down) }}/s
+              <span>↑ {{ formatRate(group.up) }}/s</span>
+            </span>
           </span>
           <ChevronDownIcon
             class="h-4 w-4 shrink-0 transition-transform duration-[var(--motion-feedback)] ease-[var(--motion-continuous)] [&.collapsed]:-rotate-90 motion-reduce:transition-none"
@@ -107,7 +115,7 @@ watch(
         <TooltipTarget
           as="button"
           type="button"
-          class="mr-2 grid size-8 shrink-0 place-items-center text-text-secondary"
+          class="mr-2 grid size-8 max-[700px]:mr-0 max-[700px]:size-11 shrink-0 place-items-center text-text-secondary"
           :aria-label="$t('connections.deviceName.edit')"
           :text="$t('connections.deviceName.edit')"
           @click="rename(group.ip, $event.currentTarget as HTMLElement)"

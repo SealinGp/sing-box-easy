@@ -196,7 +196,9 @@ const summary = computed(() => {
         and its current value, so identity never rests on colour alone and the
         numbers are in ink, not in the series colour.
       -->
-      <div class="mb-2 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[12px]">
+      <div
+        class="mb-2 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[12px] max-md:gap-x-2 max-md:[&_b]:text-[13px] max-md:[&>span]:gap-1"
+      >
         <span class="inline-flex items-baseline gap-[5px]">
           <i
             class="h-[3px] w-2.5 flex-none self-center rounded-sm bg-[var(--series-down)]"

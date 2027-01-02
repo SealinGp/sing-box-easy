@@ -3,12 +3,13 @@ import TooltipTarget from '../../../shared/ui/TooltipTarget.vue'
 import { useProxyContext } from '../context'
 import { MagnifyingGlassIcon, LockClosedIcon } from '@heroicons/vue/24/outline'
 import { displayName } from '../../../shared/outboundName'
-import { latencyTier, TIER_BADGE } from './proxyGroups'
+import LatencyButton from './LatencyButton.vue'
 import type { RuntimeGroup, RuntimeMember } from '../model'
 
 const { nodeHistory: ProxyNodeHistory } = useProxyContext()
 
 defineProps<{
+  phone: boolean
   group: RuntimeGroup
   member: RuntimeMember
   testing: boolean
@@ -105,35 +106,15 @@ const emit = defineEmits<{
         </TooltipTarget>
         <span class="truncate">{{ member.type || $t('proxies.notRunning') }}</span>
       </span>
-      <!--
-                The badge tests THIS node. A span with a button role, not a
-                <button>: in a selector the card around it already is one, and
-                a button inside a button is invalid markup whose click the
-                parser hands to the outer one. It stops its own click and keys
-                so testing a node never also switches to it.
-              -->
-      <TooltipTarget
+      <LatencyButton
         v-if="!selectionOnly"
-        as="span"
-        role="button"
-        tabindex="0"
-        class="lat-badge max-md:inline-flex max-md:items-center max-md:justify-center max-md:min-h-10 inline-block min-w-[46px] flex-none rounded-full px-[7px] py-px text-center text-[11px] font-semibold tabular-nums lat-button cursor-pointer transition-[box-shadow,filter] duration-[var(--motion-feedback)] ease-[var(--motion-continuous)] [&:hover:not(:disabled):not([aria-disabled=true])]:shadow-[0_0_0_1.5px_currentColor] focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 disabled:cursor-wait aria-disabled:cursor-wait"
-        :class="[TIER_BADGE[latencyTier(member.delay)], { 'animate-pulse': testing }]"
-        :aria-disabled="testing"
-        :aria-label="$t('proxies.testNode', { node: displayName(member.name) })"
-        :text="$t('proxies.testNode', { node: displayName(member.name) })"
-        @click.stop="!testing && emit('testNode', member.name)"
-        @keydown.enter.stop.prevent="!testing && emit('testNode', member.name)"
-        @keydown.space.stop.prevent="!testing && emit('testNode', member.name)"
-      >
-        {{
-          testing
-            ? $t('proxies.testing')
-            : member.delay > 0
-              ? $t('proxies.ms', { n: member.delay })
-              : $t('proxies.noResult')
-        }}
-      </TooltipTarget>
+        nested
+        :phone="phone"
+        :delay="member.delay"
+        :testing="testing"
+        :label="$t('proxies.testNode', { node: displayName(member.name) })"
+        @test="emit('testNode', member.name)"
+      />
     </span>
   </TooltipTarget>
 </template>

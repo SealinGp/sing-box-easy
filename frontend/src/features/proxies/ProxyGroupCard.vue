@@ -30,13 +30,15 @@ import {
   XMarkIcon,
 } from '@heroicons/vue/24/outline'
 import { FOCUS_PAGES, focusLink } from '../../shared/focusTarget'
+import { usePhoneLayout } from '../../shared/ui/usePhoneLayout'
+import LatencyButton from './internal/LatencyButton.vue'
 import { displayName } from '../../shared/outboundName'
 import {
   type MemberSort,
+  latencyDisplay,
   latencyTier,
   stripFitsOneLine,
   tierShares,
-  TIER_BADGE,
   TIER_BLOCK,
 } from './internal/proxyGroups'
 import type { RuntimeGroup, RuntimeMember } from './model'
@@ -76,7 +78,7 @@ const emit = defineEmits<{
 
 const { t, locale } = useI18n()
 
-const groupTier = computed(() => latencyTier(props.group.delay))
+const phone = usePhoneLayout()
 
 /**
  * Per-card member search, on top of whatever the page-level search left.
@@ -289,25 +291,14 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
             />
           </TooltipTarget>
         </span>
-        <TooltipTarget
+        <LatencyButton
           v-if="!selectionOnly"
-          as="button"
-          type="button"
-          class="lat-badge max-md:min-h-10 inline-block min-w-[46px] flex-none rounded-full px-[7px] py-px text-center text-[11px] font-semibold tabular-nums lat-button cursor-pointer transition-[box-shadow,filter] duration-[var(--motion-feedback)] ease-[var(--motion-continuous)] [&:hover:not(:disabled):not([aria-disabled=true])]:shadow-[0_0_0_1.5px_currentColor] focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 disabled:cursor-wait aria-disabled:cursor-wait"
-          :class="[TIER_BADGE[groupTier], { 'animate-pulse': testing }]"
-          :disabled="testing"
-          :aria-label="$t('proxies.testGroup', { group: group.name })"
-          :text="$t('proxies.testGroup', { group: group.name })"
-          @click.stop="emit('test')"
-        >
-          {{
-            testing
-              ? $t('proxies.testing')
-              : group.delay > 0
-                ? $t('proxies.ms', { n: group.delay })
-                : $t('proxies.noResult')
-          }}
-        </TooltipTarget>
+          :phone="phone"
+          :delay="group.delay"
+          :testing="testing"
+          :label="$t('proxies.testGroup', { group: group.name })"
+          @test="emit('test')"
+        />
       </span>
       <span
         v-if="!hideHeader"
@@ -374,7 +365,7 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
                   ? 'outline outline-2 outline-offset-1 outline-primary-500'
                   : '',
               ]"
-              :text="`${displayName(member.name)} · ${member.delay > 0 ? $t('proxies.ms', { n: member.delay }) : $t('proxies.noResult')}`"
+              :text="`${displayName(member.name)} · ${latencyDisplay(member.delay, phone, t).label}`"
             />
           </template>
           <span
@@ -401,6 +392,7 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
         <div
           ref="memberGrid"
           v-memo="[
+            phone,
             shownMembers,
             testing,
             testingNodes,
@@ -420,6 +412,7 @@ const toggleSearch = () => (searching.value ? closeSearch() : void openSearch())
             :data-member="member.name"
             :class="{ 'relative z-10': group.auto_selection?.enabled && member.name === group.now }"
             :group="group"
+            :phone="phone"
             :member="member"
             :testing="testing || testingNodes.has(member.name)"
             :switching-to="switchingTo"

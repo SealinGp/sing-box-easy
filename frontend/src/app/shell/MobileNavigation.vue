@@ -25,7 +25,7 @@ const settings = computed(() =>
   props.menuItems.flatMap((group) => group.items).find((item) => item.path === settingsPath),
 )
 const floatingButton =
-  'mobile-glass inline-flex h-13 items-center justify-center gap-2 text-base font-semibold text-text-primary focus-visible:outline-2 focus-visible:outline-primary motion-safe:transition-transform motion-safe:active:scale-95'
+  'mobile-glass inline-flex h-13 items-center justify-center gap-2 text-sm font-semibold text-text-primary focus-visible:outline-2 focus-visible:outline-primary motion-safe:transition-transform motion-safe:active:scale-95'
 const primary = computed(() => {
   const all = props.menuItems.flatMap((group) => group.items)
   return ['overview', 'proxies', 'connections', 'logs'].flatMap((path) =>
@@ -105,7 +105,7 @@ watch(
     id="mobile-dashboard-menu"
     ref="dialog"
     :aria-label="t('nav.more')"
-    class="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden border-0 bg-bg-primary p-0 text-text-primary backdrop:bg-transparent"
+    class="fixed inset-0 m-0 flex-col open:flex h-dvh max-h-none w-full max-w-none overflow-hidden border-0 bg-bg-primary p-0 text-text-primary backdrop:bg-transparent"
     :class="[
       open
         ? 'opacity-100 duration-[var(--motion-panel)] ease-[var(--motion-enter)]'
@@ -118,7 +118,7 @@ watch(
     <div
       tabindex="-1"
       autofocus
-      class="h-full overflow-y-auto outline-none overscroll-contain scroll-pb-24 px-3 pt-[max(1rem,env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))]"
+      class="min-h-0 flex-1 overflow-y-auto outline-none overscroll-contain scroll-pb-2 px-3 pt-[max(1rem,env(safe-area-inset-top))] pb-2"
       :class="[
         { 'translate-y-3 pointer-events-none': !open },
         motion && 'motion-safe:transition-transform duration-[inherit] ease-[inherit]',
@@ -127,20 +127,20 @@ watch(
       <section
         v-for="group in secondary"
         :key="group.id"
-        class="mb-3"
+        class="mb-1"
       >
-        <h3 class="mb-1 px-3 text-sm font-semibold text-text-secondary">{{ group.name }}</h3>
+        <h3 class="px-3 text-xs font-semibold leading-5 text-text-secondary">{{ group.name }}</h3>
         <RouterLink
           v-for="item in group.items"
           :key="item.path"
           :to="item.path"
-          class="flex min-h-11 items-center gap-2.5 rounded-xl px-3 text-sm font-medium active:bg-text-primary/10 focus-visible:outline-2 focus-visible:outline-primary aria-[current=page]:bg-text-primary/10 aria-[current=page]:font-semibold"
+          class="flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-medium active:bg-text-primary/10 focus-visible:outline-2 focus-visible:outline-primary aria-[current=page]:bg-text-primary/10 aria-[current=page]:font-semibold"
           :aria-current="isMenuActive(item.path, route.path) ? 'page' : undefined"
           @click="closeIfCurrent(item.path)"
         >
           <component
             :is="item.icon"
-            class="size-5 shrink-0"
+            class="size-[18px] shrink-0"
           />
           <span class="flex-1">{{ item.name }}</span>
           <CheckIcon
@@ -176,7 +176,7 @@ watch(
       </div>
     </div>
     <div
-      class="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center gap-2 bg-linear-to-t from-bg-primary/90 via-bg-primary/40 to-transparent pt-6 pb-[max(1rem,env(safe-area-inset-bottom))]"
+      class="pointer-events-none flex shrink-0 justify-center gap-2 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]"
       :class="[
         { 'translate-y-1 scale-90': !open },
         motion && 'motion-safe:transition-transform duration-[inherit] ease-[inherit]',

@@ -377,11 +377,11 @@ onMounted(async () => {
     </div>
 
     <!-- Filters -->
-    <div class="mb-2 flex shrink-0 flex-wrap items-center gap-2 max-md:gap-1">
+    <div class="mb-2 flex shrink-0 flex-wrap items-center gap-2 max-md:mb-1 max-md:gap-1">
       <select
         v-model="minLevel"
         :aria-label="$t('logs.level.label')"
-        class="h-8 max-md:h-11 max-md:max-w-[42%] rounded-control border border-gray-300 bg-white px-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+        class="h-8 max-md:h-10 max-md:max-w-[42%] max-md:text-xs rounded-control border border-gray-300 bg-white px-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
       >
         <option
           v-for="option in LEVEL_OPTIONS"
@@ -397,7 +397,7 @@ onMounted(async () => {
         type="search"
         :placeholder="$t(phone ? 'common.search' : 'logs.searchPlaceholder')"
         :aria-label="$t('logs.searchPlaceholder')"
-        class="h-8 min-w-0 flex-[1_1_220px] max-md:basis-36 max-md:h-11 rounded-control border border-gray-300 bg-white px-2.5 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
+        class="h-8 min-w-0 flex-[1_1_220px] max-md:basis-1/2 max-md:h-10 rounded-control border border-gray-300 bg-white px-2.5 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100"
       />
 
       <!--
@@ -414,7 +414,7 @@ onMounted(async () => {
             : $t('logs.lineCount', { n: lines.length, max: MAX_LINES })
         }}
       </span>
-      <div class="flex items-center gap-1">
+      <div class="flex items-center gap-1 max-md:ml-auto">
         <button
           type="button"
           class="log-action inline-flex size-8 shrink-0 items-center justify-center rounded-control border border-border-dark text-text-secondary transition-colors duration-150 enabled:hover:border-primary enabled:hover:text-primary focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-40 motion-reduce:transition-none"

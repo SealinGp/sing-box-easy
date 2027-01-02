@@ -24,6 +24,7 @@ import Button from '../../shared/ui/Button.vue'
 import { serviceControlService } from './client'
 import { formatRelativeTime } from '../../shared/relativeTime'
 import {
+  ArrowPathIcon,
   Cog6ToothIcon,
   CodeBracketIcon,
   CommandLineIcon,
@@ -128,9 +129,30 @@ onMounted(fetchStatus)
 
 <template>
   <div class="bg-white dark:bg-slate-800 p-4 rounded-surface shadow-surface">
-    <h3 class="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-2">
-      {{ $t('overview.serviceStatus') }}
-    </h3>
+    <div
+      class="mb-2 flex flex-col gap-2 max-md:flex-row max-md:items-center max-md:justify-between"
+    >
+      <h3 class="text-lg font-semibold text-gray-700 dark:text-gray-300">
+        {{ $t('overview.serviceStatus') }}
+      </h3>
+      <div
+        v-if="status"
+        class="flex items-center gap-2 max-md:gap-1"
+      >
+        <span
+          :class="statusColor"
+          class="text-base leading-none"
+        >
+          {{ statusIcon }}
+        </span>
+        <span
+          :class="statusColor"
+          class="text-lg max-md:text-sm font-bold capitalize"
+        >
+          {{ serviceStore.error ? $t('overview.status.unknown') : statusLabel }}
+        </span>
+      </div>
+    </div>
 
     <div
       v-if="loading && !status"
@@ -143,21 +165,6 @@ onMounted(fetchStatus)
       v-else-if="status"
       class="space-y-2"
     >
-      <div class="flex items-center gap-2">
-        <span
-          :class="statusColor"
-          class="text-base leading-none"
-        >
-          {{ statusIcon }}
-        </span>
-        <span
-          :class="statusColor"
-          class="text-lg font-bold capitalize"
-        >
-          {{ serviceStore.error ? $t('overview.status.unknown') : statusLabel }}
-        </span>
-      </div>
-
       <div
         v-if="status.pid || status.uptime || lastStartedRelative || status.version"
         class="grid gap-2 max-md:grid-cols-2 max-md:gap-1 max-md:wrap-anywhere"
@@ -207,54 +214,57 @@ onMounted(fetchStatus)
           </p>
         </div>
       </div>
-      <div class="pt-2 border-t border-gray-200 dark:border-gray-700">
-        <div class="grid grid-cols-3 gap-2">
-          <Button
-            @click="handleStart"
-            :disabled="status.status === 'running' || actionLoading"
-            variant="success"
-            size="sm"
-            action
-            class="text-xs"
-          >
-            {{ $t('common.start') }}
-          </Button>
-
-          <Button
-            @click="handleStop"
-            :disabled="status.status === 'stopped' || actionLoading"
-            variant="danger"
-            size="sm"
-            action
-            class="text-xs"
-          >
-            {{ $t('common.stop') }}
-          </Button>
-
-          <Button
-            @click="handleRestart"
-            :disabled="status.status === 'stopped' || actionLoading"
-            variant="primary"
-            size="sm"
-            action
-            class="text-xs"
-          >
-            {{ $t('common.restart') }}
-          </Button>
-        </div>
-      </div>
-
-      <div>
+      <div
+        class="service-actions grid grid-cols-3 gap-2 pt-2 border-t border-gray-200 dark:border-gray-700"
+      >
         <Button
+          @click="handleStart"
+          :disabled="status.status === 'running' || actionLoading"
+          variant="success"
+          size="sm"
+          action
+          class="text-xs"
+        >
+          {{ $t('common.start') }}
+        </Button>
+
+        <Button
+          @click="handleStop"
+          :disabled="status.status === 'stopped' || actionLoading"
+          variant="danger"
+          size="sm"
+          action
+          class="text-xs"
+        >
+          {{ $t('common.stop') }}
+        </Button>
+
+        <Button
+          @click="handleRestart"
+          :disabled="status.status === 'stopped' || actionLoading"
+          variant="primary"
+          size="sm"
+          action
+          class="text-xs"
+        >
+          {{ $t('common.restart') }}
+        </Button>
+        <Button
+          :aria-label="$t('overview.refreshStatus')"
+          :title="$t('overview.refreshStatus')"
           @click="fetchStatus"
           :disabled="loading || actionLoading"
           :loading="loading"
           variant="secondary"
           size="sm"
           action
-          class="w-full text-xs"
+          class="service-refresh col-span-full w-full text-xs"
         >
-          {{ $t('overview.refreshStatus') }}
+          <ArrowPathIcon
+            aria-hidden="true"
+            class="hidden size-4"
+          />
+          <span>{{ $t('overview.refreshStatus') }}</span>
         </Button>
       </div>
 

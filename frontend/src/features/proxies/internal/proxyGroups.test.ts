@@ -3,6 +3,7 @@ import { displayName } from '../../../shared/outboundName'
 import {
   columnCount,
   dealIntoColumns,
+  latencyDisplay,
   latencyTier,
   locateProxy,
   sortMembers,
@@ -232,5 +233,24 @@ describe('locateProxy', () => {
     expect([...locateProxy(groups, tag).parents]).toEqual(['automatic', 'manual'])
     expect(locateProxy(groups, '测试 / HK')).toEqual({ group: false, parents: new Set() })
     expect(locateProxy(groups, '')).toEqual({ group: false, parents: new Set() })
+  })
+})
+
+describe('latencyDisplay', () => {
+  const t = (key: string, params?: { n: number }) => (params ? `${params.n} ms` : key)
+
+  test('phone readings keep tier colors without a badge background', () => {
+    const readings = [57, 430, 820].map((delay) => latencyDisplay(delay, true, t))
+    expect(readings.map((item) => item.label)).toEqual(['57 ms', '430 ms', '820 ms'])
+    expect(new Set(readings.map((item) => item.color)).size).toBe(3)
+    expect(readings.every((item) => item.background === '')).toBeTrue()
+  })
+
+  test('missing readings use a dash on mobile and retain the desktop timeout badge', () => {
+    for (const delay of [0, -1, NaN, Infinity]) {
+      expect(latencyDisplay(delay, true, t).label).toBe('—')
+      expect(latencyDisplay(delay, false, t).label).toBe('proxies.noResult')
+    }
+    expect(latencyDisplay(100, false, t).background).toContain('bg-green')
   })
 })

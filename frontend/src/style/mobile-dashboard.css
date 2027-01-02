@@ -94,12 +94,33 @@
   @apply order-last;
 }
 
+/* Compact visible controls with 44px touch targets in the reserved row. */
+.mobile-dashboard .service-actions {
+  @apply grid-cols-[repeat(3,minmax(0,1fr))_2.75rem] gap-1.5 pb-1.5 pt-1.5;
+}
+
+.mobile-dashboard .dashboard-content .service-actions button.ui-control {
+  @apply relative min-h-8 px-1 py-0.5 text-xs before:absolute before:inset-x-0 before:-inset-y-1.5;
+}
+
+.mobile-dashboard .service-refresh {
+  @apply col-auto;
+}
+
+.mobile-dashboard .service-refresh .ui-control-content > svg {
+  @apply block;
+}
+
+.mobile-dashboard .service-refresh .ui-control-content > span {
+  @apply sr-only;
+}
+
 .mobile-dashboard .mobile-logs {
   @apply h-full;
 }
 
 .mobile-dashboard .log-action {
-  @apply size-11;
+  @apply size-10;
 }
 
 .liquid-app.mobile-dashboard div.mobile-log-feed {
@@ -107,7 +128,7 @@
 }
 
 .mobile-dashboard .mobile-log-feed [data-log-row] {
-  @apply grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 border-white/15 px-2.5 py-1.5;
+  @apply grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 border-white/15 px-2 py-1;
 }
 
 .mobile-dashboard .mobile-log-feed [data-log-row] > :nth-child(2) {
@@ -115,7 +136,7 @@
 }
 
 .mobile-dashboard .mobile-log-feed [data-log-row] > :nth-child(3) {
-  @apply col-span-full text-white;
+  @apply col-span-full text-white leading-4;
 }
 
 /* The full-screen menu already fades into the destination. Suppress the
@@ -145,8 +166,12 @@
   @apply gap-2 p-2.5;
 }
 
-.mobile-dashboard :is(.mobile-connections, .collection-toolbar, .card-actions) button {
-  min-height: 44px;
+.mobile-dashboard :is(.collection-toolbar, .card-actions) button {
+  @apply min-h-11;
+}
+
+.mobile-dashboard .mobile-connections > .flex :is(button, input, select) {
+  @apply h-10 min-h-10;
 }
 
 .mobile-dashboard :is(.collection-card, .subscription-card) .icon-action {
@@ -167,9 +192,9 @@
 
 /* Give the member name and protocol their own lines beside the actions. */
 .mobile-dashboard .mobile-proxy-members > .proxy-member {
-  @apply grid grid-flow-col grid-cols-[minmax(0,1fr)] grid-rows-2 items-center gap-x-1 gap-y-0 px-2 py-0.5;
-  min-block-size: 3rem;
-  contain-intrinsic-block-size: auto 3rem;
+  @apply grid grid-flow-col grid-cols-[minmax(0,1fr)] grid-rows-2 items-center gap-x-1 gap-y-0 px-2 py-0;
+  min-block-size: 2.75rem;
+  contain-intrinsic-block-size: auto 2.75rem;
 }
 
 .mobile-dashboard .proxy-member :is(.member-main, .member-details, .member-protocol) {
@@ -177,11 +202,11 @@
 }
 
 .mobile-dashboard .proxy-member .member-label {
-  @apply col-start-1 row-start-1 self-end text-sm;
+  @apply col-start-1 row-start-1 self-end text-[13px] leading-4;
 }
 
 .mobile-dashboard .proxy-member .member-protocol > .truncate {
-  @apply col-start-1 row-start-2 self-start;
+  @apply col-start-1 row-start-2 self-start leading-4;
 }
 
 /* History, inspection, lock and latency are optional. Let grid place the visible ones. */
@@ -196,7 +221,7 @@
 }
 
 .mobile-dashboard .proxy-heading {
-  @apply gap-x-1.5 gap-y-0 px-2.5 py-1;
+  @apply gap-x-1.5 gap-y-0 px-2 py-1;
 }
 
 .mobile-dashboard .proxy-heading .proxy-current {

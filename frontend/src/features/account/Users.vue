@@ -209,8 +209,10 @@ onMounted(fetchUsers)
 
 <template>
   <div class="page-shell">
-    <div class="flex justify-between items-center mb-4">
-      <h2 class="text-3xl font-bold text-gray-900 dark:text-gray-100">{{ $t('users.title') }}</h2>
+    <div class="flex justify-between items-center mb-4 max-md:mb-2 max-md:gap-2">
+      <h2 class="text-3xl font-bold text-gray-900 dark:text-gray-100 max-md:sr-only">
+        {{ $t('users.title') }}
+      </h2>
       <Button
         @click="openAddModal"
         variant="primary"

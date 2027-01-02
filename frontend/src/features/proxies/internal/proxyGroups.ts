@@ -202,11 +202,31 @@ export function dealIntoColumns<T>(items: readonly T[], count: number): T[][] {
   return columns
 }
 
-export const TIER_BADGE: Record<LatencyTier, string> = {
-  good: 'text-green-700 bg-green-100 dark:text-green-300 dark:bg-green-900/40',
-  fair: 'text-amber-700 bg-amber-100 dark:text-amber-300 dark:bg-amber-900/40',
-  poor: 'text-red-700 bg-red-100 dark:text-red-300 dark:bg-red-900/40',
-  none: 'text-gray-500 bg-gray-100 dark:text-gray-400 dark:bg-gray-700/60',
+export const TIER_TEXT: Record<LatencyTier, string> = {
+  good: 'text-green-700 dark:text-green-300',
+  fair: 'text-amber-700 dark:text-amber-300',
+  poor: 'text-red-700 dark:text-red-300',
+  none: 'text-text-secondary',
+}
+
+const TIER_BACKGROUND: Record<LatencyTier, string> = {
+  good: 'bg-green-100 dark:bg-green-900/40',
+  fair: 'bg-amber-100 dark:bg-amber-900/40',
+  poor: 'bg-red-100 dark:bg-red-900/40',
+  none: 'bg-gray-100 dark:bg-gray-700/60',
+}
+
+export function latencyDisplay(
+  delay: number,
+  phone: boolean,
+  t: (key: string, params?: { n: number }) => string,
+) {
+  const tier = latencyTier(delay)
+  return {
+    label: tier !== 'none' ? t('proxies.ms', { n: delay }) : phone ? '—' : t('proxies.noResult'),
+    color: TIER_TEXT[tier],
+    background: phone ? '' : TIER_BACKGROUND[tier],
+  }
 }
 
 export const TIER_BLOCK: Record<LatencyTier, string> = {
