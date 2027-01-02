@@ -14,8 +14,9 @@ const route = useRoute()
 const router = useRouter()
 const motion = useInterfaceMotion()
 const active = computed(() => props.items.findIndex((item) => item.path === route.path))
-const { position, dragging, press, move, release, cancel, guardClick } = useDockDrag()
-const selected = computed(() => position.value ?? active.value)
+const { position, preview, activate, dragging, press, move, release, cancel, guardClick } =
+  useDockDrag()
+const selected = computed(() => preview.value ?? active.value)
 const highlighted = computed(() => Math.round(selected.value))
 const circle =
   'mobile-glass pointer-events-auto grid size-14 shrink-0 touch-manipulation place-items-center focus-visible:outline-2 focus-visible:outline-primary max-[359px]:size-12 motion-safe:transition-transform motion-safe:active:scale-95'
@@ -28,7 +29,7 @@ function caption(item: MenuItem) {
 
 function finish(event: PointerEvent) {
   const index = release(event, props.items.length)
-  if (index !== undefined) void router.push(props.items[index]!.path)
+  if (index !== undefined) return activate(index, router.push(props.items[index]!.path))
 }
 </script>
 

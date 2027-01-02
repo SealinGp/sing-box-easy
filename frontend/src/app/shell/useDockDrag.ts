@@ -1,11 +1,27 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
-// Keep a tap as a native link click. Only commit a horizontal drag on release.
+// Touch and drag commit on release. Mouse clicks and keyboard activation
+// keep RouterLink's native click handling.
 export function useDockDrag() {
   const position = ref<number | null>(null)
   const dragging = ref(false)
+  const pending = ref<number | null>(null)
+  const preview = computed(() => position.value ?? pending.value)
+  let activation = 0
   let start: { pointer: number; x: number; index: number; bounds: DOMRect } | undefined
   let suppressClick = false
+
+  // A slow route or an older cancelled push must not move the pill back
+  // underneath a newer selection. Only the latest navigation hands off to route.
+  async function activate(index: number, navigation: Promise<unknown>) {
+    const id = ++activation
+    pending.value = index
+    try {
+      await navigation
+    } finally {
+      if (id === activation) pending.value = null
+    }
+  }
 
   function press(event: PointerEvent, index: number) {
     if (
@@ -26,7 +42,7 @@ export function useDockDrag() {
       index,
       bounds: link.getBoundingClientRect(),
     }
-    position.value = index
+    if (event.pointerType === 'touch') position.value = index
   }
 
   function move(event: PointerEvent, count: number) {
@@ -55,10 +71,13 @@ export function useDockDrag() {
     const x = event.clientX - left + start.index * width
     const outside =
       event.clientY < top - 8 || event.clientY > bottom + 8 || x < 0 || x >= count * width
-    suppressClick = dragging.value || outside
-    const target = dragging.value && !outside ? Math.floor(x / width) : undefined
+    // Safari can paint the old route between pointerup and click, or omit
+    // the click altogether. Commit now and consume only the compatibility click.
+    const commit = dragging.value || event.pointerType === 'touch'
+    suppressClick = commit || outside
+    const target = dragging.value ? Math.floor(x / width) : start.index
     cancel(event)
-    return target
+    if (commit && !outside) return target
   }
 
   function guardClick(event: MouseEvent) {
@@ -69,5 +88,5 @@ export function useDockDrag() {
     suppressClick = false
   }
 
-  return { position, dragging, press, move, release, cancel, guardClick }
+  return { position, preview, activate, dragging, press, move, release, cancel, guardClick }
 }
